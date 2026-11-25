@@ -368,3 +368,51 @@ The 2×2 manual grid fallback produced four crops from a local card image. A syn
 |---:|---:|---:|---:|---|
 | N/A | N/A | Not benchmarked | 2 synthetic regions; 4 grid crops | Synthetic geometry and fallback only; real table photo validation remains open |
 
+## P2.5 — local Edge browser interaction check (2026-11-25)
+
+Opened `web/index.html` in installed Edge using a temporary browser profile under `.cache/`; did not start a server or use credentials. The initial 390px screenshot was clipped because Edge laid out at 477px while capturing 390px. A real 390px device emulation showed the same narrow layout issue in the row controls; added a mobile grid and single-column form fields. The final emulated viewport measured 390px document width and 390px scroll width.
+
+| Flow | Before | After |
+|---|---|---|
+| Responsive width | No browser interaction check; desktop-style flex controls could overflow narrow screens | 390px viewport renders without horizontal overflow |
+| Local data | Structural JSON checks only | Browser loaded 7,970 card names, 1,000 combo records, and 7,970 role entries |
+| Board analysis | Not run in a browser | Three-card fixture yielded the expected complete combo; two-card fixture yielded the expected near-combo |
+| Card lookup | Not run in a browser | Sol Ring lookup populated its result |
+| Photo upload | Not run in a browser | Local image fixture rendered at 488x680 and board analysis remained usable |
+| Camera | Not tested | Fake media permission path opened the preview state but provided no video frame; real camera/phone flow still untested |
+
+This confirms the local static app's manual-analysis and image-preview flows. It does not verify a public deployment URL or automatic image recognition: `API_BASE` remains blank, and phone use of the camera requires the published HTTPS page and a real-device check.
+
+## P1 - sleeve-border card-region fallback (2026-11-25)
+
+The original external Canny contour pass returned two regions on the user's 1920x1080 board frame (a merged land stack and a false region). Added an HSV low-saturation/light-pixel fallback for frames with at least four card-shaped regions, while retaining the original path for single-card fixtures. A synthetic red-mat test with four separated sleeve-like cards returns four boxes.
+
+| Input | Before | After |
+|---|---|---|
+| User board image | 2 regions; one false Molting Skin, one unknown | 10 visible regions; nine unknown and one unverified Mana Drain candidate. Four stacked lands remain one crop. |
+| Synthetic four-card red mat | No dedicated segmentation test | 4/4 expected bounding boxes |
+| Single reference image fixture | Unrecognized | Still unrecognized; no new confident match |
+
+This improves region count, not reliable card-name accuracy. Do not use the unverified name as a board fact.
+
+## P7 - saturated-mat fallback on a real table image (2026-11-25)
+
+The existing contour splitter found no regions in the user's real NexiGo frame. Added a fallback that thresholds saturated pixels in HSV, closes small gaps, and perspective-crops the largest four-corner mat-shaped region. The output crop includes the red mat and all visible cards. The Canny contour path remains first choice.
+
+| Input | Before | After |
+|---|---|---|
+| User's red playmat photo | 0 regions; command failed | 1 perspective-corrected red-mat crop containing the visible board |
+| Synthetic saturated mat with neutral-luminance boundary | No color fallback test | 1 crop with corners within 8px of the synthetic ground truth |
+
+This is a one-mat fallback, not evidence of multi-player mat separation. Other colors, touching mats, and varied lighting need more fixtures.
+
+## P2.6 - local authenticated identify success path (2026-11-25)
+
+Added an in-process FastAPI fixture test for the authenticated response. It uses an in-memory PNG and monkeypatched card detector/recognizer, with a fake key only inside the test process; no port or real credential is used.
+
+| Flow | Before | After |
+|---|---|---|
+| Health and missing-key guard | 200 health; identify correctly rejected with 503 | Same |
+| Authenticated identify response | Not covered | 200 response contains the expected card result and normalized bounding box |
+| Real model identify success | Not verified | Still unverified; the user board frame yields no confident board list |
+

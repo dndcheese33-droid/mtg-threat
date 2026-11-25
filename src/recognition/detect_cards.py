@@ -44,6 +44,40 @@ def detect_cards(image):
             continue
         candidates.append(contour)
 
+    if len(candidates) < 4:
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+        light_sleeves = cv2.inRange(hsv, (0, 0, 175), (180, 80, 255))
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+        light_sleeves = cv2.morphologyEx(
+            light_sleeves, cv2.MORPH_CLOSE, kernel, iterations=2
+        )
+        sleeve_contours, _ = cv2.findContours(
+            light_sleeves, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        sleeve_candidates = []
+        margin_x, margin_y = max(8, int(width * 0.01)), max(8, int(height * 0.01))
+        for contour in sleeve_contours:
+            area = cv2.contourArea(contour)
+            if area < total_area * 0.002 or area > total_area * 0.10:
+                continue
+            perimeter = cv2.arcLength(contour, True)
+            polygon = cv2.approxPolyDP(contour, 0.025 * perimeter, True)
+            if len(polygon) != 4:
+                continue
+            x, y, box_width, box_height = cv2.boundingRect(polygon)
+            aspect = box_width / max(box_height, 1)
+            if not 0.35 <= aspect <= 1.5:
+                continue
+            if (
+                x < margin_x or y < margin_y
+                or x + box_width > width - margin_x
+                or y + box_height > height - margin_y
+            ):
+                continue
+            sleeve_candidates.append(contour)
+        if len(sleeve_candidates) >= 4:
+            candidates = sleeve_candidates
+
     found = []
     for contour in sorted(candidates, key=cv2.contourArea, reverse=True):
         x, y, box_width, box_height = cv2.boundingRect(contour)

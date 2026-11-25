@@ -87,3 +87,29 @@
 - Ran `src/live_scan.py --image .cache/live_scan/nexigo_highres.png`. It found only two regions: false `Molting Skin` and unrecognized. Manual perspective crops for 10 visible cards also failed recognition confidence. The background mat is red; frame: `.cache/live_scan/nexigo_highres.png`.
 - This validates basic device access only; the `--camera` stability loop and robust multi-card recognition remain unverified/unsuccessful. Details are in `docs/BLOCKERS.md`.
 - Retried after the user supplied camera settings: live mode with `--camera-device 1` could not reopen the device. A fresh probe using indices 0-3 and CAP_ANY, DirectShow, and MSMF also failed. Multiple-app mode was already enabled. Need the settings preview and other camera apps closed, then USB reconnect before another attempt.
+
+
+## 2026-11-25 ? P2.5 local browser milestone
+
+- Exercised the static page in Edge with a local 390x844 device emulation. Loaded 7,970 catalog records, 1,000 combos, and 7,970 role entries; complete/near combo interactions and card lookup returned expected output.
+- Uploaded a local image fixture; the page rendered the preview at 488x680 and local board analysis stayed available. Added a narrow-screen grid layout after finding horizontal overflow. The final viewport had 390px document width and 390px scroll width.
+- Fake media permission reached the preview state but emitted no frames. No public deployment URL, real phone camera, or automatic image identification was tested. Pytest: 7 passed, 1 upstream deprecation warning.
+
+
+## 2026-11-25 - P1 sleeve-border segmentation
+
+- The user's cached 1920x1080 board frame produced 2 regions with the original Canny detector. An HSV light-sleeve mask, morphological close, size/aspect filtering, and frame-edge rejection produced 10 regions. The land stack remains one crop.
+- Scanner output: nine regions had no confident name; one produced Mana Drain, not verified against the card face. A synthetic four-card red-mat test returned 4 boxes. The single-card reference fixture remained unrecognized.
+- Added the fallback to find_card_boxes and regression test in tests/test_live_scan.py. Pytest passed 8 tests. This improves box count only; no claim of board recognition accuracy.
+
+
+## 2026-11-25 - P7 real-mat color fallback
+
+- The real NexiGo board frame produced no playmat regions from the original contour splitter. A HSV saturation mask plus morphological close and four-corner contour validation produced one perspective crop containing the whole red mat and all visible cards.
+- Added a synthetic low-luminance-contrast red mat regression test in tests/test_playmat_split.py. Pytest passed 9 tests. Multi-mat separation and non-red colors remain unvalidated.
+
+
+## 2026-11-25 - P2.6 local identify success-path test
+
+- Added a fixture test for the authenticated FastAPI success response. It uses an in-memory PNG, a test-only key scoped to the test process, and stubbed card detection/identification; no real key is stored or printed.
+- The actual model path still fails to confidently name most cards in the user's board image. This test validates endpoint plumbing only. Pytest: 10 passed, one upstream deprecation warning.

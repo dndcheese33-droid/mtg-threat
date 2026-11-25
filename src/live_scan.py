@@ -38,7 +38,42 @@ def find_card_boxes(frame, cv2):
         if any(abs(x - bx) < min(width, bw) * 0.35 and abs(y - by) < min(height, bh) * 0.35 for bx, by, bw, bh, _ in filtered):
             continue
         filtered.append(box)
-    return [(x, y, width, height) for x, y, width, height, _ in filtered[:20]]
+    edge_boxes = [(x, y, width, height) for x, y, width, height, _ in filtered[:20]]
+
+    # Sleeve edges are more reliable than external Canny contours on a colored
+    # playmat. Keep this as a fallback so ordinary image fixtures still use the
+    # original contour detector unless several card-sized regions are visible.
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    light_sleeves = cv2.inRange(hsv, (0, 0, 175), (180, 80, 255))
+    close_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    light_sleeves = cv2.morphologyEx(
+        light_sleeves, cv2.MORPH_CLOSE, close_kernel, iterations=2
+    )
+    sleeve_contours, _ = cv2.findContours(
+        light_sleeves, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    sleeve_boxes = []
+    margin_x, margin_y = max(8, int(frame.shape[1] * 0.01)), max(8, int(frame.shape[0] * 0.01))
+    for contour in sleeve_contours:
+        area = cv2.contourArea(contour)
+        if area < frame_area * 0.002 or area > frame_area * 0.10:
+            continue
+        x, y, width, height = cv2.boundingRect(contour)
+        ratio = width / max(height, 1)
+        if not 0.35 <= ratio <= 1.5:
+            continue
+        if (
+            x < margin_x or y < margin_y
+            or x + width > frame.shape[1] - margin_x
+            or y + height > frame.shape[0] - margin_y
+        ):
+            continue
+        sleeve_boxes.append((x, y, width, height))
+
+    sleeve_boxes.sort(key=lambda box: (box[1], box[0]))
+    if len(sleeve_boxes) >= 4:
+        return sleeve_boxes[:20]
+    return edge_boxes
 
 
 class FrameSource:

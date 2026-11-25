@@ -1,1 +1,1 @@
-docs: note intermittent NexiGo access and live scan failure
+test: cover authenticated identify success with local fixtures

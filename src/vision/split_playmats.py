@@ -40,6 +40,43 @@ def detect_regions(image, cv2, np):
         ordered = np.array([points[np.argmin(sums)], points[np.argmin(diffs)], points[np.argmax(sums)], points[np.argmax(diffs)]], dtype="float32")
         regions.append((contour, ordered))
     regions.sort(key=lambda item: (cv2.boundingRect(item[0])[1], cv2.boundingRect(item[0])[0]))
+    if not regions:
+        # Low-contrast mat boundaries can disappear in Canny edges. A saturated
+        # mat against a neutral surface remains separable in HSV color space.
+        hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+        saturated = cv2.inRange(hsv, (0, 100, 50), (180, 255, 255))
+        close_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
+        saturated = cv2.morphologyEx(
+            saturated, cv2.MORPH_CLOSE, close_kernel, iterations=2
+        )
+        color_contours, _ = cv2.findContours(
+            saturated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        for contour in sorted(color_contours, key=cv2.contourArea, reverse=True):
+            area = cv2.contourArea(contour)
+            if not image_area * 0.08 <= area <= image_area * 0.95:
+                continue
+            perimeter = cv2.arcLength(contour, True)
+            polygon = cv2.approxPolyDP(contour, 0.025 * perimeter, True)
+            if len(polygon) != 4:
+                continue
+            x, y, box_width, box_height = cv2.boundingRect(polygon)
+            ratio = box_width / max(box_height, 1)
+            if not 0.45 <= ratio <= 2.5:
+                continue
+            points = polygon.reshape(4, 2).astype("float32")
+            sums = points.sum(axis=1)
+            diffs = np.diff(points, axis=1).reshape(4)
+            ordered = np.array(
+                [
+                    points[np.argmin(sums)],
+                    points[np.argmin(diffs)],
+                    points[np.argmax(sums)],
+                    points[np.argmax(diffs)],
+                ],
+                dtype="float32",
+            )
+            return [ordered]
     return [points for _, points in regions]
 
 

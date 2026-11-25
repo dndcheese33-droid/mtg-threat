@@ -24,14 +24,14 @@ The demo prints the identified card, complete and near combos, combo/value/stax 
 - P0b CPU RapidOCR + RapidFuzz + art-hash recognition. Current held-out result: 111 local alternate printings; top-1/top-5 90.09–93.69%, warm latency 43–50 ms/image. The holdout covers 37 names; see `docs/EXPERIMENT_LOG.md`.
 - P0c CLI runs on image fixtures and writes `results\demo_output.png`. Validation: all 10 held-out images completed the CLI output path; recognition top-1 was 8/10 (80%). Two errors: one no-match and one wrong card. Combo/value/stax fields and annotated image were present on every run.
 - P2 role index contains 7,970 entries and provides role-based explanations. Price value remains unavailable because no reuse license has been confirmed. ETB wording now covers 1,710 cards; role precision/recall is not benchmarked.
-- NexiGo webcam is accessible on device index 1 at 1920x1080. In the current board frame, the detector merged a land stack and produced one false card (`Molting Skin`) plus an unrecognized region; separate crops of 10 visible cards did not pass recognition confidence. See `docs/BLOCKERS.md` before relying on webcam results.
+- A single NexiGo frame was captured at 1920x1080 on device index 1; later camera opens failed. A sleeve-border fallback now detects 10 regions on that frame, but only one crop receives a name (`Mana Drain`), which is unverified; the other nine are unknown. See `docs/BLOCKERS.md` before relying on webcam results.
 - P3 best useful accuracies: MLP v2 64.78%, dev-selected role rule v5 64.03%, logistic v2 61.05%. An accuracy-only logistic v5 scored 76.73% but recalled just 8.44% of positive cards; do not use it as the best model. Confusion matrices and MLP loss curves are in `results/`.
-- Static web assets were exported and checked; browser interactions still need verification. FastAPI health and missing-key rejection passed in-process fixture tests; successful identify needs a key and remains untested.
+- P7 splitter extracted one red playmat from the NexiGo photo using a new HSV saturation fallback; the resulting crop contains the full mat and board. The existing contour method returned no regions. Other mat colors and multi-player layouts are untested.
+- Static mobile page passed local Edge browser checks at a 390px viewport: 7,970-card/1,000-combo data loaded, complete and near-combo analysis returned expected results, Sol Ring lookup worked, and a fixture upload rendered at 488x680. Fixed narrow-screen overflow during that check. Camera request was exercised with a fake media device; it produced no frame. FastAPI health, missing-key guard, and successful fixture response with test-only stubs passed; real-model API success and real phone camera remain untested.
 
 ## Untested / needs user
 
-- Interactive live webcam stability scanning and reliable card detection/printing recognition on real board photos. One-frame NexiGo capture was tested at device index 1; full board recognition failed on this setup.
-- Browser interaction and final presentation recording.
+- Reliable card detection/printing recognition on real board photos, actual phone camera preview, published deployment URL, and final presentation recording.
 - Any use that needs access outside this workspace or the sandbox.
 
 ## Current best measurements
