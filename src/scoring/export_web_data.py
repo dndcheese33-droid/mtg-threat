@@ -24,6 +24,20 @@ def write_bounded(path, payload):
     return len(encoded)
 
 
+def write_script_data(path, global_name, payload):
+    """Write precomputed JSON as a script so the app also works from file://."""
+    encoded = (
+        f"window.{global_name} = "
+        + json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+        + ";\n"
+    ).encode("utf-8")
+    if len(encoded) >= MAX_FILE_BYTES:
+        raise ValueError(f"Export would exceed the 19 MB web asset limit: {path.name}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(encoded)
+    return len(encoded)
+
+
 def main():
     with COMBO_INDEX.open("r", encoding="utf-8") as source:
         full = json.load(source)
@@ -48,6 +62,10 @@ def main():
         WEB_DATA / "board_index.json",
         {"by_card": by_card, "combos": chosen, "roles": role_index},
     )
+    board_script_bytes = write_script_data(
+        WEB_DATA / "board_index.js", "MTG_BOARD_INDEX",
+        {"by_card": by_card, "combos": chosen, "roles": role_index},
+    )
     public_catalog = [
         {
             key: card[key]
@@ -56,7 +74,11 @@ def main():
         for card in catalog
     ]
     catalog_bytes = write_bounded(WEB_DATA / "card_catalog.json", public_catalog)
-    print(f"Exported {len(chosen):,} combos ({board_bytes:,} bytes) and card catalog ({catalog_bytes:,} bytes).")
+    catalog_script_bytes = write_script_data(WEB_DATA / "card_catalog.js", "MTG_CARD_CATALOG", public_catalog)
+    print(
+        f"Exported {len(chosen):,} combos ({board_bytes:,} bytes JSON / {board_script_bytes:,} bytes JS) "
+        f"and card catalog ({catalog_bytes:,} bytes JSON / {catalog_script_bytes:,} bytes JS)."
+    )
 
 
 if __name__ == "__main__":

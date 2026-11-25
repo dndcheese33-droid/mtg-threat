@@ -27,7 +27,12 @@ def detect_regions(image, cv2, np):
         ratio = box_width / max(box_height, 1)
         if not 0.45 <= ratio <= 2.5:
             continue
-        if any(cv2.contourArea(previous) > area * 0.8 and cv2.boundingRect(previous)[0] <= x and cv2.boundingRect(previous)[1] <= y for previous in regions):
+        if any(
+            cv2.contourArea(previous) > area * 0.8
+            and cv2.boundingRect(previous)[0] <= x
+            and cv2.boundingRect(previous)[1] <= y
+            for previous, _ in regions
+        ):
             continue
         points = polygon.reshape(4, 2).astype("float32")
         sums = points.sum(axis=1)

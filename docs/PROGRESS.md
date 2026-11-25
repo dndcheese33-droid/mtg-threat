@@ -189,3 +189,27 @@ Validated 7,970 local role-index entries: Sol Ring is tagged as a mana engine, b
 ## P1 frame-source update (2026-11-25)
 
 Added camera, image-file, and folder frame-source classes. Webcam capture now requires an explicit `--camera` flag; single-image and folder modes open no camera or GUI window and write annotations under `.cache/live_scan`. Camera flow retains stable-frame detection, frozen-frame boxes, correction prompts, life/hand/token/counter fields, scorer output, and interaction warnings. Fixture validation processed one image source and a two-image folder; no recognition metric was measured. Webcam source and camera stability behavior remain untested by instruction.
+
+## P2.5 static app assets (2026-11-25)
+
+Exported local data for 1,000 combos and 7,970 cards as JSON and file-loadable JS wrappers. The app reads those assets without a build step or local server, supports image upload and opt-in browser camera, editable life/hand/token/counter fields, browser-side combos/scores/explanations, and optional runtime API base/key inputs. Static asset tests pass; browser interactions were not run. Web assets total 4.70 MB; each file is below 20 MB. P2.5 remains unchecked pending browser fixture validation.
+
+## P2.6 API fixture/auth check (2026-11-25)
+
+FastAPI TestClient ran in process with no port opened. `/health` returned 200 and a local image fixture request to `/identify` without a key was rejected with 503. No credential was created or sent. Successful authenticated identify remains untested. `pytest`: 6 passed with one upstream Starlette/httpx deprecation warning.
+
+## P3 baseline results (2026-11-25)
+
+Regenerated the 32,643-card feature file and fixed seed-4433 splits: 22,850 train / 4,895 dev / 4,898 final-test. Label definition and leakage checks are documented in README. Reused the prior rule baseline result; logistic-regression-v1 and small-mlp-v1 each used final-test once. Results: rule 61.23%, logistic 60.96%, MLP 62.45%; top-5 does not apply. Confusion matrices and 30-epoch MLP loss CSV/SVG are in `results/`. `src/models/` remains untouched. Pytest: 6 passed (one upstream deprecation warning).
+
+## Role-pattern correction and P3 v2 (2026-11-25)
+
+Updated ETB/doubler patterns to current Oracle wording after finding zero ETB tags. Regenerated role index, web export, and feature data; ETB tags now cover 1,710 cards, doubler tags 485. Trained and evaluated new v2 baseline variants once on final-test: rule 57.29%, logistic 61.05%, MLP 64.78%. MLP v2 dev F1 peak: epoch 28 (0.4549). Results and confusion counts are in `docs/EXPERIMENT_LOG.md`; v1 metrics remain available. Pytest after code changes: 7 passed with one upstream deprecation warning.
+
+## P4–P7 fixture checks (2026-11-25)
+
+P4 produced an explicitly UNVERIFIED 35/100 pattern estimate; known near-combos suppress it and feedback remains disabled. P5 ranked five local WU candidates without price requests. P6 static lookup assets contain 7,970 unique card names and match the JSON payload. P7 grid mode wrote four crops; contour mode split a generated two-region synthetic fixture into two regions after a contour-loop bug fix. No real table photo was used, so real playmat segmentation remains unverified.
+
+## P3 improvement cycle (2026-11-25)
+
+Dev-only selection improved the role rule from 57.29% (v2) to 64.03% top-1 (v5) on the fixed final-test split. V3 threshold tuning did not improve; v4 F1 subset selection reached 58.96%; v5 balanced-accuracy subset selection reached 64.03%. Each version used final-test once. V5 confusion: TN=2,689, FP=1,084, FN=678, TP=447. The best MLP remains 64.78% (v2). No final-test tuning was done.

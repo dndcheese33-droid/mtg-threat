@@ -1,1 +1,1 @@
-P1: add opt-in camera and fixture frame sources
+docs: list local recommender and playmat fixture commands

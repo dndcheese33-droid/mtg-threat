@@ -14,6 +14,12 @@ Commander table threat from card features and combo membership.
 - `src/recognition/card_hashes.json` â€” small, committed perceptual-hash index for
   37 currently Commander-legal card names across 689 reference hashes (historical baseline was 40 names / 722 hashes).
 
+## P3 label and leakage protocol
+
+The binary target is **Commander Spellbook membership**: `label=1` when the Scryfall Oracle card name appears in the local Commander-legal Spellbook combo index, and `label=0` otherwise. This is a combo-membership proxy, not a measured match outcome or a universal threat label. `label_source` records this one source for audit only.
+
+Model inputs come from Scryfall Oracle fields: mana value, oracle-text length and word count, color identity, card type, and rule-based oracle-text role tags. The baseline loader excludes `name`, `label`, and `label_source`; it does not include Spellbook IDs/counts or card prices. The deterministic seed-4433 split is grouped by card name and stratified by label: 70% train, 15% dev, and the remainder final-test. The trainer checks that the split files are disjoint and cover exactly the feature rows. Scaling fits on train only; thresholds and MLP epoch selection use dev only. Each model variant's final-test result is recorded once.
+
 ## Data sources
 
 - Scryfall Oracle Cards bulk data: <https://api.scryfall.com/bulk-data>.
@@ -71,9 +77,9 @@ The starter hash index now retains only cards marked `legal` in the local Scryfa
 
 
 
-Optional CPU vision dependencies for perspective detection and title OCR are listed in `src/recognition/requirements-vision.txt`; Tesseract itself must also be installed locally. The recognition code falls back to the starter hash index when those optional tools are unavailable.
+Optional CPU vision dependencies for perspective detection and title OCR are listed in `src/recognition/requirements-vision.txt`; title OCR uses RapidOCR and RapidFuzz. The recognition code falls back to art hashes when OCR is unavailable.
 
 ## Local generated catalog and web assets
 
-Generated from the existing local Scryfall and Spellbook files: 7,970 Commander-legal catalog cards, role tags for 7,970 cards, and static web data for 1,000 combos. The web files are 1,549,449 bytes (`board_index.json`) and 850,683 bytes (`card_catalog.json`); both are below the 19 MB exporter cap and 20 MB web limit. They include source attribution in the app and contain no card images, price data, keys, or backend URLs.
+Generated from the existing local Scryfall and Spellbook files: 7,970 Commander-legal catalog cards, role tags for 7,970 cards, and static web data for 1,000 combos. The exported board JSON is about 1.5 MB, and the card catalog JSON is about 0.85 MB; matching script wrappers let the no-build page open directly from disk. Every web file stays below the 20 MB limit. The app contains no card images, price data, keys, or backend URLs.
 Optional value scoring uses transient Scryfall named-card API prices only when `--fetch-price`/`--scryfall-prices` is explicitly supplied. Requests use HTTPS verification, a descriptive User-Agent, and 120 ms pacing; results stay in memory and are not exported, cached, or logged. This does not claim a standalone price-data redistribution license.

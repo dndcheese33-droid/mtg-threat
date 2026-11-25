@@ -24,3 +24,44 @@
 - Fixture mode runs without a camera or GUI, analyzes frames, and writes annotations under the workspace `.cache` directory. Tested one image path and a two-image folder; all three fixture frames were processed.
 - Camera stable-frame capture and the interactive correction/life/hand/token/counter flow remain untested here by instruction.
 - Verification after code edits: Python compile passed; pytest 4 passed.
+
+
+## 2026-11-25 ? P2.5 static app data
+
+- Exported 1,000 combos and 7,970 cards from local indexes. Added script wrappers containing the same JSON so the static app can open directly without a server port.
+- The committed UI has no backend address or key. API configuration is blank by default because the active hard rule forbids committing backend URLs; the user can enter a runtime value.
+- Static checks validate element IDs, upload/camera affordances, scores/explanation fields, data wrapper equality, combo references, and the 20 MB per-file limit. Total `web/` size is 4,699,718 bytes.
+- Browser interaction was not run: the allowed Python environment has no browser automation package, and no local server was started. P2.5 remains open pending browser fixture validation.
+
+## 2026-11-25 — P2.6 local API check
+
+- Added an in-process FastAPI test using a local JPEG fixture. `/health` returned 200; `/identify` rejected a request with no key (503 in this environment).
+- No port was opened and no credential was created or sent. Successful identification is not tested because it requires an API key, which the user prohibited.
+- `.venv312\Scripts\python.exe -m pytest -q` → 6 passed; Starlette emitted one httpx deprecation warning.
+
+## 2026-11-25 — P3 model baselines
+
+- Regenerated `data/features.csv` and fixed seed-4433 splits. Label is Spellbook membership; the README documents the source and leakage checks. Feature loading excludes card name, target, and label-source metadata; scaler fits train only; threshold and epoch selection use dev.
+- Reused the previously evaluated rule result. Logistic-regression-v1 and small-mlp-v1 each evaluated the fixed final-test split once. Accuracies: 60.96% and 62.45%. The rule baseline was 61.23%.
+- Wrote model metrics/confusion matrices and the 30-epoch MLP loss CSV/SVG. MLP best dev F1 was 0.4575 at epoch 26. No files were written to `src/models/`.
+- Verification after training code changes: pytest 6 passed; one upstream Starlette/httpx deprecation warning.
+
+
+## 2026-11-25 ? role wording fix and P3 v2
+
+- The first P4 fixture showed zero ETB tags because Oracle text uses the newer ?this creature enters? wording. Updated ETB and additional-trigger patterns. Role index counts: ETB 0 ? 1,710; untap/doubler 459 ? 485.
+- Rebuilt role index, static web data, and features. Trained a v2 baseline family because role-derived features changed. Each v2 model evaluated final-test once: rule 57.29%, logistic 61.05%, MLP 64.78%. MLP dev F1 peaked at epoch 28 (0.4549). v1 results remain logged.
+
+## 2026-11-25 ? P4?P7 checks
+
+- P4 fixture: 35/100 UNVERIFIED blink/ETB estimate; documented near-combo suppressed the score; feedback stayed disabled.
+- P5 local WU recommender returned five cards with no price lookup.
+- P6 static card catalog checks cover 7,970 unique cards and matching JSON/script payloads. Browser search remains untested.
+- P7 2x2 grid wrote four image crops. A generated two-region synthetic image exposed a tuple/contour bug in `detect_regions`; fixed it, then the contour pipeline produced two regions. No real table image was used.
+
+
+## 2026-11-25 ? P3 rule baseline improvement cycle
+
+- Targeted the 57.29% rule v2 result. V3 dev F1 threshold selection did not improve; v4 dev F1 role subset reached 58.96%; v5 dev balanced-accuracy subset reached 64.03% (TN=2,689; FP=1,084; FN=678; TP=447).
+- V5 selected mana engine, untap/doubler, blink, ETB payoff, stax lock, and life gain using dev only. Final-test was evaluated once for each new variant.
+- The CLI records model versions and refuses to overwrite a final-test result for an existing version. No final-test labels were used for subset selection.

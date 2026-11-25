@@ -1,2 +1,13 @@
 model,top1_accuracy,top5_accuracy,mean_latency_ms,catalog_size,threshold,failure_notes
-rule-based,0.6123,N/A,0.000176,32643,0.50,"Spellbook membership; role rule baseline"
+rule-based,0.6123,N/A,0.000176,32643,0.50,Spellbook membership; role rule baseline
+logistic-regression-v1,0.6096,N/A,0.00016,32643,0.5,Binary combo-membership classification; top-5 not applicable
+small-mlp-v1,0.6245,N/A,0.000282,32643,0.25,Binary combo-membership classification; top-5 not applicable
+rule-based-v2,0.5729,N/A,0.0,32643,0.5,Binary combo-membership classification; top-5 not applicable
+logistic-regression-v2,0.6105,N/A,0.000156,32643,0.5,Binary combo-membership classification; top-5 not applicable
+small-mlp-v2,0.6478,N/A,0.000272,32643,0.25,Binary combo-membership classification; top-5 not applicable
+rule-based-v3,0.5729,N/A,3.3e-05,32643,0.1,Binary combo-membership classification; top-5 not applicable
+rule-based-v4,0.5896,N/A,4.9e-05,32643,0.5,"Dev-selected role subset: mana engine, draw engine, untap/doubler, blink, ETB payoff, stax lock, life gain"
+rule-based-v5,0.6403,N/A,2.9e-05,32643,0.5,"Dev-selected role subset by balanced_accuracy: mana engine, untap/doubler, blink, ETB payoff, stax lock, life gain"
+logistic-regression-v3,0.6039,N/A,0.000149,32643,0.5,"Dev-selected C=0.01, class_weight=balanced; threshold=0.50"
+logistic-regression-v4,0.6039,N/A,0.000142,32643,0.5,"Dev-selected balanced_accuracy, C=0.01, class_weight=balanced; threshold=0.50"
+logistic-regression-v5,0.7673,N/A,8.5e-05,32643,0.45,"Dev-selected accuracy, C=10, class_weight=None; threshold=0.45"

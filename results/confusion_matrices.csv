@@ -1,2 +1,13 @@
 model,actual0_pred0,actual0_pred1,actual1_pred0,actual1_pred1
 rule-based,2533,1240,659,466
+logistic-regression-v1,2345,1428,484,641
+small-mlp-v1,2408,1365,474,651
+rule-based-v2,2264,1509,583,542
+logistic-regression-v2,2350,1423,485,640
+small-mlp-v2,2544,1229,496,629
+rule-based-v3,2264,1509,583,542
+rule-based-v4,2377,1396,614,511
+rule-based-v5,2689,1084,678,447
+logistic-regression-v3,2314,1459,481,644
+logistic-regression-v4,2314,1459,481,644
+logistic-regression-v5,3663,110,1030,95

@@ -63,19 +63,20 @@
     <div id="lookup-result" aria-live="polite"></div>
   </section>
   <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card metadata: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No card images or prices are included.</p></footer>
+  <script src="data/board_index.js"></script>
+  <script src="data/card_catalog.js"></script>
   <script>
   (() => {
     const $ = id => document.getElementById(id);
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
-    let stream = null, photo = null, index = null, catalog = [];
-    const apiBase = window.MTG_API_BASE || '';
+    let stream = null, photo = null;
+    const index = window.MTG_BOARD_INDEX || null;
+    const catalog = window.MTG_CARD_CATALOG || [];
+    const apiBase = window.API_BASE || '';
     $('api-base').value = apiBase;
-    fetch('data/board_index.json').then(r => r.ok ? r.json() : null).then(value => { index = value; }).catch(() => {});
-    fetch('data/card_catalog.json').then(r => r.ok ? r.json() : []).then(value => {
-      catalog = value; $('card-names').replaceChildren(...catalog.slice(0, 500).map(card => {
-        const option = document.createElement('option'); option.value = card.name; return option;
-      }));
-    }).catch(() => {});
+    $('card-names').replaceChildren(...catalog.slice(0, 500).map(card => {
+      const option = document.createElement('option'); option.value = card.name; return option;
+    }));
 
     $('camera').onclick = async () => {
       try {
@@ -124,7 +125,8 @@
       const names = $('cards').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
       const combo = analyze(names);
       const staxScore = combo.roles && combo.roles.includes('stax lock') ? 5 : 0;
-      const lines = [`Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`, ...combo.complete.slice(0, 30).map(c => `• ${c.id}: ${(c.steps || []).join(' ')}`), `Near-combos: ${combo.near.length}`, ...combo.near.slice(0, 30).map(c => `• ${c.id}, missing ${JSON.stringify(c.missing)}`), `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`, `Roles: ${(combo.roles || []).join(', ') || 'none indexed'}`, `Value score: unavailable`, `Stax score: ${staxScore}/10`, ...combo.warnings.map(warning => `Interaction warning: ${warning}`)];
+      const explanation = combo.complete.length ? `The board contains ${combo.complete.length} documented combo(s).` : combo.near.length ? `The board is one or two cards from ${combo.near.length} documented combo(s).` : (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
+      const lines = [`Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`, ...combo.complete.slice(0, 30).map(c => `• ${c.id}: ${(c.steps || []).join(' ')}`), `Near-combos: ${combo.near.length}`, ...combo.near.slice(0, 30).map(c => `• ${c.id}, missing ${JSON.stringify(c.missing)}`), `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`, `Roles: ${(combo.roles || []).join(', ') || 'none indexed'}`, `Threat explanation: ${explanation}`, `Value score: unavailable`, `Stax score: ${staxScore}/10`, ...combo.warnings.map(warning => `Interaction warning: ${warning}`)];
       if (combo.note) lines.push(combo.note);
       if (photo && $('api-base').value.trim()) {
         try {

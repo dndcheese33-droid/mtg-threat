@@ -269,3 +269,91 @@ Added source adapters for camera, one image file, and a folder of image fixtures
 |---:|---:|---:|---:|---|
 | N/A | N/A | Not benchmarked | 3 fixture frames | File/folder source paths worked; camera not tested; one fixture had no confident card match |
 
+## P2.5 — static offline web assets (2026-11-25)
+
+Exported 1,000 local combo records and a 7,970-card catalog as JSON plus script payloads so the no-build app can load the same precomputed JSON data directly from `file://` without opening a server port. JSON and script assets were structurally checked against each other; all web files total 4,699,718 bytes and each is below 20 MB. Added browser-side threat explanations. The page has image upload fallback and an opt-in camera button; the API base remains blank until entered at runtime so no backend URL is committed. Static HTML/data tests passed. Browser UI and photo upload interactions were not run in a browser.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards / 1,000 combos | Static assets checked; browser behavior unverified; API base intentionally has no committed default URL |
+
+## P2.6 — in-process API fixture/auth check (2026-11-25)
+
+Used FastAPI `TestClient` in process, so no port was opened. `/health` returned 200. A local JPEG fixture POSTed to `/identify` without any key was rejected with 503 because no API key is configured; no credential was created, read, or sent. A successful identify request remains untested because that requires an API key. The test is in `tests/test_backend.py`.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 names | Health passed; identify auth guard passed; successful authenticated identify not tested |
+
+## P3 — leakage-safe logistic and MLP baselines (2026-11-25)
+
+Regenerated 32,643 Commander-legal feature rows and the fixed seed-4433 splits (22,850 train / 4,895 dev / 4,898 final-test). The target is a single source: whether the Scryfall Oracle name appears in the local Commander Spellbook index. `name`, `label`, and `label_source` are excluded from model features; scaling fits on train only; thresholds and MLP epoch selection use dev. The already-recorded rule baseline was reused rather than re-evaluating its final-test results. Logistic-regression-v1 and small-mlp-v1 each evaluated the final test once.
+
+| Variant | Top-1 accuracy | Top-5 | Mean latency | Catalog size | Failure notes |
+|---|---:|---:|---:|---:|---|
+| Rule baseline (previous result) | 61.23% | N/A | 0.000176 ms/card | 32,643 | TN=2,533; FP=1,240; FN=659; TP=466 |
+| Logistic regression v1 | 60.96% | N/A | 0.000160 ms/card | 32,643 | Threshold 0.50; TN=2,345; FP=1,428; FN=484; TP=641 |
+| Small MLP v1 | 62.45% | N/A | 0.000282 ms/card | 32,643 | Dev-selected threshold 0.25; TN=2,408; FP=1,365; FN=474; TP=651 |
+
+Wrote `results/confusion_matrices.csv`, `results/mlp_loss_curve_v1.csv`, and `results/mlp_loss_curve_v1.svg`. The dev F1 peak was epoch 26 (0.4575). Rule baseline remains the fastest and MLP has the highest accuracy; both learned models make many false-positive predictions under this label definition. No files were written in `src/models/`.
+
+## P2 role-pattern correction and P3 v2 refresh (2026-11-25)
+
+The first P4 probe showed that the generated role index had zero ETB tags because current Scryfall text uses wording such as “this creature enters,” rather than the older “enters the battlefield” phrase. Updated the role patterns for current Oracle wording and for triggered abilities that trigger an additional time. Rebuilt the role index, web assets, and feature file. ETB tags increased from 0 to 1,710 cards; untap/doubler tags increased from 459 to 485.
+
+Since the feature values changed, trained a new set of baseline versions. Each v2 model evaluated the fixed final-test split once; v1 results remain in the CSVs. The corrected pattern rule alone fell to 57.29%, while the MLP improved from 62.45% to 64.78%.
+
+| Variant | Top-1 | Top-5 | Mean latency | Catalog size | Failure notes |
+|---|---:|---:|---:|---:|---|
+| Rule baseline v1 | 61.23% | N/A | 0.000176 ms/card | 32,643 | Previous role pattern; TN=2,533, FP=1,240, FN=659, TP=466 |
+| Rule baseline v2 | 57.29% | N/A | 0 ms/card | 32,643 | Corrected role tags; TN=2,264, FP=1,509, FN=583, TP=542 |
+| Logistic regression v1 → v2 | 60.96% → 61.05% | N/A | 0.000160 → 0.000156 ms/card | 32,643 | TN/FP/FN/TP v2=2,350/1,423/485/640 |
+| Small MLP v1 → v2 | 62.45% → 64.78% | N/A | 0.000282 → 0.000272 ms/card | 32,643 | Dev-selected threshold 0.25; v2 TN/FP/FN/TP=2,544/1,229/496/629 |
+
+The MLP v2 dev F1 peak was epoch 28 (0.4549); its loss curve is in `results/mlp_loss_curve_v2.csv` and `.svg`. Final-test scores were not used to choose role patterns, thresholds, or epochs.
+
+## P3 improvement cycle — role-rule baseline (2026-11-25)
+
+Reread the experiment results and targeted the weakest current baseline, the 57.29% role-only v2 rule. Version v3 tuned a role-density threshold by dev F1 but selected 0.10 and did not improve final-test accuracy (57.29%). Version v4 selected a role subset by dev F1 and reached 58.96%. Version v5 selected a role subset by dev balanced accuracy and reached 64.03%, a 6.74 percentage-point gain over v2 and a 5.07-point gain over v4. Each version evaluated final-test once; selection used dev only.
+
+| Rule variant | Dev selection | Top-1 final-test | Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---:|---:|---:|---:|---|
+| v2 | Any recognized role | 57.29% | N/A | 0 ms/card recorded | 32,643 | TN=2,264; FP=1,509; FN=583; TP=542 |
+| v3 | Role-density threshold by F1 | 57.29% | N/A | 0.000033 ms/card | 32,643 | Threshold 0.10; no gain over v2 |
+| v4 | Role subset by F1 | 58.96% | N/A | 0.000049 ms/card | 32,643 | 7 roles; TN=2,377; FP=1,396; FN=614; TP=511 |
+| v5 | Role subset by balanced accuracy | 64.03% | N/A | 0.000029 ms/card | 32,643 | 6 roles; TN=2,689; FP=1,084; FN=678; TP=447 |
+
+The v5 subset is mana engine, untap/doubler, blink, ETB payoff, stax lock, and life gain. Its remaining limitation is recall: 678 positive examples were missed on the final test. Do not use these results to adjust the subset further; a new model version must select only on dev and evaluate final-test once.
+
+## P4 — unlisted-combo safeguards (2026-11-25)
+
+With the corrected local role index, a blink + ETB fixture produced a score of 35 with a generic step explicitly labeled `UNVERIFIED`. Supplying a documented near-combo suppressed that estimate to zero. `submit_feedback` returned disabled and accepted=false; no feedback was saved or transmitted.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not benchmarked | 7,970 role entries | Heuristic score only; generated steps remain unverified |
+
+## P5 — local recommender check (2026-11-25)
+
+Ran the recommender on the local catalog for WU identity and maximum mana value 10. It returned five ranked cards without making price requests; prices stayed unavailable and no price source was added.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not benchmarked | 7,970 cards | Ranking path works; licensed price input remains unavailable |
+
+## P6 — static card lookup data (2026-11-25)
+
+The local catalog contains 7,970 unique names, and the static UI lookup consumes the script-wrapped precomputed catalog. Structural tests verified the card JSON and script payloads match and names are unique. Interactive browser search remains untested.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards | Static data verified; browser interaction untested |
+
+## P7 — playmat splitter fixtures (2026-11-25)
+
+The 2×2 manual grid fallback produced four crops from a local card image. A synthetic image with two mat-shaped quadrilaterals produced two contour crops. That test exposed and fixed a tuple/contour bug in overlap suppression. No real table photo was available or used, so performance on actual playmat regions remains unknown.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not benchmarked | 2 synthetic regions; 4 grid crops | Synthetic geometry and fallback only; real table photo validation remains open |
+

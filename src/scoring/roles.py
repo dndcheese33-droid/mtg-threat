@@ -6,9 +6,9 @@ import re
 ROLE_PATTERNS = {
     "mana engine": [r"\badd\s+(?:one|two|three|\{[wubrgc0-9x]+\})", r"\bfor each .* add .* mana"],
     "draw engine": [r"\bdraw (?:a|two|three|four|x|[0-9]+) cards?\b", r"\bwhenever .* draw"],
-    "untap/doubler": [r"\buntap\b", r"\bdouble the number\b", r"\btwice that many\b"],
+    "untap/doubler": [r"\buntap\b", r"\bdouble the number\b", r"\btwice that many\b", r"\btrigger(?:s)? an additional time\b"],
     "blink": [r"\bexile .* then return .* to the battlefield\b", r"\breturn .* to the battlefield under .* control\b"],
-    "ETB payoff": [r"\bwhenever .* enters the battlefield\b", r"\bwhen .* enters the battlefield\b"],
+    "ETB payoff": [r"\bwhen(?:ever)?\b[^.;]*\benters(?: the battlefield)?\b", r"\b(?:artifact|creature|permanent) entering causes .* triggered ability\b"],
     "stax lock": [r"\bplayers can't\b", r"\bcan't untap\b", r"\bspells .* cost .* more to cast\b", r"\bopponents can't\b"],
     "board-count scaler": [r"\bfor each (?:creature|artifact|enchantment|land|permanent)", r"\bnumber of (?:creatures|artifacts|enchantments|lands|permanents) you control\b"],
     "life gain": [r"\byou gain .* life\b", r"\bwhenever you gain life\b"],
