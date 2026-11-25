@@ -11,3 +11,12 @@ real_photos/
 checkpoints/
 .pythons/
 .venv312/
+
+*.mp4
+*.mov
+*.mkv
+*.part
+real_photos/
+checkpoints/
+.pythons/
+.venv312/
