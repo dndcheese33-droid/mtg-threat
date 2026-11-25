@@ -11,6 +11,7 @@ real_photos/
 checkpoints/
 .pythons/
 .venv312/
+.cache/
 
 *.mp4
 *.mov

@@ -14,3 +14,11 @@
 - [x] P7: Add table-photo split by playmat regions.
 
 Checked items have implementation/data artifacts in place. Runtime validation limitations and open requirements are recorded in `docs/PROGRESS.md` and `docs/EXPERIMENT_LOG.md`.
+
+## Unattended preflight workarounds (2026-11-25)
+
+- Keep pip/temp/model caches inside ignored `.cache/`; `.cache/` is now ignored.
+- Use `https://backend.commanderspellbook.com` for Spellbook REST queries; bound and cache responses, allow a longer timeout, and retry transient timeouts with backoff.
+- Use RapidOCR 1.4.4 (CPU) plus RapidFuzz for title correction. OCR ran locally without downloading a model, though the small-image title was slightly misread.
+- Live webcam checks require a camera device and app access. Use image fixtures until run on a camera-enabled host.
+- Full measurements and exact failures are in `docs/PREFLIGHT.md`.

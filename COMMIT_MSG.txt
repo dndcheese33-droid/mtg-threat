@@ -1,1 +1,1 @@
-﻿feat: add transient Scryfall priced card recommendations
+feat: add transient Scryfall priced card recommendations
