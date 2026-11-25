@@ -8,6 +8,10 @@ from itertools import combinations
 import re
 from pathlib import Path
 import time
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluate_model import record as record_evaluation
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -102,7 +106,9 @@ def main():
     x_train_scaled, x_dev_scaled, x_test_scaled = scaler.transform(x_train), scaler.transform(x_dev), scaler.transform(x_test)
 
     result_rows, confusion_rows, curve_rows = [], [], []
-    def record(model_name, probabilities, threshold, mean_latency_ms, failure_notes="Binary combo-membership classification; top-5 not applicable"):
+    def record(model_name, dev_scores, probabilities, threshold, mean_latency_ms, failure_notes="Binary combo-membership classification; top-5 not applicable"):
+        record_evaluation(model_name, "dev", y_dev, dev_scores, threshold)
+        record_evaluation(model_name, "final_test", y_test, probabilities, threshold)
         predictions = (probabilities >= threshold).astype(int)
         matrix = confusion_matrix(y_test, predictions, labels=[0, 1])
         accuracy = float((predictions == y_test).mean())
@@ -123,13 +129,25 @@ def main():
         variant_names = {f"logistic-regression-{args.version}", f"small-mlp-{args.version}"}
     if args.include_rule:
         variant_names.add(f"rule-based-{args.version}")
-    if previous_names & variant_names:
-        raise SystemExit(f"Final-test result already exists for {sorted(previous_names & variant_names)}; choose a new model version")
+    if args.version == "audit-v1":
+        variant_names.add("majority-audit-v1")
+    reported_names = {
+        path.name.removesuffix("-final_test.json")
+        for path in (RESULTS / "model_evaluation").glob("*-final_test.json")
+    }
+    duplicated = (previous_names | reported_names) & variant_names
+    if duplicated:
+        raise SystemExit(f"Final-test result already exists for {sorted(duplicated)}")
     if existing_metrics.exists() and existing_confusions.exists():
         with existing_metrics.open("r", newline="", encoding="utf-8") as source:
             result_rows.extend(row for row in csv.DictReader(source) if row["model"] not in variant_names)
         with existing_confusions.open("r", newline="", encoding="utf-8") as source:
             confusion_rows.extend(row for row in csv.DictReader(source) if row["model"] not in variant_names)
+    if args.version == "audit-v1":
+        print("Split balance (negative, positive):", [np.bincount(y).tolist() for y in (y_train, y_dev, y_test)])
+        majority = int(np.argmax(np.bincount(y_train)))
+        record("majority-audit-v1", np.full(len(y_dev), majority), np.full(len(y_test), majority), 0.5, 0)
+
     if args.include_rule:
         role_columns = [i for i, name in enumerate(feature_names) if name.startswith("role_")]
         if not role_columns:
@@ -164,11 +182,12 @@ def main():
             rule_threshold = best_threshold(y_dev, role_dev) if args.tune_rule else 0.5
         start = time.perf_counter()
         if args.select_rule_roles:
+            role_dev = (x_dev[:, selected_columns].sum(axis=1) > 0).astype(float)
             role_test = (x_test[:, selected_columns].sum(axis=1) > 0).astype(float)
         else:
             role_test = x_test[:, role_columns].sum(axis=1) / len(role_columns)
         rule_latency = (time.perf_counter() - start) * 1000 / max(1, len(y_test))
-        record(f"rule-based-{args.version}", role_test, rule_threshold, rule_latency, selection_note)
+        record(f"rule-based-{args.version}", role_dev, role_test, rule_threshold, rule_latency, selection_note)
 
     if not args.rule_only:
         if args.tune_logistic:
@@ -212,7 +231,7 @@ def main():
         start = time.perf_counter()
         logistic_test = logistic.predict_proba(x_test_scaled)[:, 1]
         logistic_latency = (time.perf_counter() - start) * 1000 / max(1, len(y_test))
-        record(f"logistic-regression-{args.version}", logistic_test, logistic_threshold, logistic_latency, logistic_note)
+        record(f"logistic-regression-{args.version}", logistic.predict_proba(x_dev_scaled)[:, 1], logistic_test, logistic_threshold, logistic_latency, logistic_note)
 
     if not args.rule_only and not args.logistic_only:
         mlp = MLPClassifier(hidden_layer_sizes=(16, 8), alpha=0.001, max_iter=1, random_state=SEED)
@@ -233,7 +252,7 @@ def main():
         start = time.perf_counter()
         mlp_test = best_mlp.predict_proba(x_test_scaled)[:, 1]
         mlp_latency = (time.perf_counter() - start) * 1000 / max(1, len(y_test))
-        record(f"small-mlp-{args.version}", mlp_test, mlp_threshold, mlp_latency)
+        record(f"small-mlp-{args.version}", best_mlp.predict_proba(x_dev_scaled)[:, 1], mlp_test, mlp_threshold, mlp_latency)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     for filename, output_rows in (

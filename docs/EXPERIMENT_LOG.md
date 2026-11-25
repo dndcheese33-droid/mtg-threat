@@ -473,3 +473,61 @@ The user reported the Karn, the Great Creator + Mycosynth Lattice lockout was mi
 | Static assets | 9,183 combos / 11.14 MB | 14,416 combos / 15.34 MB | N/A / N/A | Not benchmarked | Each file <20 MB | Still under the project per-file limit; larger download/parse cost on phones |
 
 The Edge regression used the actual static page and current `file://` assets. The exact two-card pair produced one complete documented combo and its two steps. Pytest: 12 passed with one upstream deprecation warning.
+
+## P3 fixed-split metrics audit
+
+The label is 1 exactly when the Commander-legal Oracle name is a card piece in the frozen local Commander Spellbook index used to build P3, and 0 otherwise. The rule uses only Scryfall Oracle-text roles. Its role subset was selected with dev labels, but Spellbook membership, combo counts and IDs are excluded from the rule inputs and the learned features.
+
+| Split | Negatives | Positives | Positive share |
+|---|---:|---:|---:|
+| train | 17605 | 5245 | 22.95% |
+| dev | 3772 | 1123 | 22.94% |
+| final_test | 3773 | 1125 | 22.97% |
+
+Metrics are percentages with stratified bootstrap 95% intervals in brackets. Model selection uses dev F1 with balanced accuracy as a tie-break.
+
+| Model | Split | Balanced accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---:|---:|---:|---:|---:|
+| majority | dev | 50.00 [50.00, 50.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 50.00 [50.00, 50.00] |
+| majority | final_test | 50.00 [50.00, 50.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 50.00 [50.00, 50.00] |
+| rule-based | dev | 57.53 [55.83, 59.14] | 29.85 [28.28, 31.36] | 50.13 [47.20, 52.72] | 37.42 [35.43, 39.24] | 57.53 [55.83, 59.14] |
+| rule-based | final_test | 54.21 [52.54, 55.89] | 26.80 [25.29, 28.29] | 45.42 [42.67, 48.27] | 33.71 [31.79, 35.59] | 54.21 [52.54, 55.89] |
+| logistic-regression | dev | 63.53 [61.95, 65.05] | 34.45 [33.04, 35.73] | 62.42 [59.57, 65.18] | 44.40 [42.66, 46.06] | 68.02 [66.17, 69.65] |
+| logistic-regression | final_test | 59.59 [57.91, 61.17] | 31.02 [29.60, 32.42] | 56.89 [53.87, 59.73] | 40.15 [38.27, 41.85] | 63.12 [61.18, 64.90] |
+| small-mlp | dev | 64.55 [62.81, 66.20] | 36.82 [35.15, 38.47] | 59.48 [56.63, 62.34] | 45.49 [43.44, 47.43] | 69.34 [67.56, 71.06] |
+| small-mlp | final_test | 61.67 [60.07, 63.19] | 33.85 [32.31, 35.37] | 55.91 [53.06, 58.85] | 42.17 [40.32, 43.94] | 65.74 [63.90, 67.56] |
+
+Selected **small-mlp audit-v1** by dev F1. The final-test scores report the fixed versions.
+
+## Full web combo export
+
+123,431 combos in 256 lazy shards. Shards total 106,774,276 bytes (maximum 477,308); manifest 3,807,894 bytes; 32,643-name catalog 3,547,861 bytes. Combined 114,130,031 bytes, above the 80 MB target. The export retains the source steps, results, prerequisites, mana and color identity.
+
+## Full legal OCR catalog
+
+111 reserved printings across 37 names. At 8,000 and 15,000 names, top-1/top-5 were both 104/111 (93.69%); at 32,643 both were 103/111 (92.79%). Four no-match cases per setting. Mean latency was 1,480.28 ms at 8,000 including cold OCR initialization, 51.61 ms at 15,000 with cached title reads, and 66.34 ms at full size with cached title reads. Use the full list for coverage. These means are not an uncached latency comparison.
+
+## Browser close-up OCR
+
+Real pinned CDN runtime in headless Edge, with upright saved printings selected before the run. Top three matched 7/13 (53.85%). The full 32,643-name list was used. All OCR assets loaded with HTTP 200, including the 2,952,873-byte English model. The browser offers one-tap suggestions and manual search.
+
+Headless Edge replayed a composed two-card fixture through the browser frame sampler with actual OpenCV and OCR. It returned two boxes named Sol Ring and Command Tower and stopped after two consistent results. A scripted three-frame sequence with one unknown region retained its box when it reached the attempt limit. This was fixture replay without opening the camera.
+
+## Downscale recovery development probe
+
+The 37 development printings use the fourth local print per name, excluding the 111 reserved printings. Development and reserved printing IDs were excluded from the reference hashes. At 75 x 105 pixels, the original pipeline got 6/37 top one and six top five. Trying 4x bicubic enlargement, autocontrast and unsharp masking got 4/37 top one and was rejected. A full-print hash rescue after abstention raised top one from 6/37 to 7/37 and emitted one extra prediction. The rescue requires Hamming distance at most eight and a five-bit lead over the next distinct name. This is a development result. The reserved degradation chart reflects the original recognizer version.
+
+## Full-catalog recognition under degradation
+
+One transformation per condition on the same 111 reserved printings, covering 37 names. The full 32,643-name catalog and holdout-filtered references were fixed across conditions. Top five comes from the returned ranked candidates. Counts below predate the development-only tiny-image rescue.
+
+| Condition | Top 1 | Top 5 | No match | Seconds for 111 |
+|---|---:|---:|---:|---:|
+| Clean | 103/111 | 103/111 | 4 | See catalog benchmark |
+| Downscale (75×105) | 29/111 | 30/111 | 76 | 118.7 |
+| Gaussian blur (σ=3px) | 43/111 | 44/111 | 63 | 102.9 |
+| Rotation (12°) | 100/111 | 101/111 | 6 | 212.9 |
+| Glare over title | 101/111 | 101/111 | 5 | 183.4 |
+| JPEG (quality 12) | 101/111 | 101/111 | 4 | 148.7 |
+
+Charts are available in results/accuracy_vs_catalog.png and results/recognition_degradation.png.

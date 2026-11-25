@@ -26,6 +26,11 @@ def identify(image_path, database_path=HASH_DB, max_distance=20, candidate_names
         )
 
 
+@lru_cache(maxsize=2)
+def _catalog_names(modified):
+    return tuple(card["name"] for card in json.loads(CATALOG.read_text(encoding="utf-8")))
+
+
 def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None, prewarped=False):
     """Identify an already-open PIL image without writing an uploaded file."""
     if database_entries is None:
@@ -36,7 +41,7 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
     names = sorted(set(candidate_names)) if candidate_names is not None else sorted({entry["name"] for entry in entries})
     if candidate_names is None and CATALOG.exists():
         try:
-            names = [card["name"] for card in json.loads(CATALOG.read_text(encoding="utf-8"))]
+            names = _catalog_names(CATALOG.stat().st_mtime_ns)
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
@@ -54,6 +59,8 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
     fuzzy_best = fuzzy[0] if fuzzy else (0.0, "")
 
     art_distances = {}
+    full_distances = {}
+    tiny_image = max(image.size) <= 105
     allowed_names = set(names)
     for entry in entries:
         if entry["name"] not in allowed_names:
@@ -61,6 +68,9 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
         best_distance = 128
         for query in query_hashes:
             full_distance = (int(query["hash"], 16) ^ int(entry["hash"], 16)).bit_count()
+            if tiny_image:
+                name = entry["name"]
+                full_distances[name] = min(full_distances.get(name, 64), full_distance)
             title_distance = (int(query["title_hash"], 16) ^ int(entry["title_hash"], 16)).bit_count()
             best_distance = min(best_distance, full_distance + title_distance)
         art_distances[entry["name"]] = min(art_distances.get(entry["name"], 128), best_distance)
@@ -78,6 +88,15 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
         ranked.append((combined, name, similarity, distance))
     ranked.sort(key=lambda row: (-row[0], row[1].casefold()))
     if not ranked or (fuzzy_best[0] < 0.45 and ranked[0][3] > max_distance * 2):
+        # For tiny crops the title hash degrades faster than the full print hash.
+        # Only rescue an abstention when the print match is close and unambiguous.
+        nearest = sorted(full_distances.items(), key=lambda row: (row[1], row[0]))[:2]
+        if len(nearest) == 2 and nearest[0][1] <= min(8, max_distance) and nearest[1][1] - nearest[0][1] >= 5:
+            name, distance = nearest[0]
+            return {
+                "name": name, "hash_distance": distance, "title_similarity": 0.0,
+                "candidates": [{"name": name, "title_similarity": 0.0, "art_hash_distance": distance}],
+            }
         raise LookupError(
             f"No confident match (closest hash distance: {ranked[0][3] if ranked else 'none'})."
         )
@@ -132,14 +151,19 @@ def _read_title_cached(key, pixels, width, height):
     return " ".join(str(row[1]) for row in result), max(float(row[2]) for row in result)
 
 
+@lru_cache(maxsize=8)
+def _normalized_names(names):
+    return {_normalize(name): name for name in names}
+
+
 def _fuzzy_matches(normalized, names):
     if not normalized:
         return []
     try:
         from rapidfuzz import fuzz, process
 
-        by_normalized = {_normalize(name): name for name in names}
-        matches = process.extract(normalized, list(by_normalized), scorer=fuzz.ratio, limit=10)
+        by_normalized = _normalized_names(tuple(names))
+        matches = process.extract(normalized, by_normalized.keys(), scorer=fuzz.ratio, limit=10)
         return sorted(((score / 100.0, by_normalized[choice]) for choice, score, _ in matches), reverse=True)
     except ImportError:
         import difflib

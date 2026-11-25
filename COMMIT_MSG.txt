@@ -1,1 +1,1 @@
-fix: include two-piece combos in static web index
+Finalize handoff and record fixture validation and remaining limits

@@ -11,3 +11,7 @@ rule-based-v5,2689,1084,678,447
 logistic-regression-v3,2314,1459,481,644
 logistic-regression-v4,2314,1459,481,644
 logistic-regression-v5,3663,110,1030,95
+majority-audit-v1,3773,0,1125,0
+rule-based-audit-v1,2377,1396,614,511
+logistic-regression-audit-v1,2350,1423,485,640
+small-mlp-audit-v1,2544,1229,496,629

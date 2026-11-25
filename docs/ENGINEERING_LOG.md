@@ -139,3 +139,15 @@
 - The user's Karn + Mycosynth Lattice test showed a second missing documented combo. Both cards and the pair existed in the full local index, but were excluded by the bounded web selection.
 - Added all combos with at most two total card pieces to the prior selection. The web index now has 14,416 combos; board JSON/JS are 15.34 MB each and pass the existing under-20-MB asset guard.
 - Added a regression test for this exact pair. Headless Edge verified the real UI shows one complete combo and its lockout steps; lookup reports 9/92 exported combos. Pytest: 12 passed, one upstream warning.
+
+- P3 audit selects by dev F1, with balanced accuracy as tie-break. Existing historical versions remain frozen.
+
+- The full web catalog uses query-driven autocomplete. Combo IDs route through 256 SHA-256 buckets; classic script shards preserve offline file URLs and all local record fields. The full export is larger than the 80 MB target.
+
+- Replaced the web freeze control with a capped recognition loop. Require two consecutive fully named detections with the same name multiset and detected count. Preserve the frame with the most boxes, then the most names, when retries end. Use query-driven autocomplete for correction.
+
+- Tested two small-image recovery ideas on a disjoint 37-print development sample. Rejected enlargement and sharpening after accuracy fell. Adopted a narrow full-print hash recovery for tiny crops only after normal recognition abstains.
+
+- Anchored the raw data ignore rule to the repository root so new web/data shards can be picked up by the external commit script.
+
+- Chart the frozen recognition version on the 111-print holdout. Report the tiny-crop change with separate development measurements.

@@ -13,3 +13,12 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 | P2 role quality and price | ETB wording was corrected, but role precision/recall is not benchmarked; no licensed price source is confirmed | Continue to show evidence-based roles, keep value unavailable, and do not tune on the final-test labels. |
 | P7 multi-mat generalization | Saturation-mask fallback extracted one red playmat from the user's photo; the original contour pass found none | Only one red mat in one camera angle was tested. Multiple adjacent mats, other mat colors, and lighting changes remain unvalidated. |
 | Previously recorded Python launch failure | Resolved in current environment | `.venv312\Scripts\python.exe` works; old blocked notes are historical. |
+ 
+## November 25 follow-up
+
+| Item | Status |
+|---|---|
+| Email completion notice | No email tool or authenticated mail transport is available in this session. The no-account and no-credentials rules still apply. |
+| Web combo size target | Complete lossless export is 114,130,031 bytes including manifest and catalog indices. All files are below 20 MB. |
+| Real-camera validation | Live browser flow is validated through saved images and fixture sequences only. Physical camera and phone validation are pending. |
+| Spellbook data terms | The website and backend source are described as MIT. The scope of data redistribution terms for the full derived export was not established. |

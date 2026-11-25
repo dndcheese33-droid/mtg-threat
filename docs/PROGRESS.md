@@ -237,3 +237,13 @@ A user test found that a documented Magda, Brazen Outlaw + Roaming Throne + Cloc
 ## P2.5 second combo coverage correction (2026-11-25)
 
 The user found Karn, the Great Creator + Mycosynth Lattice absent from the web subset. Added every local combo with at most two total pieces, retaining the prior popular-combo and top-150 EDHREC coverage. Export now contains 14,416 combos; each board JSON/JS file is 15.34 MB and below 20 MB. Edge verified the exact lockout combo and individual lookup counts (9/92 exported entries). Regression test and full suite pass: 12 passed. Three-or-more-piece combos outside existing priority coverage can still be absent.
+
+- P3 fixed-split metrics audit and prediction evaluator completed. See EXPERIMENT_LOG.md.
+
+- Full legal catalog and all 123,431 local combos exported. Catalog-size evaluation completed on 111 reserved printings.
+
+- Experimental web close-up OCR scored 7/13 top-three in Edge. Live detection and stopping logic passed two-card fixture replay; physical camera validation is pending.
+
+- Worst controlled recognition condition received a development-only recovery probe. Kept conservative hash rescue for tiny crops after a one-card gain on 37 independent prints.
+
+- Completed the five-condition reserved benchmark, both PNG charts, the presentation brief and AI disclosure. Updated the handoff and closed the follow-up backlog.

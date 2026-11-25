@@ -47,14 +47,14 @@ and downloads at most 1,900 card images, using a descriptive User-Agent and at
 least 120 ms between Scryfall requests:
 
 ```powershell
-.\.venv\Scripts\python.exe src\recognition\prepare_holdout.py
-.\.venv\Scripts\python.exe src\recognition\build_card_db.py
-.\.venv\Scripts\python.exe src\scoring\build_combo_index.py
-.\.venv\Scripts\python.exe src\recognition\build_catalog.py
-.\.venv\Scripts\python.exe src\scoring\build_role_index.py
-.\.venv\Scripts\python.exe src\scoring\export_web_data.py
-.\.venv\Scripts\python.exe src\recognition\recognize.py path\to\card-image.jpg
-.\.venv\Scripts\python.exe src\recognition\evaluate.py
+.\.venv312\Scripts\python.exe src\recognition\prepare_holdout.py
+.\.venv312\Scripts\python.exe src\recognition\build_card_db.py
+.\.venv312\Scripts\python.exe src\scoring\build_combo_index.py
+.\.venv312\Scripts\python.exe src\recognition\build_catalog.py
+.\.venv312\Scripts\python.exe src\scoring\build_role_index.py
+.\.venv312\Scripts\python.exe src\scoring\export_web_data.py
+.\.venv312\Scripts\python.exe src\recognition\recognize.py path\to\card-image.jpg
+.\.venv312\Scripts\python.exe src\recognition\evaluate.py
 ```
 
 Recognition combines OpenCV perspective crops when available, CPU title OCR with fuzzy matching, and known-printing art hashes. The scorer maps a card's Commander Spellbook
@@ -63,7 +63,7 @@ separate 10-image alternate-printing holdout the historical recognition accuracy
 Evaluation results are appended to `results/experiments.csv`.
 ## Local data and licensing notes
 
-The workspace already contained `data/commander-spellbook-variants.json.gz` (753,840,353 bytes; its current bytes are plain JSON, not gzip) and `data/scryfall-oracle-cards.jsonl.gz` (25,574,051 bytes; gzip-compressed JSONL). No new dataset or card image was downloaded for this work. Commander Spellbook's About page describes its website/backend source code as MIT licensed, but that statement does not clearly license the bulk combo data. Scryfall documents API and bulk-data usage guidance, but that is not a clear standalone license for redistributing card images or prices. The full source archives remain local-only; the static web app includes only a small, source-credited derived index (selected combo steps/results and card names, rank, mana value, color identity, and role tags), with no card images or prices. Source attribution is included in the page. Sources: [Commander Spellbook About](https://commanderspellbook.com/about/) and [Scryfall API documentation](https://scryfall.com/docs/api).
+The workspace already contained `data/commander-spellbook-variants.json.gz` (753,840,353 bytes; its current bytes are plain JSON, not gzip) and `data/scryfall-oracle-cards.jsonl.gz` (25,574,051 bytes; gzip-compressed JSONL). No new dataset or card image was downloaded for this work. Commander Spellbook's About page describes its website/backend source code as MIT licensed, but that statement does not clearly license the bulk combo data. Scryfall documents API and bulk-data usage guidance, but that is not a clear standalone license for redistributing card images or prices. The full source archives remain local-only; the static web app includes a source-credited derived index of all local combo records and a separate metadata catalog. It omits card images and prices. Source attribution is included in the page. Sources: [Commander Spellbook About](https://commanderspellbook.com/about/) and [Scryfall API documentation](https://scryfall.com/docs/api).
 
 Catalog/build scripts use the existing Scryfall Oracle Cards bulk format (gzip JSONL, one card per line) and the Spellbook variants array; the Spellbook reader checks the actual gzip signature instead of trusting its filename. Any future dataset acquisition must record expected size and license here before downloading, stay below 1 GB, use HTTPS verification, a descriptive User-Agent, and at least 100 ms between Scryfall requests.
 
@@ -81,5 +81,6 @@ Optional CPU vision dependencies for perspective detection and title OCR are lis
 
 ## Local generated catalog and web assets
 
-Generated from the existing local Scryfall and Spellbook files: 7,970 Commander-legal catalog cards, role tags for 7,970 cards, and static web data for 14,416 combos (the 1,000 highest-frequency combos, every combo with at most two pieces, plus every combo for cards ranked in the top 150 by EDHREC). The exported board JSON and matching script wrapper are each about 15.34 MB, and the card catalog JSON is about 0.84 MB; matching script wrappers let the no-build page open directly from disk. Every web file stays below the 20 MB limit. The app contains no card images, price data, keys, or backend URLs.
+The current snapshot contains 32,643 Commander-legal names and 123,431 local Spellbook combos. A shared name table and 256 lazy script shards support search and analysis directly from disk. Web data totals 114.13 MB, with a 477 KB maximum shard and every file below 20 MB. Experimental browser OCR and detection load pinned jsDelivr assets. See [the handoff](docs/HANDOFF.md) for measurements and demo instructions.
+
 Optional value scoring uses transient Scryfall named-card API prices only when `--fetch-price`/`--scryfall-prices` is explicitly supplied. Requests use HTTPS verification, a descriptive User-Agent, and 120 ms pacing; results stay in memory and are not exported, cached, or logged. This does not claim a standalone price-data redistribution license.

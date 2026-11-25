@@ -22,3 +22,12 @@ Checked items have implementation/data artifacts in place. Runtime validation li
 - Use RapidOCR 1.4.4 (CPU) plus RapidFuzz for title correction. OCR ran locally without downloading a model, though the small-image title was slightly misread.
 - Live webcam checks require a camera device and app access. Use image fixtures until run on a camera-enabled host.
 - Full measurements and exact failures are in `docs/PREFLIGHT.md`.
+ 
+## Follow-up backlog
+
+- [x] A. P3 class balance, majority baseline, fixed-split metrics with intervals, and tested prediction harness.
+- [x] B. Full 32,643-name legal catalog, autocomplete, and reserved catalog-size comparison.
+- [x] C. Complete Spellbook shard export and both combo regressions. Size target variance is recorded in BLOCKERS.md.
+- [x] D. Experimental browser OCR and automatic live-frame scan. Saved fixtures tested in Edge; hardware status is in BLOCKERS.md.
+- [x] E. Degradation results and presentation material.
+- [x] F. Final handoff and development-only worst-metric improvement.

@@ -1,105 +1,70 @@
-"""Export compact static combo and card lookup JSON for the web app."""
+﻿"""Export every indexed combo as lazy static shards and the full legal catalog."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "recognition"))
-from build_catalog import build_catalog  # noqa: E402
-from roles import tag_oracle_text  # noqa: E402
+from build_catalog import OUTPUT as CATALOG_PATH
+from roles import tag_oracle_text
 
-COMBO_INDEX = ROOT / "data" / "combo_index.json"
 WEB_DATA = ROOT / "web" / "data"
-MAX_FILE_BYTES = 19_000_000
-POPULAR_COMBO_LIMIT = 1000
-POPULAR_CARD_RANK_LIMIT = 150
-MAX_UNIQUE_PIECES_FOR_FULL_COVERAGE = 2
+SHARD_COUNT = 256
+MAX_BYTES = 20_000_000
 
 
-def write_bounded(path, payload):
-    encoded = (json.dumps(payload, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
-    if len(encoded) >= MAX_FILE_BYTES:
-        raise ValueError(f"Export would exceed the 19 MB web asset limit: {path.name}")
+def write_script(path, statement, payload):
+    data = (statement + json.dumps(payload, separators=(",", ":"), ensure_ascii=False) + ";\n").encode("utf-8")
+    if len(data) >= MAX_BYTES:
+        raise ValueError(f"{path} exceeds the asset limit")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(encoded)
-    return len(encoded)
+    path.write_bytes(data)
+    return len(data)
 
 
-def write_script_data(path, global_name, payload):
-    """Write precomputed JSON as a script so the app also works from file://."""
-    encoded = (
-        f"window.{global_name} = "
-        + json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
-        + ";\n"
-    ).encode("utf-8")
-    if len(encoded) >= MAX_FILE_BYTES:
-        raise ValueError(f"Export would exceed the 19 MB web asset limit: {path.name}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(encoded)
-    return len(encoded)
+def export_catalog(catalog):
+    fields = ("name", "edhrec_rank", "combo_piece", "mana_value", "color_identity")
+    return write_script(WEB_DATA / "card_catalog.js", "window.MTG_CARD_CATALOG = ",
+                        [{key: card[key] for key in fields} for card in catalog])
 
 
 def main():
-    with COMBO_INDEX.open("r", encoding="utf-8") as source:
-        full = json.load(source)
-    combo_counts = full.get("combo_counts", {})
-    combos = full.get("combos", {})
-    ranked_combo_ids = sorted(
-        combos,
-        key=lambda combo_id: (
-            -sum(combo_counts.get(name, 0) for name in combos[combo_id].get("cards", {})),
-            combo_id,
-        ),
-    )
-    catalog = build_catalog(1000)
-    popular_card_names = {
-        card["name"]
-        for card in catalog
-        if isinstance(card.get("edhrec_rank"), int)
-        and card["edhrec_rank"] <= POPULAR_CARD_RANK_LIMIT
-    }
-    selected_ids = set(ranked_combo_ids[:POPULAR_COMBO_LIMIT])
-    selected_ids.update(
-        combo_id
-        for combo_id, combo in combos.items()
-        if sum(combo.get("cards", {}).values()) <= MAX_UNIQUE_PIECES_FOR_FULL_COVERAGE
-    )
-    for name in popular_card_names:
-        selected_ids.update(full.get("by_card", {}).get(name, []))
-    ids = sorted(selected_ids, key=lambda combo_id: combo_id)
-    chosen = {combo_id: combos[combo_id] for combo_id in ids}
-    by_card = {
-        name: [combo_id for combo_id in combo_ids if combo_id in chosen]
-        for name, combo_ids in full.get("by_card", {}).items()
-    }
-    by_card = {name: combo_ids for name, combo_ids in by_card.items() if combo_ids}
-    role_index = {card["name"]: tag_oracle_text(card.get("oracle_text", "")) for card in catalog}
-    board_bytes = write_bounded(
-        WEB_DATA / "board_index.json",
-        {"by_card": by_card, "combos": chosen, "roles": role_index},
-    )
-    board_script_bytes = write_script_data(
-        WEB_DATA / "board_index.js", "MTG_BOARD_INDEX",
-        {"by_card": by_card, "combos": chosen, "roles": role_index},
-    )
-    public_catalog = [
-        {
-            key: card[key]
-            for key in ("name", "edhrec_rank", "combo_piece", "mana_value", "color_identity")
-        }
-        for card in catalog
-    ]
-    catalog_bytes = write_bounded(WEB_DATA / "card_catalog.json", public_catalog)
-    catalog_script_bytes = write_script_data(WEB_DATA / "card_catalog.js", "MTG_CARD_CATALOG", public_catalog)
-    print(
-        f"Exported {len(chosen):,} combos (top {POPULAR_COMBO_LIMIT} by combo frequency, all combos "
-        f"with at most {MAX_UNIQUE_PIECES_FOR_FULL_COVERAGE} total pieces, and all combos for "
-        f"{len(popular_card_names)} catalog cards ranked in the top {POPULAR_CARD_RANK_LIMIT}; "
-        f"{board_bytes:,} bytes JSON / {board_script_bytes:,} bytes JS) "
-        f"and card catalog ({catalog_bytes:,} bytes JSON / {catalog_script_bytes:,} bytes JS)."
-    )
+    full = json.loads((ROOT / "data" / "combo_index.json").read_text(encoding="utf-8"))
+    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    combos = full["combos"]
+    names = sorted({c["name"] for c in catalog} | set(full["by_card"]))
+    name_ids = {name: i for i, name in enumerate(names)}
+    by_card = {}
+    buckets = [[] for _ in range(SHARD_COUNT)]
+    # Spellbook IDs can have multiple numeric components. Keep them for display
+    # while the posting lists use dense integers that encode the shard number.
+    for spellbook_id, combo in sorted(combos.items()):
+        bucket = hashlib.sha256(spellbook_id.encode()).digest()[0]
+        offset = len(buckets[bucket])
+        compact_id = offset * SHARD_COUNT + bucket
+        pieces = [[name_ids[name], qty] for name, qty in combo["cards"].items()]
+        for name_id, _ in pieces:
+            by_card.setdefault(name_id, []).append(compact_id)
+        buckets[bucket].append([
+            spellbook_id, pieces, combo["steps"], combo["results"],
+            combo["prerequisites"], combo["notable_prerequisites"],
+            combo["mana_needed"], combo["identity"],
+        ])
+    roles = {name_ids[card["name"]]: tags for card in catalog
+             if (tags := tag_oracle_text(card["oracle_text"]))}
+    sizes = [write_script(WEB_DATA / "combos" / f"{bucket:02x}.js",
+                          f"window.MTG_COMBO_SHARDS[{bucket}] = ", rows)
+             for bucket, rows in enumerate(buckets)]
+    manifest = write_script(WEB_DATA / "board_index.js", "window.MTG_BOARD_INDEX = ",
+                            {"names": names, "by_card": by_card, "roles": roles, "shard_count": SHARD_COUNT})
+    catalog_size = export_catalog(catalog)
+    for obsolete in ("board_index.json", "card_catalog.json"):
+        (WEB_DATA / obsolete).unlink(missing_ok=True)
+    print(f"{len(combos):,} combos in {SHARD_COUNT} shards; {sum(sizes):,} shard bytes, "
+          f"largest {max(sizes):,}; {manifest:,} manifest bytes; "
+          f"{len(catalog):,} legal cards in {catalog_size:,} bytes.")
 
 
 if __name__ == "__main__":

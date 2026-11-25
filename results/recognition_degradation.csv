@@ -1,0 +1,6 @@
+degradation,top1,top5,count,no_match,elapsed_seconds
+Downscale (75×105),29,30,111,76,118.7
+Gaussian blur (σ=3px),43,44,111,63,102.9
+Rotation (12°),100,101,111,6,212.9
+Glare over title,101,101,111,5,183.4
+JPEG (quality 12),101,101,111,4,148.7

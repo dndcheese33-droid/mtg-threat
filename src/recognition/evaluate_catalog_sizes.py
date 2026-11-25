@@ -20,14 +20,10 @@ LABELS = ROOT / "data" / "test-labels.json"
 HASH_DB = ROOT / "src" / "recognition" / "card_hashes.json"
 OUTPUT = ROOT / "results" / "accuracy_vs_catalog.csv"
 CHART = ROOT / "results" / "accuracy_vs_catalog.svg"
-SIZES = (40, 100, 250, 500, 1000)
+SIZES = (8000, 15000)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sizes", type=int, nargs="+", default=SIZES)
-    args = parser.parse_args()
-    cases = json.loads(LABELS.read_text(encoding="utf-8"))
+def holdout():
     hash_entries = json.loads(HASH_DB.read_text(encoding="utf-8"))
     # Reserve distinct local printings from the reference image pool. The held-out
     # IDs are removed from the recognition hash index for every evaluation.
@@ -45,21 +41,25 @@ def main():
         for entry in alternate_holdout
     ]
     reference_entries = [entry for entry in hash_entries if entry["scryfall_id"] not in holdout_ids]
+    return heldout_cases, reference_entries
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sizes", type=int, nargs="+", default=SIZES)
+    args = parser.parse_args()
+    heldout_cases, reference_entries = holdout()
     query_hashes = {}
     for case in heldout_cases:
         with Image.open(case["image"]) as image:
             query_hashes[case["image"]] = [image_hashes(view) for view in _card_views(image)]
 
-    cards = build_catalog(max(args.sizes))
-    combo_names = {card["name"] for card in cards if card.get("combo_piece")}
-    ranked_cards = [card for card in cards if card.get("edhrec_rank") is not None and not card.get("combo_piece")]
-    ranked_cards.sort(key=lambda card: (card["edhrec_rank"], card["name"].casefold()))
-
+    cards = build_catalog()
+    combo_names = [card["name"] for card in cards if card["combo_piece"]]
+    ordered = combo_names + [card["name"] for card in cards if not card["combo_piece"]]
     rows = []
-    for size in args.sizes:
-        names = combo_names | {card["name"] for card in ranked_cards[:size]}
-        if size <= 40:
-            names |= {entry["name"] for entry in hash_entries}
+    for size in dict.fromkeys([*args.sizes, len(cards)]):
+        names = set(ordered[:size])
         correct_top1 = correct_top5 = failures = 0
         latencies = []
         for case in heldout_cases:
@@ -86,7 +86,7 @@ def main():
             "mean_latency_ms": round(statistics.mean(latencies), 2) if latencies else 0,
             "heldout_count": total,
             "failures": failures,
-            "failure_notes": f"Locally reserved alternate printings; {len({case['name'] for case in heldout_cases})} label names; train printings excluded from references",
+            "failure_notes": f"Locally reserved alternate printings; {len({case['name'] for case in heldout_cases})} label names; holdout printings excluded from references",
         })
         print(f"Finished catalog size {len(names)}: top-1={correct_top1}/{total}, top-5={correct_top5}/{total}", flush=True)
 

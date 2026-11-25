@@ -30,3 +30,24 @@ def test_prewarped_crop_skips_redundant_perspective_ocr(monkeypatch):
 
     assert result["name"] == "Sol Ring"
     assert ocr_inputs == [image]
+
+
+def test_tiny_card_rescues_only_an_unambiguous_full_hash(monkeypatch):
+    import pytest
+
+    image = Image.new("RGB", (75, 105))
+    monkeypatch.setattr(recognize, "_card_views", lambda current: [current])
+    monkeypatch.setattr(recognize, "_read_title", lambda _: ("", 0))
+    query = [{"hash": "0", "title_hash": "ffffffffffffffff"}]
+    refs = [
+        {"name": "Sol Ring", "hash": "1", "title_hash": "0"},
+        {"name": "Arcane Signet", "hash": "fff", "title_hash": "0"},
+    ]
+    kwargs = dict(candidate_names=[row["name"] for row in refs], database_entries=refs, query_hashes=query)
+    result = recognize.identify_image(image, **kwargs)
+    assert result["name"] == "Sol Ring"
+    assert [candidate["name"] for candidate in result["candidates"]] == ["Sol Ring"]
+
+    refs[1]["hash"] = "3"
+    with pytest.raises(LookupError, match="No confident match"):
+        recognize.identify_image(image, **kwargs)

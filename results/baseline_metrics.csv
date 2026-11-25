@@ -11,3 +11,7 @@ rule-based-v5,0.6403,N/A,2.9e-05,32643,0.5,"Dev-selected role subset by balanced
 logistic-regression-v3,0.6039,N/A,0.000149,32643,0.5,"Dev-selected C=0.01, class_weight=balanced; threshold=0.50"
 logistic-regression-v4,0.6039,N/A,0.000142,32643,0.5,"Dev-selected balanced_accuracy, C=0.01, class_weight=balanced; threshold=0.50"
 logistic-regression-v5,0.7673,N/A,8.5e-05,32643,0.45,"Dev-selected accuracy, C=10, class_weight=None; threshold=0.45"
+majority-audit-v1,0.7703,N/A,0,32643,0.5,Binary combo-membership classification; top-5 not applicable
+rule-based-audit-v1,0.5896,N/A,5.3e-05,32643,0.5,"Dev-selected role subset by f1: mana engine, draw engine, untap/doubler, blink, ETB payoff, stax lock, life gain"
+logistic-regression-audit-v1,0.6105,N/A,0.000216,32643,0.5,Binary combo-membership classification; top-5 not applicable
+small-mlp-audit-v1,0.6478,N/A,0.000555,32643,0.25,Binary combo-membership classification; top-5 not applicable
