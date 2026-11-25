@@ -125,3 +125,17 @@
 
 - Profiling found `detect_cards` already perspective-warps crops, after which `identify_image` ran title OCR on both the crop and another perspective-normalized view. Added a `prewarped` argument used only for detected backend crops; original full-frame behavior is unchanged.
 - Actual saved-image endpoint latency improved from 19.7 s to 13.12 s (33% lower); it still correctly returns 422 because no name is confident. Added a unit regression for the single OCR pass. Pytest: 12 passed, one upstream warning.
+
+
+## 2026-11-25 - static combo index coverage fix
+
+- The user's Magda / Roaming Throne / Clock of Omens combo existed in the full local Spellbook index but not in the web export, which contained only the top 1,000 by combo-frequency score.
+- Expanded selection with all combos for the 145 exported catalog cards ranked <=150 by EDHREC. Web index now has 9,183 combos and remains under the 19 MB write guard (11.14 MB each for JSON and JS).
+- Added an exact regression assertion for the three-card combo. Edge headless ran the actual page and returned 1 complete combo with steps; individual lookups reported 1 / 116 / 75 indexed combos. Pytest: 12 passed, one upstream warning.
+
+
+## 2026-11-25 - include all two-piece Spellbook combos in web export
+
+- The user's Karn + Mycosynth Lattice test showed a second missing documented combo. Both cards and the pair existed in the full local index, but were excluded by the bounded web selection.
+- Added all combos with at most two total card pieces to the prior selection. The web index now has 14,416 combos; board JSON/JS are 15.34 MB each and pass the existing under-20-MB asset guard.
+- Added a regression test for this exact pair. Headless Edge verified the real UI shows one complete combo and its lockout steps; lookup reports 9/92 exported combos. Pytest: 12 passed, one upstream warning.

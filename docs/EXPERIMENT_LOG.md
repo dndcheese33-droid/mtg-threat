@@ -447,3 +447,29 @@ Tried bypassing RapidOCR text detection on three real board-photo title strips a
 | Input | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
 |---|---|---|---|---|---|---|
 | Three NexiGo title strips | Standard detector returned no OCR text | Direct line-recognition returned no text on 3/3 strips | N/A / N/A | 2.2 s for three probes | 7,970 names | Pixels lack enough readable title detail; no code/model change |
+
+
+## P2.5 - broaden static combo coverage after user report (2026-11-25)
+
+The user reported that Magda, Brazen Outlaw + Roaming Throne + Clock of Omens was present in Commander Spellbook but absent from the local site. Found the exact legal combo in the full local index, but the web exporter had kept only the 1,000 highest-frequency combos; none of the three names had any entries in that truncated by-card index. Updated export selection to retain those 1,000 and include every combo involving catalog cards with EDHREC rank <=150. This adds the reported combo and widens common-card coverage while staying within the per-file 20 MB cap. The output has 9,183 combos; each board-index JSON/JS asset is 11,137,498/11,137,524 bytes.
+
+| Flow | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---|---|---|---|---|
+| Magda + Roaming Throne + Clock of Omens analysis | No matching combo in 1,000-record web index | 1 complete combo; four Spellbook steps shown in Edge | N/A / N/A | Not benchmarked | 7,970 card names / 9,183 combos | Combo entry has Spellbook's listed step text; card board still needs all real-world prerequisites |
+| Individual card lookup | Magda and Clock of Omens had 0 indexed combo rows; Roaming Throne absent from selected index | Magda 1, Roaming Throne 116, Clock of Omens 75 indexed combos | N/A / N/A | Browser interaction check | 7,970 card names | Counts are the exported index coverage, not a claim that those are the full per-card Spellbook counts |
+| Web assets | 1,000 combos / 1.50 MB board JSON | 9,183 combos / 11.14 MB board JSON and JS | N/A / N/A | Not benchmarked | Each asset <20 MB | Larger page payload; still works from `file://` in Edge |
+
+The browser regression exercised the actual static page from a temporary `.cache` copy and confirmed the exact combo, lookup results, and steps. `pytest`: 12 passed, one upstream deprecation warning.
+
+
+## P2.5 - include two-piece combo coverage after second user report (2026-11-25)
+
+The user reported the Karn, the Great Creator + Mycosynth Lattice lockout was missing. The exact two-card combo existed in the full local Spellbook index, but neither card met the top-150 EDHREC criterion and the combo was not in the 1,000 frequency-ranked subset. Extended export selection to include every combo whose total card quantity is at most two. The full UI dataset now contains 14,416 combos (1,000 frequency-ranked + two-piece combos + all combos for the 145 top-150 EDHREC cards); each board index file is 15,341,305/15,341,331 bytes, below 20 MB.
+
+| Flow | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---|---|---|---|---|
+| Karn + Mycosynth Lattice analysis | No matching combo in web index | 1 complete combo with lockout steps in Edge | N/A / N/A | Not benchmarked | 7,970 names / 14,416 combos | Other three-or-more-piece combos outside selection can still be omitted |
+| Individual card lookup | Neither card had a lookup combo count from the selected index | Karn 9, Mycosynth Lattice 92 indexed combos in web lookup | N/A / N/A | Browser interaction check | 7,970 names | Counts describe this bounded static export, not full Spellbook per-card totals (290 and 844 locally) |
+| Static assets | 9,183 combos / 11.14 MB | 14,416 combos / 15.34 MB | N/A / N/A | Not benchmarked | Each file <20 MB | Still under the project per-file limit; larger download/parse cost on phones |
+
+The Edge regression used the actual static page and current `file://` assets. The exact two-card pair produced one complete documented combo and its two steps. Pytest: 12 passed with one upstream deprecation warning.

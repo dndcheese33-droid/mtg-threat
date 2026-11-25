@@ -227,3 +227,13 @@ The saved NexiGo board photo exercised the actual backend detector and recognize
 ## P1 / P2.6 latency follow-up (2026-11-25)
 
 The actual board-photo API request improved from 19.7 s to 13.12 s after skipping a duplicate OCR pass on card crops already perspective-warped by detection. It still returns 422 with no guessed card names. The new regression test passes; full suite: 12 passed with one upstream deprecation warning. No held-out printing or final-test model data was reused.
+
+
+## P2.5 combo coverage correction (2026-11-25)
+
+A user test found that a documented Magda, Brazen Outlaw + Roaming Throne + Clock of Omens combo was missing from the static site's 1,000-combo subset. The complete local index had the combo; the exporter had excluded it. Expanded the static index to 9,183 combos by including every combo for catalog cards ranked in the top 150 by EDHREC as well as the top 1,000 frequency-ranked combos. Each board JSON/JS file is 11.14 MB, below 20 MB. Actual Edge browser flow now reports the combo complete and shows individual card lookup counts 1 / 116 / 75. Pytest: 12 passed.
+
+
+## P2.5 second combo coverage correction (2026-11-25)
+
+The user found Karn, the Great Creator + Mycosynth Lattice absent from the web subset. Added every local combo with at most two total pieces, retaining the prior popular-combo and top-150 EDHREC coverage. Export now contains 14,416 combos; each board JSON/JS file is 15.34 MB and below 20 MB. Edge verified the exact lockout combo and individual lookup counts (9/92 exported entries). Regression test and full suite pass: 12 passed. Three-or-more-piece combos outside existing priority coverage can still be absent.

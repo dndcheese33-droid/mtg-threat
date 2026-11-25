@@ -51,8 +51,17 @@ def test_static_web_assets_are_bounded_and_consistent():
     catalog_script = read_script_payload(ROOT / "web" / "data" / "card_catalog.js", "MTG_CARD_CATALOG")
     assert board_script == board
     assert catalog_script == catalog
-    assert len(board["combos"]) == 1000
+    assert len(board["combos"]) > 1000
     assert len(board["roles"]) == len(catalog) == 7970
     assert all(combo_id in board["combos"] for combo_ids in board["by_card"].values() for combo_id in combo_ids)
     assert len({card["name"] for card in catalog}) == len(catalog)
+    expected = {"Magda, Brazen Outlaw", "Roaming Throne", "Clock of Omens"}
+    assert expected <= {card["name"] for card in catalog}
+    assert expected <= set(board["by_card"])
+    candidate_ids = set.intersection(*(set(board["by_card"][name]) for name in expected))
+    assert any(board["combos"][combo_id]["cards"] == {name: 1 for name in expected} for combo_id in candidate_ids)
+    lockout = {"Karn, the Great Creator", "Mycosynth Lattice"}
+    assert lockout <= set(board["by_card"])
+    lockout_ids = set.intersection(*(set(board["by_card"][name]) for name in lockout))
+    assert any(board["combos"][combo_id]["cards"] == {name: 1 for name in lockout} for combo_id in lockout_ids)
     assert all(path.stat().st_size < 20_000_000 for path in (ROOT / "web").rglob("*.*"))
