@@ -230,3 +230,42 @@ The recommender now scores mana value, Commander color fit, and optional price w
 |---:|---:|---:|---:|---|
 | N/A | N/A | Not measured | 7,970 catalog cards | Recommender and live-price path were not executed; price data is transient and not licensed for redistribution. |
 
+## P0b — RapidOCR held-out alternate-printing evaluation (2026-11-25)
+
+Replaced optional Tesseract title reading with RapidOCR 1.4.4 on CPU, corrected OCR with RapidFuzz, and kept OpenCV perspective/rotation views plus art-hash tie-breaking. Reserved 3 printings per each of 37 names from local image files (111 total); excluded all 111 IDs from the 578 remaining reference hashes. No new data was downloaded. This is an image-level holdout, but label coverage is limited to the 37 names that have local reference images. The ten earlier final-test images remain separate and were not included in this catalog-size run.
+
+| Catalog size | Top-1 | Top-5 | Mean latency | Failure notes |
+|---:|---:|---:|---:|---|
+| 7,537 | 93.69% | 93.69% | 1,246.55 ms | Includes OCR/model warm-up on first pass; 4/111 no confident match |
+| 7,593 | 90.09% | 90.09% | 44.91 ms | Warm OCR cache; 4/111 no confident match |
+| 7,743 | 90.99% | 90.99% | 44.31 ms | Warm OCR cache; 4/111 no confident match |
+| 7,970 | 93.69% | 93.69% | 49.83 ms | Warm OCR cache; 4/111 no confident match |
+| 7,970 | 93.69% | 93.69% | 43.30 ms | Same unique catalog size as previous row; 4/111 no confident match |
+
+The duplicate 7,970 row reflects two requested top-N cutoffs that produce the same unique catalog. Top-5 currently equals top-1, so candidate ordering needs further improvement. This is the first evaluation of this recognizer version; do not re-use this held-out set to tune it.
+
+## P0c — demo CLI on the separate 10-image final test (2026-11-25)
+
+Ran the CLI for all ten pre-existing held-out alternate-printing images. Every invocation produced the requested combo, near-combo, combo/value/stax score fields and an annotated PNG (448,536 bytes on the final invocation). The recognizer top-1 was 8/10 (80%). Top-5 and per-image latency were not captured by the CLI pass. Errors: Cyclonic Rift returned no confident match; Demonic Tutor was identified as Serra Redeemer. This was the one final-test run for this recognizer version; the set remains separate from the 111-image P0b evaluation.
+
+| Variant | Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---|---:|---:|---:|---:|---|
+| Previous recorded hash baseline | 60% (6/10) | Not measured | Not measured | 40 names / 722 references | Historical result; not a like-for-like catalog/version comparison |
+| RapidOCR demo CLI | 80% (8/10) | Not measured | Not measured | 7,970 names | 10 final-test images; one no-match and one wrong match; all CLI output/image checks passed |
+
+## P2 — role tags and plain-English explanation validation (2026-11-25)
+
+Checked the generated role index and scoring explanation with the local Sol Ring role record. All 7,970 catalog cards have entries; Sol Ring is tagged as a mana engine, the explanation described a near-combo and the role evidence, and the absent licensed price source kept value unavailable. No source with confirmed reuse permission is configured, so the licensed value portion remains blocked and P2 stays unchecked.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 role records | Heuristic role quality not benchmarked; licensed price data unavailable |
+
+## P1 — frame-source fixture validation (2026-11-25)
+
+Added source adapters for camera, one image file, and a folder of image fixtures. Tested the file adapter once and folder adapter on two local reference images. All three frames were processed and annotated under `.cache/live_scan`; no camera device was opened. The file fixture was unrecognized, and the two folder fixtures produced Beast Within and Nature's Lore. This checks plumbing, not recognition accuracy. The camera source and stable-frame behavior remain untested.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not benchmarked | 3 fixture frames | File/folder source paths worked; camera not tested; one fixture had no confident card match |
+

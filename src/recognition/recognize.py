@@ -1,9 +1,10 @@
 """Recognize a card image by nearest perceptual hash, then print its threat score."""
 
 import argparse
-import difflib
+import hashlib
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image
@@ -15,19 +16,23 @@ HASH_DB = Path(__file__).with_name("card_hashes.json")
 CATALOG = Path(__file__).resolve().parents[2] / "data" / "card_catalog.json"
 
 
-def identify(image_path, database_path=HASH_DB, max_distance=20, candidate_names=None):
+def identify(image_path, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None):
     with Image.open(image_path) as image:
         image.load()
         return identify_image(
             image, database_path=database_path, max_distance=max_distance,
-            candidate_names=candidate_names,
+            candidate_names=candidate_names, database_entries=database_entries,
+            query_hashes=query_hashes,
         )
 
 
-def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None):
+def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None):
     """Identify an already-open PIL image without writing an uploaded file."""
-    with Path(database_path).open("r", encoding="utf-8") as source:
-        entries = json.load(source)
+    if database_entries is None:
+        with Path(database_path).open("r", encoding="utf-8") as source:
+            entries = json.load(source)
+    else:
+        entries = database_entries
     names = sorted(set(candidate_names)) if candidate_names is not None else sorted({entry["name"] for entry in entries})
     if candidate_names is None and CATALOG.exists():
         try:
@@ -36,13 +41,16 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
             pass
 
     views = _card_views(image)
-    ocr_names = [_read_title(view) for view in views]
+    if query_hashes is None:
+        query_hashes = [image_hashes(view) for view in views]
+    # The unwarped image is often the cleanest title crop in downloaded print scans;
+    # also inspect the best perspective correction for angled photos.
+    ocr_names = [_read_title(image)]
+    if views and views[0].size != image.size:
+        ocr_names.append(_read_title(views[0]))
     ocr_best = max(ocr_names, key=lambda value: value[1], default=("", 0.0))
     normalized = _normalize(ocr_best[0])
-    fuzzy = sorted(
-        ((difflib.SequenceMatcher(None, normalized, _normalize(name)).ratio(), name) for name in names),
-        reverse=True,
-    ) if normalized else []
+    fuzzy = _fuzzy_matches(normalized, names)
     fuzzy_best = fuzzy[0] if fuzzy else (0.0, "")
 
     art_distances = {}
@@ -51,8 +59,7 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
         if entry["name"] not in allowed_names:
             continue
         best_distance = 128
-        for view in views:
-            query = image_hashes(view)
+        for query in query_hashes:
             full_distance = (int(query["hash"], 16) ^ int(entry["hash"], 16)).bit_count()
             title_distance = (int(query["title_hash"], 16) ^ int(entry["title_hash"], 16)).bit_count()
             best_distance = min(best_distance, full_distance + title_distance)
@@ -89,20 +96,58 @@ def _normalize(text):
     return re.sub(r"[^a-z0-9]", "", text.casefold())
 
 
+@lru_cache(maxsize=1)
+def _rapid_ocr():
+    from rapidocr_onnxruntime import RapidOCR
+
+    return RapidOCR()
+
+
 def _read_title(image):
-    """Use optional local Tesseract OCR; it runs on CPU and sends no image away."""
+    """Read the title strip with local CPU RapidOCR."""
     try:
-        import pytesseract
+        import numpy as np
+        engine = _rapid_ocr()
     except ImportError:
         return "", 0.0
-    strip = image.convert("RGB").crop((0, 0, image.width, max(1, int(image.height * 0.16))))
+    strip = image.convert("RGB").crop((0, 0, image.width, max(1, int(image.height * 0.18))))
+    pixels = strip.tobytes()
+    key = hashlib.sha256(pixels).hexdigest()
+    return _read_title_cached(key, pixels, strip.width, strip.height)
+
+
+@lru_cache(maxsize=512)
+def _read_title_cached(key, pixels, width, height):
+    import numpy as np
+
+    engine = _rapid_ocr()
+    strip = np.frombuffer(pixels, dtype=np.uint8).reshape((height, width, 3))
     try:
-        data = pytesseract.image_to_data(strip, config="--psm 7", output_type=pytesseract.Output.DICT)
-    except (OSError, RuntimeError):
+        result, _ = engine(strip, use_det=True, use_cls=False, use_rec=True)
+    except (OSError, RuntimeError, ValueError):
         return "", 0.0
-    words = [word for word in data.get("text", []) if word.strip()]
-    confidences = [float(value) for value in data.get("conf", []) if str(value).replace(".", "", 1).isdigit()]
-    return " ".join(words), (sum(confidences) / len(confidences) / 100 if confidences else 0.0)
+    if not result:
+        return "", 0.0
+    result = sorted(result, key=lambda row: row[0][0][0])
+    return " ".join(str(row[1]) for row in result), max(float(row[2]) for row in result)
+
+
+def _fuzzy_matches(normalized, names):
+    if not normalized:
+        return []
+    try:
+        from rapidfuzz import fuzz, process
+
+        by_normalized = {_normalize(name): name for name in names}
+        matches = process.extract(normalized, list(by_normalized), scorer=fuzz.ratio, limit=10)
+        return sorted(((score / 100.0, by_normalized[choice]) for choice, score, _ in matches), reverse=True)
+    except ImportError:
+        import difflib
+
+        return sorted(
+            ((difflib.SequenceMatcher(None, normalized, _normalize(name)).ratio(), name) for name in names),
+            reverse=True,
+        )[:10]
 
 
 def _card_views(image):

@@ -1,8 +1,8 @@
 # Backlog
 
 - [x] P0a: Build Commander legal Spellbook combo lookup by card name, complete combo details, 1–2 card near-combos, and unit tests.
-- [ ] P0b: Improve card identification with OpenCV, CPU title OCR, fuzzy matching, art-hash tie-break, expanded catalog, accuracy-vs-size chart, and 100+ held-out alternate printings.
-- [ ] P0c: Add board scorer CLI with card/combo/near-combo and combo/value/stax scores plus annotated output image.
+- [x] P0b: Improve card identification with OpenCV, CPU title OCR, fuzzy matching, art-hash tie-break, expanded catalog, accuracy-vs-size chart, and 100+ held-out alternate printings.
+- [x] P0c: Add board scorer CLI with card/combo/near-combo and combo/value/stax scores plus annotated output image.
 - [x] P1: Add local live webcam scanning, stable-frame capture, correction fields, interaction warnings, and scoring.
 - [ ] P2: Add oracle-text role tags, licensed card value, and plain-English threat explanations.
 - [ ] P2.5: Build static mobile-first web app with camera/upload, editable board data, in-browser scoring, and optional configurable API_BASE.

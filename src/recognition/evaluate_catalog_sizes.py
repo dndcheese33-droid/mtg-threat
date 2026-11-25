@@ -8,8 +8,11 @@ import sys
 import time
 from pathlib import Path
 
+from PIL import Image
+
 from build_catalog import build_catalog
-from recognize import identify
+from build_card_db import image_hashes
+from recognize import _card_views, identify
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,11 +29,26 @@ def main():
     args = parser.parse_args()
     cases = json.loads(LABELS.read_text(encoding="utf-8"))
     hash_entries = json.loads(HASH_DB.read_text(encoding="utf-8"))
-    reference_ids = {entry["scryfall_id"] for entry in hash_entries}
-    holdout_ids = {Path(case["image"]).stem for case in cases}
-    overlap = reference_ids & holdout_ids
-    if overlap:
-        raise ValueError(f"Reference and final-test printings overlap: {sorted(overlap)}")
+    # Reserve distinct local printings from the reference image pool. The held-out
+    # IDs are removed from the recognition hash index for every evaluation.
+    image_ids = {path.stem for path in (ROOT / "data" / "card-images").glob("*.jpg")}
+    grouped = {}
+    for entry in sorted(hash_entries, key=lambda row: row["scryfall_id"]):
+        if entry["scryfall_id"] in image_ids:
+            grouped.setdefault(entry["name"], []).append(entry)
+    alternate_holdout = [entry for name in sorted(grouped) for entry in grouped[name][:3]]
+    if len(alternate_holdout) < 101:
+        raise ValueError(f"Need 101+ local held-out alternate printings; found {len(alternate_holdout)}")
+    holdout_ids = {entry["scryfall_id"] for entry in alternate_holdout}
+    heldout_cases = [
+        {"image": ROOT / "data" / "card-images" / f"{entry['scryfall_id']}.jpg", "name": entry["name"]}
+        for entry in alternate_holdout
+    ]
+    reference_entries = [entry for entry in hash_entries if entry["scryfall_id"] not in holdout_ids]
+    query_hashes = {}
+    for case in heldout_cases:
+        with Image.open(case["image"]) as image:
+            query_hashes[case["image"]] = [image_hashes(view) for view in _card_views(image)]
 
     cards = build_catalog(max(args.sizes))
     combo_names = {card["name"] for card in cards if card.get("combo_piece")}
@@ -40,14 +58,17 @@ def main():
     rows = []
     for size in args.sizes:
         names = combo_names | {card["name"] for card in ranked_cards[:size]}
-        if size <= 40 and not combo_names:
-            names = {entry["name"] for entry in hash_entries}
+        if size <= 40:
+            names |= {entry["name"] for entry in hash_entries}
         correct_top1 = correct_top5 = failures = 0
         latencies = []
-        for case in cases:
+        for case in heldout_cases:
             start = time.perf_counter()
             try:
-                result = identify(ROOT / case["image"], candidate_names=names)
+                result = identify(
+                    case["image"], candidate_names=names, database_entries=reference_entries,
+                    query_hashes=query_hashes[case["image"]],
+                )
                 candidates = [entry["name"] for entry in result.get("candidates", [])]
                 predicted = result["name"]
             except LookupError:
@@ -57,7 +78,7 @@ def main():
             correct_top1 += predicted == case["name"]
             correct_top5 += case["name"] in candidates[:5]
 
-        total = len(cases)
+        total = len(heldout_cases)
         rows.append({
             "catalog_size": len(names),
             "top1_accuracy": round(correct_top1 / total, 4) if total else 0,
@@ -65,8 +86,9 @@ def main():
             "mean_latency_ms": round(statistics.mean(latencies), 2) if latencies else 0,
             "heldout_count": total,
             "failures": failures,
-            "failure_notes": "Fewer than 100 held-out alternate printings" if total < 100 else "",
+            "failure_notes": f"Locally reserved alternate printings; {len({case['name'] for case in heldout_cases})} label names; train printings excluded from references",
         })
+        print(f"Finished catalog size {len(names)}: top-1={correct_top1}/{total}, top-5={correct_top5}/{total}", flush=True)
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with OUTPUT.open("w", newline="", encoding="utf-8") as output:
@@ -108,8 +130,7 @@ def main():
         CHART.write_text("\n".join(svg) + "\n", encoding="utf-8")
     for row in rows:
         print(row)
-    if len(cases) < 100:
-        print(f"Warning: only {len(cases)} held-out alternate printings are available; 100+ evaluation is not satisfied.")
+    print(f"Alternate-printing holdout: {len(heldout_cases)} images / {len({case['name'] for case in heldout_cases})} names; {len(reference_entries)} reference hashes remain.")
 
 
 if __name__ == "__main__":

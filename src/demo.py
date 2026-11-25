@@ -45,9 +45,15 @@ def main():
     parser.add_argument("--fetch-price", action="store_true", help="Fetch transient Scryfall USD prices for the recognized board")
     args = parser.parse_args()
 
-    match = identify(args.image)
-    board = [match["name"], *(args.cards or [])]
-    score = score_card(match["name"])
+    try:
+        match = identify(args.image)
+        identified_name = match["name"]
+    except LookupError as error:
+        match = None
+        identified_name = None
+        print(f"Identification: no confident match ({error})")
+    board = ([identified_name] if identified_name else []) + (args.cards or [])
+    score = score_card(identified_name) if identified_name else None
     combo_index = ROOT / "data" / "combo_index.json"
     combos = analyze_board(board, index_path=combo_index) if combo_index.exists() else {"complete": [], "near": []}
     role_path = ROOT / "data" / "role_index.json"
@@ -56,14 +62,14 @@ def main():
     role_score = role_scores(board, roles, prices)
     unlisted = estimate_unlisted(board, roles, combos["complete"], combos["near"])
 
-    print(f"Cards: {', '.join(board)}")
+    print(f"Cards: {', '.join(board) if board else 'Unrecognized'}")
     print(f"Complete combos: {len(combos['complete'])}")
     for combo in combos["complete"]:
         print(f"  {combo['id']}: {'; '.join(combo.get('steps', []))}")
     print(f"Near-combos: {len(combos['near'])}")
     for combo in combos["near"]:
         print(f"  {combo['id']}: missing {combo['missing']}")
-    print(f"Combo score: {score['score']}/10 ({score['reason']})")
+    print(f"Combo score: {score['score']}/10 ({score['reason']})" if score else "Combo score: unavailable (no card was confidently identified)")
     print(
         f"Value score: {role_score['value']}/10 (mean price ${role_score['mean_price_usd']:.2f})"
         if role_score["value"] is not None else "Value score: unavailable (use --fetch-price for transient Scryfall prices)"
@@ -75,7 +81,7 @@ def main():
     for step in unlisted["steps"]:
         print(f"  {step}")
 
-    annotate(args.image, Path(args.output), match["name"])
+    annotate(args.image, Path(args.output), identified_name or "Unrecognized card")
     print(f"Annotated image: {args.output}")
 
 

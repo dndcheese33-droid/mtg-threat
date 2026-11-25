@@ -1,1 +1,1 @@
-feat: add transient Scryfall priced card recommendations
+P1: add opt-in camera and fixture frame sources

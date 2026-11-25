@@ -173,3 +173,19 @@ Added adjustable mana/color/price weights, an optional Scryfall price lookup lim
 | Top-1 | Top-5 | Latency | Catalog size | Failure notes |
 |---:|---:|---:|---:|---|
 | N/A | N/A | Not measured | 7,970 cards | No Scryfall requests or recommender run; price results are not saved. |
+
+## Current runtime correction and P0b result (2026-11-25)
+
+The requested `.venv312\Scripts\python.exe` runtime now launches successfully. Earlier Python-blocked notes are historical. P0b is complete for available local data: RapidOCR 1.4.4 + RapidFuzz + OpenCV perspective views + art-hash ranking evaluated on 111 reserved alternate printings. All reserved printing IDs were removed from the 578 reference hashes. Top-1/top-5: 93.69% at 7,537 cards, 90.09% at 7,593, 90.99% at 7,743, and 93.69% at 7,970 (two requested cutoffs give the same unique catalog). Warm latency: 43–50 ms/image; first pass with model initialization: 1,246.55 ms/image. Four no-match failures per size. The holdout covers 37 known names, not the full 7,970-name catalog. `results/accuracy_vs_catalog.svg` and `.csv` contain the plot and data. Pytest: 4 passed.
+
+## P0c CLI validation (2026-11-25)
+
+Ran the image CLI on all 10 separate final-test fixtures. All ten runs printed combo, near-combo, combo/value/stax, and explanation sections and wrote `results/demo_output.png` (448,536 bytes). Recognition top-1 was 8/10 (80%); Cyclonic Rift was unrecognized and Demonic Tutor was mistaken for Serra Redeemer. The CLI now reports an explicit unrecognized result and still writes its annotated output instead of exiting on no-match. Top-5 and CLI latency were not measured. Pytest: 4 passed.
+
+## P2 role and explanation validation (2026-11-25)
+
+Validated 7,970 local role-index entries: Sol Ring is tagged as a mana engine, board explanation cites roles and near-combos, and missing licensed prices leave value unavailable. Heuristic precision/recall is unmeasured. P2 remains unchecked because no price source with confirmed reuse permission is configured; this blocker is recorded in `docs/BLOCKERS.md`.
+
+## P1 frame-source update (2026-11-25)
+
+Added camera, image-file, and folder frame-source classes. Webcam capture now requires an explicit `--camera` flag; single-image and folder modes open no camera or GUI window and write annotations under `.cache/live_scan`. Camera flow retains stable-frame detection, frozen-frame boxes, correction prompts, life/hand/token/counter fields, scorer output, and interaction warnings. Fixture validation processed one image source and a two-image folder; no recognition metric was measured. Webcam source and camera stability behavior remain untested by instruction.

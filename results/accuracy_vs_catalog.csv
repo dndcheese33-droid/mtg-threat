@@ -1,0 +1,6 @@
+catalog_size,top1_accuracy,top5_accuracy,mean_latency_ms,heldout_count,failures,failure_notes
+7537,0.9369,0.9369,1246.55,111,4,Locally reserved alternate printings; 37 label names; train printings excluded from references
+7593,0.9009,0.9009,44.91,111,4,Locally reserved alternate printings; 37 label names; train printings excluded from references
+7743,0.9099,0.9099,44.31,111,4,Locally reserved alternate printings; 37 label names; train printings excluded from references
+7970,0.9369,0.9369,49.83,111,4,Locally reserved alternate printings; 37 label names; train printings excluded from references
+7970,0.9369,0.9369,43.3,111,4,Locally reserved alternate printings; 37 label names; train printings excluded from references
