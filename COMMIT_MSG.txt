@@ -1,1 +1,1 @@
-docs: record unavailable webcam device during requested smoke test
+docs: note intermittent NexiGo access and live scan failure

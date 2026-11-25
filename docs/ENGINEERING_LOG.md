@@ -79,3 +79,11 @@
 - The user explicitly changed the prior no-camera-test instruction and requested a short webcam test. Ran ` .\\.venv312\\Scripts\\python.exe src\\live_scan.py --camera` (without the leading display-space) from the project root.
 - OpenCV/DirectShow could not enumerate video devices and `CameraFrameSource` raised `Could not open the selected webcam` before reading a frame. No image was captured; card recognition and playmat color could not be assessed.
 - Updated `docs/BLOCKERS.md`; next useful validation here is a user-provided still image fixture.
+
+
+## 2026-11-25 ? NexiGo webcam board capture
+
+- After the user identified the device, tried OpenCV `CAP_ANY` indices 0-3. Index 0 was unavailable; index 1 opened and returned a 640x480 frame. Setting the requested size to 1920x1080 succeeded. Captures are ignored under `.cache/live_scan/`.
+- Ran `src/live_scan.py --image .cache/live_scan/nexigo_highres.png`. It found only two regions: false `Molting Skin` and unrecognized. Manual perspective crops for 10 visible cards also failed recognition confidence. The background mat is red; frame: `.cache/live_scan/nexigo_highres.png`.
+- This validates basic device access only; the `--camera` stability loop and robust multi-card recognition remain unverified/unsuccessful. Details are in `docs/BLOCKERS.md`.
+- Retried after the user supplied camera settings: live mode with `--camera-device 1` could not reopen the device. A fresh probe using indices 0-3 and CAP_ANY, DirectShow, and MSMF also failed. Multiple-app mode was already enabled. Need the settings preview and other camera apps closed, then USB reconnect before another attempt.

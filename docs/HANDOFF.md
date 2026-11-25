@@ -14,7 +14,7 @@ Run from `C:\Users\caleb\mtg-threat` with the project interpreter:
 .\.venv312\Scripts\python.exe src\recognition\evaluate_catalog_sizes.py
 ```
 
-The fixture scanner saves annotated files under `.cache\live_scan` by default. To enable the webcam on your own camera-ready machine, run `.\.venv312\Scripts\python.exe src\live_scan.py --camera`. Camera capture is opt-in; it was not run here.
+The fixture scanner saves annotated files under `.cache\live_scan` by default. On the NexiGo host tested 2026-11-25, device index 1 captured 1920x1080; index 0 did not open. The camera path can be tried with `.\.venv312\Scripts\python.exe src\live_scan.py --camera --camera-device 1`. Single-frame capture worked, but the interactive stability UI and reliable board scan still need validation.
 
 The demo prints the identified card, complete and near combos, combo/value/stax scores, roles, and a threat explanation. It writes `results\demo_output.png` by default. Supply known additional board cards with `--cards "Card Name" ...`.
 
@@ -24,12 +24,13 @@ The demo prints the identified card, complete and near combos, combo/value/stax 
 - P0b CPU RapidOCR + RapidFuzz + art-hash recognition. Current held-out result: 111 local alternate printings; top-1/top-5 90.09–93.69%, warm latency 43–50 ms/image. The holdout covers 37 names; see `docs/EXPERIMENT_LOG.md`.
 - P0c CLI runs on image fixtures and writes `results\demo_output.png`. Validation: all 10 held-out images completed the CLI output path; recognition top-1 was 8/10 (80%). Two errors: one no-match and one wrong card. Combo/value/stax fields and annotated image were present on every run.
 - P2 role index contains 7,970 entries and provides role-based explanations. Price value remains unavailable because no reuse license has been confirmed. ETB wording now covers 1,710 cards; role precision/recall is not benchmarked.
+- NexiGo webcam is accessible on device index 1 at 1920x1080. In the current board frame, the detector merged a land stack and produced one false card (`Molting Skin`) plus an unrecognized region; separate crops of 10 visible cards did not pass recognition confidence. See `docs/BLOCKERS.md` before relying on webcam results.
 - P3 best useful accuracies: MLP v2 64.78%, dev-selected role rule v5 64.03%, logistic v2 61.05%. An accuracy-only logistic v5 scored 76.73% but recalled just 8.44% of positive cards; do not use it as the best model. Confusion matrices and MLP loss curves are in `results/`.
 - Static web assets were exported and checked; browser interactions still need verification. FastAPI health and missing-key rejection passed in-process fixture tests; successful identify needs a key and remains untested.
 
 ## Untested / needs user
 
-- Camera access and real webcam behavior. P1 now has camera, single-image, and folder frame sources. Only image fixtures were tested here; the camera source and its stability behavior need your camera test.
+- Interactive live webcam stability scanning and reliable card detection/printing recognition on real board photos. One-frame NexiGo capture was tested at device index 1; full board recognition failed on this setup.
 - Browser interaction and final presentation recording.
 - Any use that needs access outside this workspace or the sandbox.
 
