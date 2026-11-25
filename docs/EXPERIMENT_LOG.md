@@ -1,0 +1,232 @@
+﻿## Baseline experiment snapshot
+
+| Milestone | Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---|---:|---:|---:|---:|---|
+| Existing hash recognizer, held-out alternate printings | 6/10 (60%) | Not measured | Not measured | 40 card names; 722 reference printings | Only 10 held-out images; top-5 and timing were not recorded. Hash matching confuses alternate artwork. |
+| P0a combo index | Not applicable | Not applicable | Not measured | To be measured after index generation | Python execution is blocked in this environment, so index generation and tests could not yet be run. |
+
+`winner_notes.md` was not present in the workspace. Existing Spellbook and Scryfall files are local; no dataset was downloaded during this milestone. The Spellbook file has a `.gz` suffix but begins with plain JSON, which the existing iterator supports by checking the gzip signature.
+## P0a — combo engine implementation
+
+Added a full-index builder that filters to variants explicitly marked Commander legal, stores each combo's card quantities, steps, produced results, prerequisites, mana requirement, identity, and maps card names to combo IDs. Added board analysis for complete combos and combos missing one or two cards, plus unit tests for lookup, near-combo matching, quantity requirements, and input validation.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Index generation not run | Python process creation is denied here, so index generation and four unit tests remain unverified. The local source is plain JSON with a `.gz` suffix; the existing streaming reader handles that format. |
+
+The backlog item remains open until the index generation and unit tests can be run. No new data was downloaded.
+## P0c — board scorer CLI
+
+Added `src/demo.py` for a single card image. It runs the existing recognizer, reports known cards, complete/near combos when the index exists, combo/value/stax scores, and writes an annotated PNG. Additional known board names can be supplied on the command line for combo analysis. Value and stax currently state that their licensed price/role data are not configured; those dependencies are tracked under P2.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical (6/10) | Not measured | Not measured | 40 names / 722 references | Python is blocked, so CLI and image output were not run; only one image is recognized per invocation, with other cards entered by name. |
+
+P0c implementation is present; validation remains pending due to the runtime restriction.
+## P2.5 — static web app shell
+
+Replaced the placeholder with a mobile-first static screen for camera capture, image upload, editing card names and board fields, local combo scoring, and card-name lookup. It accepts an optional runtime API base and key; no backend URL or key is committed. Added a Python export script that caps each generated web JSON asset below 19 MB and emits a compact combo subset plus the Commander card catalog. The data assets have not been generated yet because Python execution is blocked.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 0 generated web records; HTML 8,744 bytes | Camera, boxes, local scoring, and generated JSON remain unverified; cards are editable by name. |
+
+## P2.6 — local API shell
+
+Added a FastAPI app exposing only `/health` and `/identify`; interactive docs are disabled. Identification requires `X-API-Key` matching an environment variable, caps request bytes and decoded dimensions, and applies an in-memory per-client rate limit. The runner binds to loopback only and is not started here. Recognition receives image bytes in memory, with no uploaded-file logging or storage.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical | Not measured | Not measured | Current 40-name / 722-print reference set | API is unverified; Python is blocked; OCR/OpenCV runtime availability is unknown. |
+
+## P0b — catalog and recognition implementation
+
+Added a catalog builder using Commander-legal Spellbook combo cards plus the top N Commander-legal Scryfall Oracle cards by `edhrec_rank`. Recognition now tries optional OpenCV perspective correction and four rotations, optional CPU Tesseract title OCR with fuzzy matching, and known-print art hashes as a tie-break; it returns up to five candidates. Added a catalog-size evaluator that writes top-1/top-5 accuracy, latency, size, and failure notes. OpenCV and Tesseract are optional imports; no models or datasets were downloaded.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical (6/10) | Not measured | Not measured | 40 names / 722 references | New catalog/evaluator not run. Only 10 held-out alternate printings exist; the requested 100+ evaluation is unmet. No download due unclear data/image license. |
+
+P0b remains open pending a 100+ disjoint holdout, runtime availability, metrics chart, and evaluation.
+## P1 — local live scan
+
+Added `src/live_scan.py`: it reads a webcam until the frame is stable, freezes the frame, draws card-region boxes, attempts local recognition, accepts corrections and life/hand/token/counter entries, then runs combo and role scoring with life interaction warnings. It is a local GUI/terminal utility and was not launched.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical | Not measured | Not measured | 40 names / 722 reference printings | Webcam scanning, box detection, correction flow, and warnings are unverified; OpenCV runtime is not available for confirmation. |
+
+P1 implementation is checked; camera behavior remains unverified.
+## P2 — role tags and explanations
+
+Added regex-based oracle-text tags for mana, draw, untap/doubling, blink, ETB payoff, stax, board scaling, life gain, lifelink, and life-loss payoffs. Added simple stax scoring, plain-English evidence summaries, and interaction warnings. Role index generation consumes the local Commander catalog; price scoring remains unavailable because no clearly licensed price source was identified.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Role index not generated | Role patterns are heuristics and were not evaluated; licensed prices are not configured. |
+
+P2 remains open for price data and evaluation.
+## P3 — model dataset and baselines
+
+Added `src/prepare_features.py` to create a Commander-only feature table with a single Spellbook-membership label, Scryfall-derived feature columns, a fixed seeded train/dev/final-test split, and a guard requiring the full combo index. `label_source` and `label` are explicitly excluded from the training features. Added rule-based, logistic regression, and small MLP baselines; threshold/epoch selection uses dev, while confusion matrices and the MLP training loss curve are written only after final-test evaluation. Nothing was written to `src/models/`.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Not measured | N/A | Not measured | Not generated | Python execution is blocked; feature export, split checks, scikit-learn baselines, confusion matrices, and loss curve were not run. |
+
+P3 remains open pending generated artifacts and review of final-test metrics.
+## P4 — possible unlisted combos
+
+Added a 0–100 role-pattern estimate, with generic generated steps all labeled `UNVERIFIED`; documented combos take priority and suppress the unlisted score. The feedback hook is hard-disabled and does not log or store input.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Existing role index not generated | Heuristic not calibrated; no runtime evaluation. |
+
+P4 implementation is present; scoring quality remains unverified.
+## P5 — weighted card recommender
+
+Added ranking by mana value, color identity, and optional caller-supplied price values, with adjustable weights and defaults. Missing prices are omitted and remaining weights renormalized. The command accepts a price CSV only as input from a source whose license permits this use. No Scryfall price data is fetched or cached because the reviewed public docs did not establish a clear price-data reuse license.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Catalog generation pending | Scryfall price integration and recommendation validation remain open; Python cannot execute here. |
+
+P5 remains open pending an approved price source and generated catalog.
+## P6 — static card-name lookup
+
+Added a card search section to the static web page. It consumes the precomputed card catalog export and displays rank and combo count for matching names. The catalog is generated from combo pieces plus top-ranked Commander-legal Scryfall Oracle cards, with no live lookup.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Export pending | Static UI and export code exist; the catalog file was not generated or browser-tested. |
+
+## P7 — playmat-region splitter
+
+Added an OpenCV CLI that finds large quadrilateral mat regions, perspective-corrects them, and writes each region under a workspace-local output directory. A configurable grid fallback handles mats whose edges cannot be detected. This script was not run on any photo.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Not applicable | No sample table photo was used; contour detection and grid crops are unverified. |
+
+P7 code is present; validation remains pending.
+
+## Rubric and repeat-blocker note
+
+Read the local project rubric PDF. It asks for a 5–10 slide presentation, a 10-minute MP4 with a short demo on test data, code/source citations, test procedures and results, and a visible result image (for example, an object localization box). The CLI writes a boxed result image, and the evaluator uses held-out labels. `winner_notes.md` is absent from the workspace.
+
+The Python launch/access error occurred in three attempts across the virtual environment executable and launcher. P0a's full-data build and unit tests are logged as skipped pending a working Python runtime; implementation remains in place. This blocker does not mark later backlog items complete.
+
+## Commander legality update
+
+Removed the three Scryfall-banned names from the recognizer's committed hash catalog and hardened reference/holdout builders to require Commander legality. Current reference index: 37 names / 689 hashes. Historical 6/10 top-1 remains the 40-name / 722-hash baseline; the current filtered catalog has no new evaluation yet.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical | Not measured | Not measured | 37 names / 689 references now | Accuracy has not been rerun after legality filtering. |
+
+## P0c compatibility fix
+
+The combo score now treats a recognized card with no Commander-legal Spellbook entry as zero indexed combos instead of raising a missing-key error. CLI image output is constrained to the workspace. The result image still needs a run-time check.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | Not measured | 37 / 689 current references | No Python execution; score fallback and output image unverified. |
+
+
+### Web detection boxes
+
+The backend now returns card crops and normalized box coordinates when OpenCV is available; the static page draws those boxes on the frozen image. The API remains optional, and no backend address or key is stored in the page. Local OpenCV execution is still pending.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | Not measured | 37 / 689 current references | Box detection and browser overlay were not run. |
+
+
+### API browser access
+
+Added opt-in exact-origin CORS controlled by the `MTG_ALLOWED_ORIGIN` environment variable; no wildcard origin is enabled. Only GET/POST and the image/API-key headers are allowed. API deployment remains unstarted.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | Not measured | 37 / 689 | CORS and API behavior remain unverified. |
+
+
+## P0b — evaluator and box detection update
+
+Added an SVG chart writer to the catalog-size evaluator and an optional OpenCV card-region detector. The API can return normalized card boxes and per-card candidates; the web page draws the boxes on the frozen frame. Optional CPU vision package pins are documented. Data acquisition remains skipped: the candidate dataset pages report sizes above the 1 GB cap or no clear license.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical | Not measured | Not measured | 37 / 689 current references | New SVG, detection and OCR paths have not run; 100+ separate alternate-printing labels remain unavailable. |
+
+## P0a — local combo index generated
+
+Processed the existing plain-JSON Spellbook archive with a bounded Node stream after Python process creation was denied. Scanned 124,959 variants and produced 123,431 Commander-legal combo records across 7,493 card names. The 136,043,648-byte ignored index passed structural checks: no dangling card-to-combo references, card counts matched lookup lengths, and a sampled three-piece combo returned a two-piece near-combo. P0a implementation and local index are checked; Python unit-test execution remains pending after repeated process-access failures.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | 8.13 s index build | 7,493 combo cards; 123,431 legal combos | Build/integrity checked in Node; Python unit tests and Python CLI integration remain blocked. |
+
+
+## P0b — local catalog generated
+
+Generated the Commander catalog from the existing Scryfall Oracle bulk file and the full combo index: top 1,000 Commander-legal cards by `edhrec_rank` plus all 7,493 combo cards, for 7,970 unique cards. The local role index also contains 7,970 entries. No image data was fetched.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 60% historical only | Not measured | Not measured | 7,970 names; 37 names / 689 image hashes | OCR/OpenCV evaluator not run; final holdout remains 10 images, below 100+. |
+
+
+## P2 — role data generated
+
+Generated role tags for all 7,970 catalog cards from local Oracle text, including the requested engine, draw, untap/doubler, blink, ETB, stax, and board-count roles plus life interaction roles. The role rules are heuristic; no validation was run. Price scoring remains absent without a clear permitted source.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 role records | Role pattern precision/recall is unknown; price metric unavailable. |
+
+
+## P2.5 — static data export
+
+Generated the static web assets from existing local data: 1,000 combo records plus by-card and role lookup, and a 7,970-card lookup catalog. Static JSON measured 1,549,449 bytes and 850,683 bytes, respectively; both are below the web asset cap. A Node structural check found no broken card-to-combo references. The UI/browser was not launched.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards / 1,000 exported combos | Browser behavior, photo boxes, and in-browser scores remain unverified. |
+
+
+## P6 — static lookup data generated
+
+The web card lookup now has its precomputed card-name JSON with rank and Commander metadata. Its file is 850,683 bytes and includes all 7,970 catalog names. It has not been browser-tested.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards | Static page logic exists; browser interaction not run. |
+
+## P3 — feature table and fixed splits generated
+
+Generated `data/features.csv` from 32,643 Commander-legal Oracle cards. The only target is Spellbook combo membership; all model feature columns come from Scryfall Oracle fields and role tags, while `name`, `label`, and `label_source` are excluded by the baseline loader. Deterministic SHA-256 splits use seed 4433: 22,850 train, 4,895 dev, and 4,898 final-test records. A Node check confirmed complete coverage and zero overlap. Baseline training is still unrun.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Not measured | N/A | Not measured | 32,643 records; 7,493 positives | Python baseline execution blocked; no confusion matrices or MLP loss curve yet. |
+
+
+## P3 — rule baseline on final test
+
+Evaluated the predeclared role-presence rule on the fixed final-test split with Node because Python execution remains blocked. It predicts positive when any oracle-text role feature is present. On 4,898 final-test cards, accuracy was 61.23%; confusion counts were TN=2,533, FP=1,240, FN=659, TP=466. Mean rule predicate time was 0.000176 ms/card (classifier-only; excludes loading and feature generation). Metrics and confusion-matrix CSVs were written. Logistic regression, MLP, and loss curve remain pending.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 61.23% | N/A | 0.000176 ms/card | 32,643 cards | Final-test rule result; top-5 not applicable. Logistic/MLP and MLP loss curve not run. |
+
+## P5 — weighted recommendation and transient prices
+
+The recommender now scores mana value, Commander color fit, and optional price with user-adjustable weights. Its optional Scryfall mode fetches at most 30 explicitly selected or shortlisted names, waits 120 ms per request, keeps HTTPS verification on, and never writes or logs prices. Demo value scoring is opt-in with `--fetch-price`; without a price it reports unavailable.
+
+| Top-1 accuracy | Top-5 accuracy | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 catalog cards | Recommender and live-price path were not executed; price data is transient and not licensed for redistribution. |
+

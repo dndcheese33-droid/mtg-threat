@@ -39,10 +39,15 @@ def main():
         response = get(
             session,
             "https://api.scryfall.com/cards/search",
-            params={"q": f'!"{name}"', "unique": "prints", "order": "released", "dir": "desc"},
+            params={"q": f'!"{name}" legal:commander', "unique": "prints", "order": "released", "dir": "desc"},
         ).json()
         alternate = next(
-            (card for card in response.get("data", []) if card.get("id") != canonical_id and card.get("image_uris", {}).get("normal")),
+            (
+                card for card in response.get("data", [])
+                if card.get("id") != canonical_id
+                and card.get("legalities", {}).get("commander") == "legal"
+                and card.get("image_uris", {}).get("normal")
+            ),
             None,
         )
         if not alternate:

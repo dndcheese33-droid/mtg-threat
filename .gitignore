@@ -2,3 +2,12 @@
 data/
 __pycache__/
 .env
+
+*.mp4
+*.mov
+*.mkv
+*.part
+real_photos/
+checkpoints/
+.pythons/
+.venv312/

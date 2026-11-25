@@ -20,9 +20,8 @@ MAX_DOWNLOADED_IMAGES = 1900
 # A compact, deliberately chosen starter set of Commander staples and combo pieces.
 CARD_NAMES = [
     "Sol Ring", "Arcane Signet", "Command Tower", "Rhystic Study",
-    "Smothering Tithe", "Dockside Extortionist", "Cyclonic Rift",
-    "Demonic Tutor", "Vampiric Tutor", "The One Ring", "Esper Sentinel",
-    "Ancient Tomb", "Mana Crypt", "Jeweled Lotus", "Force of Will",
+    "Smothering Tithe", "Cyclonic Rift", "Demonic Tutor", "Vampiric Tutor",
+    "The One Ring", "Esper Sentinel", "Ancient Tomb", "Force of Will",
     "Fierce Guardianship", "Thassa's Oracle", "Demonic Consultation",
     "Tainted Pact", "Underworld Breach", "Brain Freeze", "Isochron Scepter",
     "Dramatic Reversal", "Basalt Monolith", "Rings of Brighthearth",
@@ -68,7 +67,11 @@ def main():
                 ),
                 None,
             )
-            if card.get("name") in wanted and image_uri:
+            if (
+                card.get("name") in wanted
+                and card.get("legalities", {}).get("commander") == "legal"
+                and image_uri
+            ):
                 cards[card["name"]] = card
                 card["_demo_image_uri"] = image_uri
                 if len(cards) == len(wanted):
@@ -96,7 +99,7 @@ def main():
         time.sleep(0.12)
         response = session.get(
             "https://api.scryfall.com/cards/search",
-            params={"q": f'!"{name}"', "unique": "prints", "order": "released", "dir": "desc"},
+            params={"q": f'!"{name}" legal:commander', "unique": "prints", "order": "released", "dir": "desc"},
             timeout=30,
         )
         response.raise_for_status()
@@ -111,6 +114,8 @@ def main():
                 ):
                     break
                 printing_id = printing["id"]
+                if printing.get("legalities", {}).get("commander") != "legal":
+                    continue
                 if printing_id in used_ids or printing_id in held_out_ids:
                     continue
                 image_uri = printing.get("image_uris", {}).get("normal") or next(

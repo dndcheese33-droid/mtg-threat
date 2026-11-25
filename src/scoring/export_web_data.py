@@ -1,0 +1,63 @@
+"""Export compact static combo and card lookup JSON for the web app."""
+
+import json
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src" / "recognition"))
+from build_catalog import build_catalog  # noqa: E402
+from roles import tag_oracle_text  # noqa: E402
+
+COMBO_INDEX = ROOT / "data" / "combo_index.json"
+WEB_DATA = ROOT / "web" / "data"
+MAX_FILE_BYTES = 19_000_000
+
+
+def write_bounded(path, payload):
+    encoded = (json.dumps(payload, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+    if len(encoded) >= MAX_FILE_BYTES:
+        raise ValueError(f"Export would exceed the 19 MB web asset limit: {path.name}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(encoded)
+    return len(encoded)
+
+
+def main():
+    with COMBO_INDEX.open("r", encoding="utf-8") as source:
+        full = json.load(source)
+    combo_counts = full.get("combo_counts", {})
+    combos = full.get("combos", {})
+    ids = sorted(
+        combos,
+        key=lambda combo_id: (
+            -sum(combo_counts.get(name, 0) for name in combos[combo_id].get("cards", {})),
+            combo_id,
+        ),
+    )[:1000]
+    chosen = {combo_id: combos[combo_id] for combo_id in ids}
+    by_card = {
+        name: [combo_id for combo_id in combo_ids if combo_id in chosen]
+        for name, combo_ids in full.get("by_card", {}).items()
+    }
+    by_card = {name: combo_ids for name, combo_ids in by_card.items() if combo_ids}
+    catalog = build_catalog(1000)
+    role_index = {card["name"]: tag_oracle_text(card.get("oracle_text", "")) for card in catalog}
+    board_bytes = write_bounded(
+        WEB_DATA / "board_index.json",
+        {"by_card": by_card, "combos": chosen, "roles": role_index},
+    )
+    public_catalog = [
+        {
+            key: card[key]
+            for key in ("name", "edhrec_rank", "combo_piece", "mana_value", "color_identity")
+        }
+        for card in catalog
+    ]
+    catalog_bytes = write_bounded(WEB_DATA / "card_catalog.json", public_catalog)
+    print(f"Exported {len(chosen):,} combos ({board_bytes:,} bytes) and card catalog ({catalog_bytes:,} bytes).")
+
+
+if __name__ == "__main__":
+    main()

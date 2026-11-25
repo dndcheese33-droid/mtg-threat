@@ -1,1 +1,170 @@
-<!doctype html><meta charset=utf-8><title>MTG Threat Detector</title><h1>MTG Threat Detector</h1><p>Coming soon.</p>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#13211d">
+  <title>Table Threat</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 760px; padding: 1rem; }
+    h1 { margin: .25rem 0; font-size: 1.7rem; }
+    p, label { color: #bdccc4; }
+    section { margin: 1rem 0; padding: 1rem; border: 1px solid #30443a; border-radius: 14px; background: #17221d; }
+    button, input, textarea { font: inherit; border-radius: 9px; border: 1px solid #496455; padding: .7rem; color: inherit; background: #101815; }
+    button { cursor: pointer; background: #245b42; border-color: #438162; font-weight: 650; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f5c65f; outline-offset: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    .row > * { flex: 1 1 130px; }
+    video, canvas, img.preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
+    #frozen { display: none; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .7rem; }
+    .fields label { display: grid; gap: .25rem; }
+    #cards { min-height: 5rem; width: 100%; }
+    #status, #results { white-space: pre-wrap; }
+    .score { font-size: 1.2rem; font-weight: 700; }
+    @media (min-width: 600px) { body { padding: 1.5rem; } }
+  </style>
+</head>
+<body>
+  <header><h1>Table Threat</h1><p>Scan a card, edit the board, and check known Commander combos.</p></header>
+  <section aria-labelledby="scan-title">
+    <h2 id="scan-title">Scan a card</h2>
+    <div class="row">
+      <button id="camera">Open camera</button>
+      <button id="freeze" disabled>Freeze frame</button>
+      <label>Upload a photo <input id="upload" type="file" accept="image/*" capture="environment"></label>
+    </div>
+    <video id="video" playsinline autoplay hidden></video>
+    <canvas id="frozen" aria-label="Frozen camera frame"></canvas>
+    <p id="status" role="status">Choose a photo or open the camera.</p>
+  </section>
+  <section>
+    <h2>Board details</h2>
+    <label for="cards">Cards in play, one name per line</label>
+    <textarea id="cards" placeholder="Sol Ring&#10;Arcane Signet"></textarea>
+    <div class="fields">
+      <label>Life totals (comma separated)<input id="life" inputmode="numeric" placeholder="40, 40, 40, 40"></label>
+      <label>Hand sizes (comma separated)<input id="hand" inputmode="numeric" placeholder="7, 6, 5, 7"></label>
+      <label>Tokens<input id="tokens" placeholder="Treasure 2; Soldier 3"></label>
+      <label>Counters<input id="counters" placeholder="+1/+1 counters 4"></label>
+    </div>
+    <p>API base <input id="api-base" autocomplete="url" placeholder="Optional local service address"></p>
+    <p>API key <input id="api-key" type="password" autocomplete="off" placeholder="Optional; sent only to the API base above"></p>
+    <button id="analyze">Analyze board</button>
+  </section>
+  <section aria-live="polite"><h2>Results</h2><div id="results">Combo data will appear here when the precomputed index is available.</div></section>
+  <section>
+    <h2>Card lookup</h2>
+    <label for="lookup">Search by card name</label>
+    <input id="lookup" type="search" list="card-names" autocomplete="off">
+    <datalist id="card-names"></datalist>
+    <div id="lookup-result" aria-live="polite"></div>
+  </section>
+  <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card metadata: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No card images or prices are included.</p></footer>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
+    let stream = null, photo = null, index = null, catalog = [];
+    const apiBase = window.MTG_API_BASE || '';
+    $('api-base').value = apiBase;
+    fetch('data/board_index.json').then(r => r.ok ? r.json() : null).then(value => { index = value; }).catch(() => {});
+    fetch('data/card_catalog.json').then(r => r.ok ? r.json() : []).then(value => {
+      catalog = value; $('card-names').replaceChildren(...catalog.slice(0, 500).map(card => {
+        const option = document.createElement('option'); option.value = card.name; return option;
+      }));
+    }).catch(() => {});
+
+    $('camera').onclick = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+        video.srcObject = stream; video.hidden = false; $('freeze').disabled = false;
+        $('status').textContent = 'Move the card into view and freeze a steady frame.';
+      } catch (_) { $('status').textContent = 'Camera unavailable. Choose a photo instead.'; }
+    };
+    $('freeze').onclick = () => {
+      if (!video.videoWidth) return;
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0); canvas.style.display = 'block';
+      canvas.toBlob(blob => { photo = blob; }, 'image/jpeg', .9);
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      video.hidden = true; $('status').textContent = 'Frame frozen. Edit the card list if needed.';
+    };
+    $('upload').onchange = event => {
+      const file = event.target.files[0]; if (!file) return;
+      photo = file; const image = new Image(); image.src = URL.createObjectURL(file);
+      image.onload = () => {
+        canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+        ctx.drawImage(image, 0, 0); canvas.style.display = 'block';
+        URL.revokeObjectURL(image.src); $('status').textContent = 'Photo ready. Edit the card list if needed.';
+      };
+    };
+    const analyze = names => {
+      if (!index) return {complete: [], near: [], note: 'Precomputed combo index is not available.'};
+      const counts = new Map(); names.forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
+      const ids = new Set(); counts.forEach((_, name) => (index.by_card[name] || []).forEach(id => ids.add(id)));
+      const complete = [], near = [];
+      ids.forEach(id => {
+        const combo = index.combos[id]; if (!combo) return;
+        const missing = {}; let total = 0;
+        Object.entries(combo.cards).forEach(([name, quantity]) => {
+          const n = quantity - (counts.get(name) || 0); if (n > 0) { missing[name] = n; total += n; }
+        });
+        if (!total) complete.push(combo); else if (total <= 2) near.push({...combo, missing});
+      });
+      const roles = [...new Set(names.flatMap(name => (index.roles && index.roles[name]) || []))].sort();
+      const warnings = [];
+      if (roles.includes('life-loss payoff') && (roles.includes('life gain') || roles.includes('lifelink')))
+        warnings.push('Life gain or lifelink can trigger an opponent life-loss payoff on this board.');
+      return {complete, near, roles, warnings};
+    };
+    $('analyze').onclick = async () => {
+      const names = $('cards').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+      const combo = analyze(names);
+      const staxScore = combo.roles && combo.roles.includes('stax lock') ? 5 : 0;
+      const lines = [`Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`, ...combo.complete.slice(0, 30).map(c => `• ${c.id}: ${(c.steps || []).join(' ')}`), `Near-combos: ${combo.near.length}`, ...combo.near.slice(0, 30).map(c => `• ${c.id}, missing ${JSON.stringify(c.missing)}`), `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`, `Roles: ${(combo.roles || []).join(', ') || 'none indexed'}`, `Value score: unavailable`, `Stax score: ${staxScore}/10`, ...combo.warnings.map(warning => `Interaction warning: ${warning}`)];
+      if (combo.note) lines.push(combo.note);
+      if (photo && $('api-base').value.trim()) {
+        try {
+          const endpoint = new URL($('api-base').value.trim());
+          const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+          if (endpoint.protocol !== 'https:' && !loopback) throw new Error('Use HTTPS for a non-local API.');
+          const headers = {'Content-Type': photo.type || 'image/jpeg'};
+          if ($('api-key').value) headers['X-API-Key'] = $('api-key').value;
+          endpoint.pathname = endpoint.pathname.replace(/\/$/, '') + '/identify';
+          const response = await fetch(endpoint.toString(), {method: 'POST', headers, body: photo});
+          if (!response.ok) throw new Error(`API returned ${response.status}`);
+          const found = await response.json();
+          const detected = (found.cards || [{name: found.name}]).map(card => card.name).filter(Boolean);
+          lines.unshift(`Recognized: ${detected.join(', ')}`);
+          for (const card of (found.cards || [])) {
+            if (!card.box_detected) continue;
+            const [x, y, width, height] = card.bbox;
+            const left = x * canvas.width, top = y * canvas.height;
+            ctx.strokeStyle = '#00e58a'; ctx.lineWidth = Math.max(3, canvas.width / 250);
+            ctx.strokeRect(left, top, width * canvas.width, height * canvas.height);
+            ctx.fillStyle = '#101815'; ctx.fillRect(left, top, Math.min(300, width * canvas.width), 30);
+            ctx.fillStyle = '#ffffff'; ctx.fillText(card.name || 'Card', left + 6, top + 21);
+          }
+          const merged = [...names];
+          detected.forEach(name => { if (!merged.includes(name)) merged.push(name); });
+          $('cards').value = merged.join('\n');
+        } catch (error) { lines.unshift(`Identification unavailable: ${error.message}`); }
+      }
+      $('results').textContent = lines.join('\n');
+    };
+    $('lookup').oninput = () => {
+      const term = $('lookup').value.trim().toLocaleLowerCase();
+      if (!term) { $('lookup-result').textContent = ''; return; }
+      const card = catalog.find(item => item.name.toLocaleLowerCase() === term) ||
+        catalog.find(item => item.name.toLocaleLowerCase().includes(term));
+      if (!card) { $('lookup-result').textContent = 'Card not found in the local catalog.'; return; }
+      const combos = index ? (index.by_card[card.name] || []).length : 0;
+      $('lookup-result').textContent = `${card.name}${card.edhrec_rank ? ` · EDHREC rank ${card.edhrec_rank}` : ''} · ${combos} indexed combos`;
+    };
+  })();
+  </script>
+</body>
+</html>

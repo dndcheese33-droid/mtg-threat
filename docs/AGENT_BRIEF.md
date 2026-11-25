@@ -1,0 +1,21 @@
+﻿Save this entire message verbatim as docs/AGENT_BRIEF.md (overwrite any older copy), then follow it. If docs/TODO.md exists, keep its checked items and merge in anything missing; otherwise create it from the backlog below. After each step write a one-line commit message to COMMIT_MSG.txt (an external script commits and pushes; do NOT run git yourself). Update docs/PROGRESS.md and docs/EXPERIMENT_LOG.md after every milestone, with tables of top-1/top-5 accuracy, latency, catalog size, and failure notes.
+
+NEVER STOP while the backlog has unchecked items. When all are done, reread EXPERIMENT_LOG.md, pick the worst metric, and try to improve it. Stop only if the same error repeats 3 times (log it and skip to the next item) or you hit a usage limit.
+
+CONFINEMENT: work only inside C:\Users\caleb\mtg-threat. Do not read, write, move, or delete anything outside it. Do not use personal pictures or files. Do not create accounts, request logins, or use credentials of any kind. Do not run a tunnel, wrangler, or expose any ports. Keep disk under 3-4 GB and delete temp files only inside this folder.
+
+HARD RULES: write nothing in src/models/ (reserved for my from-scratch NumPy model). Do not import or fine-tune pretrained text models. Never load third-party pickles. Keep HTTPS verification on. Use Scryfall bulk data (check current formats), commander-legal only, User-Agent header, 100 ms delays. Before downloading any dataset (e.g. Hugging Face gabraken/mtg-detection, acidtib/tcg-mtg-cards) record size and license in the README; skip if over 1 GB or license unclear. Do not scrape EDHREC. Read docs/ for the rubric and winner_notes.md. Keep working existing code. Keep train/dev/final-test splits strictly separate and avoid label leakage. wrangler.jsonc exists and Cloudflare deploys web/ from it on every push to main: do not change or delete it, keep files in web/ under 20 MB, and never put keys or backend URLs in committed files.
+
+BACKLOG, in priority order:
+P0a combo engine: card_name -> combo ids from Commander Spellbook; complete combos with steps/results; combos 1-2 pieces away with missing pieces; unit tests.
+P0b card identifier: OpenCV card detection (rotation, perspective), CPU OCR of the title line with fuzzy match, art-hash tie-break. Catalog = cards in Spellbook combos plus top N by edhrec_rank; chart accuracy vs catalog size. Evaluate on 100+ held-out alternate printings.
+P0c board scorer + CLI: python src/demo.py <image> prints cards, combos, near-combos, combo/value/stax scores, saves results/demo_output.png.
+P1 local live-scan app: OpenCV webcam window that scans until the read is stable, freezes the frame, draws boxes, then lets me correct cards and enter life totals, hand, tokens/counters. Warn about relevant lifegain/lifelink interactions. Then run the scorer.
+P2 value/stax: oracle-text role tags (mana engine, draw engine, untap/doubler, blink, ETB payoff, stax lock, board-count scaler); card value from sources whose license allows it; plain-English threat explanation.
+P2.5 web front end in web/ (static, no build step): mobile-first; camera via getUserMedia with photo-upload fallback; frozen frame with boxes; editable card list and life/hand/token fields; shows combo, near-combo, and scores computed in-browser from precomputed JSON exported by the Python pipeline. Identification calls an optional backend at a configurable API_BASE (default http://localhost:8000).
+P2.6 backend/: FastAPI with POST /identify and GET /health, X-API-Key from an environment variable, rate and image-size limits, nothing else served, CPU-only, one-command local run.
+P3 dataset for my model: data/features.csv, one-source label with that source excluded from features, fixed split files, baselines in src/baselines/ (rule-based, scikit-learn logistic regression, small MLP), confusion matrices and loss curves in results/.
+P4 unlisted-combo estimate: oracle-text pattern baseline giving a 0-100 "possible combo" score; generated steps labeled UNVERIFIED. Include a disabled feedback hook, no logging.
+P5 "best card" recommender: weighted score over mana value, color identity, price (Scryfall), user-adjustable weights, sensible defaults.
+P6 static card-name lookup page in web/ from precomputed JSON.
+P7 table photo split by playmat regions.

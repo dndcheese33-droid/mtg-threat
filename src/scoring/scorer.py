@@ -12,13 +12,14 @@ def score_card(name, index_path=DEFAULT_INDEX):
     with Path(index_path).open("r", encoding="utf-8") as source:
         index = json.load(source)
     counts = index.get("combo_counts", {})
-    if name not in counts:
-        raise KeyError(f"No Spellbook count is available for {name!r}")
-    count = counts[name]
+    count = counts.get(name, 0)
     # Thresholds make the score deterministic and easy to explain.
     score = 1 + sum(count >= threshold for threshold in (1, 5, 20, 100, 500, 2000, 10000, 50000, 100000))
     return {
         "score": score,
         "combo_count": count,
-        "reason": f"Appears in {count:,} Commander Spellbook combo variants.",
+        "reason": (
+            f"Appears in {count:,} Commander Spellbook combo variants."
+            if count else "No Commander-legal Spellbook variants are indexed for this card."
+        ),
     }

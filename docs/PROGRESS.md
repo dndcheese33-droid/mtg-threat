@@ -1,0 +1,175 @@
+﻿# Project progress
+
+- Existing prototype: perceptual hash recognition and a Spellbook frequency score. Recorded holdout result is 6/10 (60%) on 10 alternate printings; the historical reference catalog had 40 names and 722 printings; the current Commander-legal hash index has 37 names and 689 hashes.
+- Backlog tracker: `docs/TODO.md` now includes all requested milestones.
+- Rubric/notes review: the project PDF is present in `docs/`; `winner_notes.md` was not found. Existing non-project media in `docs/` was not opened.
+- Data policy: local Spellbook (753,840,353 bytes, local plain JSON despite `.gz` suffix) and Scryfall archive (25,574,051 bytes) already exist. No new dataset was downloaded. No license is recorded for any newly downloaded dataset because none was fetched.
+- Execution note: Windows denied launching the available Python executables, so Python-based tests/evaluation and performance measurements are unavailable in this environment.
+
+## Metrics
+
+| Snapshot | Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---|---:|---:|---:|---:|---|
+| Existing recognizer | 60% (6/10) | Not measured | Not measured | 40 names / 722 references | Holdout is only 10 images; artwork variation causes errors. |
+| Current milestone | Not measured | Not measured | Not measured | Existing local dataset only | Python process creation denied; no evaluation run. |
+
+See `docs/EXPERIMENT_LOG.md` for the experiment table and ongoing notes. No Git commands were run.
+## P0a status
+
+Implemented the detailed Commander-legal combo index builder, name-to-combo lookup, complete/near-combo board analysis, and unit tests. **Pending verification:** local Python process launch is blocked, so the large index was not generated and tests were not run. P0a remains unchecked until those are verified.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Existing 40-name / 722-printing hash catalog; full combo catalog pending | Python execution blocked; no run-time result. |
+## P0c status
+
+Added `src/demo.py` with image recognition, optional board card names, combo/near-combo output, score fields, and an annotated PNG output path. Execution and image-output validation are pending because Python cannot start in this environment.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% (6/10) | Not measured | Not measured | 40 card names / 722 references | Runtime unverified; image is treated as one card. |
+## P2.5 status
+
+Added the static mobile UI, camera/photo input, board fields, optional runtime API configuration, combo result panel, card-name lookup panel, and bounded JSON exporter. Generated data and browser behavior remain unverified.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | No generated catalog yet | Python cannot run here; visual/camera detection boxes are not implemented. |
+## P2.6 status
+
+Added the local CPU API, environment-provided API key check, `/health`, `/identify`, rate/image-size checks, and a loopback runner. No server was started.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | Not measured | 40 names / 722 refs | API run and limits are unverified because Python cannot start. |
+## P0b status
+
+Added catalog construction, OCR/fuzzy/hash ranking and a multi-size evaluation driver. P0b remains open: no 100+ held-out image set is available, and no images were downloaded because the license is unclear. Python evaluation is also unavailable in this environment.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% (6/10) | Not measured | Not measured | 40 names / 722 references | Expanded catalog and top-five results are unverified; holdout needs at least 90 more images. |
+## P1 status
+
+Added stable-frame webcam capture, frozen-frame boxes, optional card recognition, correction prompts, life/hand/token/counter fields, scorer invocation, and interaction warning hooks. No webcam was opened.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | Not measured | 40 / 722 | Not run; OpenCV and camera availability unknown. |
+## P2 status
+
+Added oracle-text role tags, local role-index generation, stax scoring, threat explanations, and lifegain/lifelink interaction warnings. Licensed card-price scoring and validation remain outstanding.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Catalog not generated | Pattern heuristics unverified; no licensed price source. |
+## P3 status
+
+Added leakage-aware feature/split generation and three baseline implementations. Final-test evaluation is only performed after choosing thresholds/epochs from dev. Generated CSVs and metrics are pending because Python cannot run in this environment.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Not measured | N/A | Not measured | Not generated | Runtime blocked; no result in `src/models/`. |
+## P4 status
+
+Added the role-pattern score and explicitly unverified generic steps. The feedback function always returns disabled and records nothing.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Not generated | Heuristic behavior unverified. |
+## P5 status
+
+Added weighted recommendation logic and CLI input for price data only from a permitted source. No price dataset or API response was fetched.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Not generated | Needs licensed Scryfall price reuse confirmation and evaluation. |
+## P6 status
+
+Added static card-name search to the web app, backed by the Python JSON exporter. Generated catalog and browser behavior remain unverified.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 0 generated | Requires a successful local build/export. |
+## P7 status
+
+Added quadrilateral playmat detection, perspective crop export, and a manual grid fallback. No user photo was read or processed.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | Not applicable | OpenCV execution not available for verification. |
+
+## Required review and blocker record
+
+Read `docs/4433FinalProject.pdf`: the project requires a 5–10 slide presentation, a 10-minute MP4, a test-data demo, citations, and visible results such as a localization box. `winner_notes.md` was not found. The rubric PDF has not been modified.
+
+Python launch was denied three times across the local venv and launcher. As requested, the P0a execution/test step is logged and skipped; the code and tests remain present but unverified. No Git commands were run.
+
+### Commander-legal recognition catalog
+
+Filtered the committed starter hashes to Commander-legal cards using the local Scryfall legality field, and added query plus response checks to future Scryfall reference/holdout builds. The new starter index has 37 names and 689 references. The 60% result is historical and needs a fresh run.
+
+
+### Web/API detail
+
+Added optional detected-card boxes to the identify response and rendered them over the frozen web frame. Added exact-origin CORS opt-in via environment configuration for browser requests. No service was started and the runtime behavior is unverified.
+
+### Recognition chart and card boxes
+
+Added a top-1/top-5 accuracy-vs-catalog-size SVG output to the evaluator, optional OpenCV perspective card-region detection, and local CPU OCR dependency notes. Data set review found the suggested sources exceed 1 GB or lack clear license details, so no image data was downloaded.
+
+### P0a combo index result
+
+Generated local `data/combo_index.json`: 124,959 variants scanned, 123,431 Commander-legal combos, and 7,493 indexed card names (136,043,648 bytes). Node structural checks passed with zero dangling IDs or count mismatches, and a sample combo returned a two-card near-combo. P0a is checked for the generated index, lookup implementation, and unit-test files; running those tests remains pending after three process-access failures.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% | Not measured | 8.13 s build | 7,493 names / 123,431 combos | Python tests and CLI integration still pending. |
+
+### P0b catalog result
+
+Generated 7,970 Commander-legal names (all 7,493 Spellbook cards plus the top 1,000 Scryfall `edhrec_rank` cards) and a local role index. Reference image hashes remain 37 names / 689 printings; no new images were downloaded. P0b remains unchecked pending OCR evaluation on 100+ separated alternate printings and an accuracy-vs-size run.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Historical 60% only | Not measured | Not measured | 7,970 names | Only 10 final-test images; new OCR path not run. |
+
+### P2 role data
+
+Created role tags for 7,970 catalog cards from local Oracle text. This does not include prices. Heuristic quality remains unmeasured.
+
+### P2.5 web assets
+
+Generated and structurally checked the static JSON (1,000 combos, 7,970 cards); both files are under 2 MB and include role lookups. Source credits appear in the page. Browser tests are still pending.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards / 1,000 combos | Browser and camera path not run. |
+
+### P6 lookup data
+
+Generated static lookup metadata for all 7,970 catalog cards (850,683 bytes). Search behavior is implemented but remains unverified in a browser.
+
+### P3 data result
+
+Created the feature table (32,643 cards, 7,493 positive labels) and fixed seed-4433 train/dev/final-test split files (22,850 / 4,895 / 4,898). The split lists cover every row without overlap. No `src/models/` files were touched. Baseline model metrics and curves remain pending.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| Not measured | N/A | Not measured | 32,643 | Logistic/MLP execution blocked by Python process access. |
+
+### P3 rule baseline result
+
+The rule baseline ran on the fixed final-test set only: 61.23% accuracy on 4,898 cards, with 0.000176 ms/card for the role predicate. Confusion matrix: TN 2,533; FP 1,240; FN 659; TP 466. This is classifier-only timing. Logistic regression, MLP, and the loss curve are still pending.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| 61.23% | N/A | 0.000176 ms/card | 32,643 | Other baselines remain unrun due Python access denial. |
+
+### P5 recommender
+
+Added adjustable mana/color/price weights, an optional Scryfall price lookup limited to 30 cards, 120 ms pacing, HTTPS verification, and in-memory-only price handling. Demo can opt into value scores; no price was fetched during this work.
+
+| Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---:|---:|---:|---:|---|
+| N/A | N/A | Not measured | 7,970 cards | No Scryfall requests or recommender run; price results are not saved. |

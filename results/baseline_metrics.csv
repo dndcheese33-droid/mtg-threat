@@ -1,0 +1,2 @@
+model,top1_accuracy,top5_accuracy,mean_latency_ms,catalog_size,threshold,failure_notes
+rule-based,0.6123,N/A,0.000176,32643,0.50,"Spellbook membership; role rule baseline"

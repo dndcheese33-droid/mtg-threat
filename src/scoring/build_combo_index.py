@@ -1,4 +1,4 @@
-"""Count Commander Spellbook variants for the names in the card hash database."""
+"""Build a Commander-legal Spellbook index with combo details and card lookup."""
 
 import json
 import gzip
@@ -7,7 +7,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SPELLBOOK = ROOT / "data" / "commander-spellbook-variants.json.gz"
-CARD_HASHES = ROOT / "src" / "recognition" / "card_hashes.json"
 OUTPUT = ROOT / "data" / "combo_index.json"
 CHUNK_SIZE = 1024 * 1024
 
@@ -49,27 +48,68 @@ def iter_variants(path):
 
 
 def main():
-    with CARD_HASHES.open("r", encoding="utf-8") as source:
-        wanted = {entry["name"] for entry in json.load(source)}
-
-    counts = {name: 0 for name in sorted(wanted)}
+    combos = {}
+    by_card = {}
+    counts = {}
     variants_seen = 0
     for variant in iter_variants(SPELLBOOK):
         variants_seen += 1
-        names = {
-            use.get("card", {}).get("name")
-            for use in variant.get("uses", [])
-            if use.get("card", {}).get("name") in wanted
+        if variant.get("legalities", {}).get("commander") is not True:
+            continue
+
+        combo_id = str(variant.get("id", ""))
+        if not combo_id:
+            continue
+        quantities = {}
+        for use in variant.get("uses", []):
+            name = use.get("card", {}).get("name")
+            if name:
+                quantities[name] = quantities.get(name, 0) + int(use.get("quantity", 1))
+        if not quantities:
+            continue
+
+        steps = [line.strip() for line in variant.get("description", "").splitlines() if line.strip()]
+        results = [
+            {
+                "name": result.get("feature", {}).get("name", ""),
+                "quantity": result.get("quantity", 1),
+            }
+            for result in variant.get("produces", [])
+            if result.get("feature", {}).get("name")
+        ]
+        combos[combo_id] = {
+            "id": combo_id,
+            "cards": quantities,
+            "steps": steps,
+            "results": results,
+            "prerequisites": variant.get("easyPrerequisites", ""),
+            "notable_prerequisites": variant.get("notablePrerequisites", ""),
+            "mana_needed": variant.get("manaNeeded", ""),
+            "identity": variant.get("identity", ""),
         }
-        for name in names:
-            counts[name] += 1
+        for name in quantities:
+            by_card.setdefault(name, []).append(combo_id)
+            counts[name] = counts.get(name, 0) + 1
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(
-        json.dumps({"variants_seen": variants_seen, "combo_counts": counts}, indent=2) + "\n",
+        json.dumps(
+            {
+                "variants_seen": variants_seen,
+                "commander_legal_combos": len(combos),
+                "combo_counts": counts,
+                "by_card": by_card,
+                "combos": combos,
+            },
+            separators=(",", ":"),
+        )
+        + "\n",
         encoding="utf-8",
     )
-    print(f"Indexed {variants_seen:,} Spellbook variants for {len(wanted)} cards: {OUTPUT}")
+    print(
+        f"Indexed {len(combos):,} Commander-legal combos from {variants_seen:,} variants "
+        f"across {len(by_card):,} cards: {OUTPUT}"
+    )
 
 
 if __name__ == "__main__":
