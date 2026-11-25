@@ -416,3 +416,34 @@ Added an in-process FastAPI fixture test for the authenticated response. It uses
 | Authenticated identify response | Not covered | 200 response contains the expected card result and normalized bounding box |
 | Real model identify success | Not verified | Still unverified; the user board frame yields no confident board list |
 
+
+
+## P2.6 / P1 - actual-model board photo check (2026-11-25)
+
+Used the already-captured 1920x1080 NexiGo frame as an image fixture. The FastAPI detector found 8 regions (the live scanner's distinct pass had found 10), but OCR returned empty title strings for all 8 regions. The authenticated API returned HTTP 422, correctly declining to invent names. Upscaling and CLAHE experiments on the title strips also returned no usable text; no model was trained and no reserved recognition holdout was touched.
+
+| Input | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---|---|---|---|---|
+| NexiGo board photo API | 8 boxes; 0 confident names; HTTP 422 in 19.7 s | 8 boxes; 0 confident names; HTTP 422 in 13.12 s | N/A / N/A | 13.12 s end-to-end | 7,970 names | OCR remains empty on eight crops; title strips are small/blurry. Redundant second OCR pass removed for detector-warped crops; no recognition threshold changed |
+| Synthetic colored-mat fixture | API detector had no regression test | 4/4 expected card boxes; included in full test run | N/A / N/A | Not benchmarked | 7,970 names | Synthetic detection only, not a recognition score |
+
+The `/identify` 422 is an expected safe failure. Manual card entry remains the working route for board analysis on this image.
+
+
+## P1 / P2.6 - reduce duplicate OCR work (2026-11-25)
+
+Profiling showed detector-produced card crops were warped once by `detect_cards`, then OCR ran again on a redundant perspective-normalized view. Added a `prewarped` path so the backend does one title OCR pass for detected card crops; direct/full-frame recognition keeps its prior behavior. The saved board image remained an honest hard failure (8 boxes, no confident names, HTTP 422), but local end-to-end latency improved from 19.7 s to 13.12 s (33% lower). Added a regression test proving the backend mode skips the duplicate OCR call. The 111-printing reserved holdout and all final-test model sets were untouched.
+
+| Flow | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---|---|---|---|---|
+| Board image API | Two OCR title passes per detected card crop | One OCR title pass per detected card crop | N/A / N/A | 19.7 s ? 13.12 s end-to-end | 7,970 names | Still returns 422; all eight title strips unreadable |
+| Unit tests | 11 passed | 12 passed | N/A / N/A | 1.35 s | Local fixtures | One upstream Starlette/httpx deprecation warning |
+
+
+## P1 - fixed-line RapidOCR check (2026-11-25)
+
+Tried bypassing RapidOCR text detection on three real board-photo title strips after 4x cubic enlargement, treating each strip as a single known text line. All three returned an empty string with 0.0 confidence. This image-only experiment did not justify changing the recognizer.
+
+| Input | Before | After | Top-1 / Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---|---|---|---|---|
+| Three NexiGo title strips | Standard detector returned no OCR text | Direct line-recognition returned no text on 3/3 strips | N/A / N/A | 2.2 s for three probes | 7,970 names | Pixels lack enough readable title detail; no code/model change |

@@ -1,1 +1,1 @@
-test: cover authenticated identify success with local fixtures
+perf: skip duplicate OCR for warped backend crops

@@ -91,7 +91,7 @@ async def identify(request: Request):
         cards = []
         for region in detect_cards(image):
             try:
-                match = identify_image(region["image"])
+                match = identify_image(region["image"], prewarped=region["detected"])
             except LookupError:
                 match = {"name": "", "candidates": [], "hash_distance": None}
             cards.append({**match, "bbox": region["bbox"], "box_detected": region["detected"]})

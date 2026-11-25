@@ -26,7 +26,7 @@ def identify(image_path, database_path=HASH_DB, max_distance=20, candidate_names
         )
 
 
-def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None):
+def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None, prewarped=False):
     """Identify an already-open PIL image without writing an uploaded file."""
     if database_entries is None:
         with Path(database_path).open("r", encoding="utf-8") as source:
@@ -46,7 +46,7 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
     # The unwarped image is often the cleanest title crop in downloaded print scans;
     # also inspect the best perspective correction for angled photos.
     ocr_names = [_read_title(image)]
-    if views and views[0].size != image.size:
+    if not prewarped and views and views[0].size != image.size:
         ocr_names.append(_read_title(views[0]))
     ocr_best = max(ocr_names, key=lambda value: value[1], default=("", 0.0))
     normalized = _normalize(ocr_best[0])

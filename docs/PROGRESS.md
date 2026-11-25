@@ -217,3 +217,13 @@ Dev-only selection improved the role rule from 57.29% (v2) to 64.03% top-1 (v5) 
 ## Logistic improvement attempts (2026-11-25)
 
 Dev F1/balanced-accuracy tuned logistic v3/v4 each scored 60.39%, below v2's 61.05%. An accuracy-tuned v5 scored 76.73% but only recalled 8.44% of positive cards (95/1,125); an all-negative classifier would reach 77.03% due to class imbalance. Do not use v5 as the useful best model. Each version evaluated final-test once, with no further tuning on that set.
+
+
+## P1 / P2.6 board photo and fixture follow-up (2026-11-25)
+
+The saved NexiGo board photo exercised the actual backend detector and recognizer without reopening the webcam. Eight regions were detected, but title OCR returned no text and `/identify` returned 422. Added a four-card synthetic detector regression test; full suite: 11 passed with one upstream deprecation warning. Phone deployment and real-phone camera remain unavailable/unverified; see `docs/BLOCKERS.md`.
+
+
+## P1 / P2.6 latency follow-up (2026-11-25)
+
+The actual board-photo API request improved from 19.7 s to 13.12 s after skipping a duplicate OCR pass on card crops already perspective-warped by detection. It still returns 422 with no guessed card names. The new regression test passes; full suite: 12 passed with one upstream deprecation warning. No held-out printing or final-test model data was reused.

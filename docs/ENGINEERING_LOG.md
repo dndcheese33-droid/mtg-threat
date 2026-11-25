@@ -113,3 +113,15 @@
 
 - Added a fixture test for the authenticated FastAPI success response. It uses an in-memory PNG, a test-only key scoped to the test process, and stubbed card detection/identification; no real key is stored or printed.
 - The actual model path still fails to confidently name most cards in the user's board image. This test validates endpoint plumbing only. Pytest: 10 passed, one upstream deprecation warning.
+
+
+## 2026-11-25 - API board image recognition check
+
+- Reused the saved NexiGo image; no camera was opened. The FastAPI detector returned 8 boxes. RapidOCR found no readable title text in those crops, and the real identify path returned HTTP 422 (no confident card name). A temporary test-only key existed only in the local process and was removed afterward.
+- Added `tests/test_detect_cards.py` to check four light-sleeved card boxes over a colored mat. Full suite: 11 passed; one upstream Starlette/httpx deprecation warning.
+
+
+## 2026-11-25 - remove duplicate OCR on detector-warped crops
+
+- Profiling found `detect_cards` already perspective-warps crops, after which `identify_image` ran title OCR on both the crop and another perspective-normalized view. Added a `prewarped` argument used only for detected backend crops; original full-frame behavior is unchanged.
+- Actual saved-image endpoint latency improved from 19.7 s to 13.12 s (33% lower); it still correctly returns 422 because no name is confident. Added a unit regression for the single OCR pass. Pytest: 12 passed, one upstream warning.

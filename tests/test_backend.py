@@ -44,7 +44,7 @@ def test_identify_success_path_with_local_image_and_ephemeral_test_key(monkeypat
     monkeypatch.setattr(
         backend_app,
         "identify_image",
-        lambda image: {
+        lambda image, **kwargs: {
             "name": "Sol Ring",
             "candidates": [{"name": "Sol Ring", "title_similarity": 1.0, "art_hash_distance": 0}],
             "hash_distance": 0,
