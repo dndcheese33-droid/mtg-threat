@@ -1,0 +1,6 @@
+timestamp,model_name,accuracy,precision,recall,notes
+2026-11-25T05:56:54.071682+00:00,commander-card-dhash,0.1,0.1,0.1,Separate alternate-printing holdout; 1/10 correct.
+2026-11-25T06:00:32.036099+00:00,commander-card-dhash,0.3,0.3,0.3,Separate alternate-printing holdout; 3/10 correct.
+2026-11-25T06:05:53.660633+00:00,commander-card-dhash,0.3,0.3,0.3,Separate alternate-printing holdout; 3/10 correct.
+2026-11-25T06:07:07.347999+00:00,commander-card-dhash,0.6,0.6,0.6,Separate alternate-printing holdout; 6/10 correct.
+2026-11-25T06:09:41.123294+00:00,commander-card-dhash,0.6,0.6,0.6,Separate alternate-printing holdout; 6/10 correct.

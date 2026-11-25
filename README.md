@@ -11,6 +11,8 @@ Commander table threat from card features and combo membership.
 - `src/models/` — reserved for the project's hand-written model.
 - `results/experiments.csv` — appended experiment metrics; the CSV is local.
 - `src/log_utils.py` — helper for appending experiment metrics.
+- `src/recognition/card_hashes.json` — small, committed perceptual-hash index for
+  40 Commander staples across available printings.
 
 ## Data sources
 
@@ -29,3 +31,26 @@ Commander table threat from card features and combo membership.
 The downloaded datasets are not committed. Keep all examples used to fit a
 model separate from evaluation examples; do not report evaluation metrics from
 training images.
+
+## Build and run the demo
+
+The local virtual environment should have Pillow and Requests installed. From
+the repository root, prepare a 10-image alternate-printing holdout first, then
+build the reference hashes. The reference builder excludes those holdout IDs
+and downloads at most 1,900 card images, using a descriptive User-Agent and at
+least 120 ms between Scryfall requests:
+
+```powershell
+.\.venv\Scripts\python.exe src\recognition\prepare_holdout.py
+.\.venv\Scripts\python.exe src\recognition\build_card_db.py
+.\.venv\Scripts\python.exe src\scoring\build_combo_index.py
+.\.venv\Scripts\python.exe src\recognition\recognize.py path\to\card-image.jpg
+.\.venv\Scripts\python.exe src\recognition\evaluate.py
+```
+
+The recognizer combines a whole-card difference hash with a higher-resolution
+hash of the printed title strip. The scorer maps a card's Commander Spellbook
+variant count to a transparent 1–10 rule score. This is a prototype: on the
+separate alternate-printing holdout its current recognition accuracy is 60%,
+and the score reflects combo presence rather than every kind of table threat.
+Evaluation results are appended to `results/experiments.csv`.

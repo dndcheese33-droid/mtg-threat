@@ -1,162 +1,4334 @@
 [
   {
     "name": "Sol Ring",
-    "hash": "0d0f470c1b454d75"
+    "scryfall_id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+    "hash": "0d0f470c1b454d75",
+    "title_hash": "e4941b4b1a5b2cbd607f61f73397487d487d"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+    "hash": "158e8ea6334d4d71",
+    "title_hash": "e4841b691a5b2cbd607f61ff30f74cdd41dc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "bf6b187e-5ad0-4731-9c39-638451ac1e30",
+    "hash": "7d1d613935333333",
+    "title_hash": "00001f43666376b355894e715271596d494d"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "8670dac4-d369-4907-ae3a-d58ff204f1a6",
+    "hash": "6c8e0e4d4d0fcc49",
+    "title_hash": "e4841b6b1a5b54f518f918f9487540e5c0e4"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "cfd2a69b-3b11-41f8-931f-5d226b683206",
+    "hash": "69f0968e8eeafa15",
+    "title_hash": "42690a690a1a16c5a99f09860cc68ca60ce6"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "47466c75-726e-46a8-9a5c-b94dbe5b2f9a",
+    "hash": "96076931651105ea",
+    "title_hash": "c088858014c8091816411279133913591319"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "0ab38fe7-1929-44f6-b4ce-ce8cfacbfb76",
+    "hash": "69f896ce8aeefa15",
+    "title_hash": "43690a690a1216c5891f09860cc60ca60ce6"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "24afe08b-6b88-42b3-a996-33f138431a87",
+    "hash": "271436c163dccc69",
+    "title_hash": "53bf53be29df34cb18c91c690c430635c63c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "3b6a6593-b08f-4627-99a5-45d68f6e1c59",
+    "hash": "0f0e0f8e0f554571",
+    "title_hash": "00001b6b1b5b2cbd607f61f7311741fd41fd"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "3d5c99e9-7c3e-4149-82a6-3c7d5d302488",
+    "hash": "132d373c2a035d09",
+    "title_hash": "3279a698271b2827240f240730472c93e594"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "cadcddad-2f37-4a5c-81e4-242a20573952",
+    "hash": "6d9c1717cdcc4e6d",
+    "title_hash": "e0f638f616d71a453a619a49c9609b680be9"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "a739dd30-1fce-49db-99fb-15e346f4f2db",
+    "hash": "1131b18a134d4d75",
+    "title_hash": "c4941b4b1a5b2c3d607f65e731b7060f064f"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "a7fc546e-7e3c-436d-a0b9-9ac3548ec344",
+    "hash": "0d9e96cc074d4551",
+    "title_hash": "a4841b4b1b5b2cbd607f61f731df58c550c4"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "5bef0790-aa1b-4144-8391-338e59e86115",
+    "hash": "198e9e9e3f451d71",
+    "title_hash": "a4841b4b1b5b2cbd607f60f730d7485dda5c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "91fdb56b-54d5-4272-8319-505ff987fe9b",
+    "hash": "11494f934b454d75",
+    "title_hash": "c4941b4b1a5b2c3d607f61f7109f6d45254d"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "b68a8c69-0e59-4491-9e4d-4c50600a035e",
+    "hash": "2f1773697113b361",
+    "title_hash": "6299975894c674d66cd22cba24b994ff9d66"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "2418af21-7be9-4dec-8be6-4d0bcf84a7ca",
+    "hash": "2f6d8f0f63be9e4f",
+    "title_hash": "08cc98ecb266b6511a791a598e7e219f48bf"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "8ae6d023-2945-47f1-bc9f-f9c5ff9f5282",
+    "hash": "7525032f3ca61e4d",
+    "title_hash": "0c0fbc8f780334031a091a09cc051e4b1e7c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "9ef06694-e05d-4e96-a588-bd276447dcf8",
+    "hash": "aacdcc96d6c69449",
+    "title_hash": "098d8c9d8cdcb4589ed89b48ceccc94ca96e"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "870ec754-a76c-40ea-9b81-81b3dca1f62c",
+    "hash": "1f3e0f0f23454d71",
+    "title_hash": "a4841b4b1a5b2c3d607f61f730d75bddc9ac"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "d75bfbe3-41a0-44e1-86ce-f56c9bcf57d7",
+    "hash": "71d98e8e3b1d5733",
+    "title_hash": "989818ff18d31113075b0b0f1b051d8791d3"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "3dd5ea51-68f7-4c12-a96b-8caca0d54640",
+    "hash": "4dd98e8e075d571b",
+    "title_hash": "809e00ff18d33093665b686f49a55cd714d3"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "14dbce79-1fcc-4cc9-bf38-7729e44a411e",
+    "hash": "154e8dc747454d51",
+    "title_hash": "a4841b4b1b5b2cbd607f61f73077598d595c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "8f69a74a-778c-4a1d-99ad-6ca04771fb23",
+    "hash": "2f33111e0eb6266f",
+    "title_hash": "097f896f854f11611a49184dc96400cd085f"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "0d38ff41-a60c-4d70-92e4-4d3d3ab073a3",
+    "hash": "1b14348a274d5d71",
+    "title_hash": "a4841b4b1a5b2cbd607f61f730df43154b14"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "04002706-2236-4b79-bdea-4f263e43cb9c",
+    "hash": "4d89a7860b454d71",
+    "title_hash": "a4841b491a5b2cbd607f61ff125720e920e9"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "16a2c470-b2b8-4633-89b1-7b936bcaff8d",
+    "hash": "86cc9633f0b4bc49",
+    "title_hash": "c89b68bb68bb255f18d918598c5cc13861b9"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "c1f93f78-645b-4f21-a80b-5542f3328111",
+    "hash": "e0e7f673a75d3535",
+    "title_hash": "901e60096809711139c979c9e981f64df22c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "2f4e1e26-95cc-45bd-90e9-3ae00f1708cf",
+    "hash": "13694f3313d17183",
+    "title_hash": "fd66ed0ee8e4f13cc5bcc9868da699969697"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "193a5688-9e9b-48f4-9904-53134ec73c97",
+    "hash": "17694f331355690b",
+    "title_hash": "246831206c9290e5c1bd4b9d49a699a61a57"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "ab696cab-2d83-444f-8068-dbf071c75de9",
+    "hash": "6d137b7c84b2bc69",
+    "title_hash": "07de07ee03eb32d31ae919a9ca64f6e41db6"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "9f4d9a0c-5a9a-4486-b8a0-942e73688fb4",
+    "hash": "3655552b72faa249",
+    "title_hash": "e6bd24dba5da96f49b799918cd7ca52c2525"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "835df088-5860-46b1-9c4d-3607d0293963",
+    "hash": "3655552b73eea249",
+    "title_hash": "66bd245b25da92441a391f19cd4ea52d2d25"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "c5430a1d-a575-4853-93f2-635c327eea15",
+    "hash": "8cdd111868724f6d",
+    "title_hash": "c173e074616eb461396919b1e52871747135"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "180000d4-6844-4292-b768-b1f74a3b8b2d",
+    "hash": "4d0f173230b82a49",
+    "title_hash": "91779273986b393718f11cf50c7f033903b1"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "ee6e5a35-fe21-4dee-b0ef-a8f2841511ad",
+    "hash": "0dcc9ecc554d4571",
+    "title_hash": "a4841b4b1a5b2c3d607f60f731b74ecd4aed"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "f19a0013-ebf9-4472-a2ed-462c59d212a5",
+    "hash": "65335d4d0ff82c69",
+    "title_hash": "0414d034293334b3182919290937334fdb4c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "d582b3c3-996e-4f4b-9efd-134e127d563c",
+    "hash": "65234969eab6a66f",
+    "title_hash": "232580258825342319291939ce1e813f0137"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "1abcafa9-0f27-482f-95a9-24520f0106b8",
+    "hash": "4b47173331595171",
+    "title_hash": "8c30320f728f2b4d634d63cf63dd48e560e5"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "9a34ac23-e318-4c0b-ab4c-e1eaa0e2547e",
+    "hash": "5b8e8e2e31591571",
+    "title_hash": "8c30720f728f214d634d63df63dd52dd42dc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "d105068a-d4f1-4971-b5a0-72806a798497",
+    "hash": "4b928e8e0d595571",
+    "title_hash": "8d30320f728f294d634d63df63dd583d74bc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "8fb860f9-3729-436e-adfb-c98c2a389d5d",
+    "hash": "538e8fd715191171",
+    "title_hash": "8c30320f728f214d634d63df63dd5c8dd69c"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "74109c41-d1e7-4108-bed1-3d9110d5e7d2",
+    "hash": "4b278e9653b29e4b",
+    "title_hash": "534d9cccaccc10b518c918c96cc9447d40bc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "7b0ccfd4-f118-4497-9c5a-54cf12000e16",
+    "hash": "076351ba0f414d51",
+    "title_hash": "c4941b691a5b0c3d607f61f731e76c3f6c1f"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "c946b161-0e4f-4c0a-a075-cdcf05504d0b",
+    "hash": "0d8e8e8e0f554d71",
+    "title_hash": "c4941b6b1b5b2cbd607f60f7311740fdc0fc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "fe202721-c5be-46de-9fb3-ac18c699e10d",
+    "hash": "1d1e0d8d234d5571",
+    "title_hash": "c4941b6b1b5b2cbd647f61f7303f47c50fe5"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "3e10052f-b3e5-4a2c-b268-9a12ce354eb9",
+    "hash": "868f150b4fac0e6d",
+    "title_hash": "c06ec01fc01e91049919081cc80cc43e403f"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "b162b131-5612-4605-9de8-a5731eeac37e",
+    "hash": "f62b2b6ef6aaae6b",
+    "title_hash": "449d4419e418b2109a309a30cc14d264486d"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "120e2b4b-afc7-4bf0-a09f-568e08f6bd8f",
+    "hash": "6d8e8ea6628e0e6f",
+    "title_hash": "800000014a81306d18590af546e555ddc1dc"
+  },
+  {
+    "name": "Sol Ring",
+    "scryfall_id": "219210d3-263c-41c4-9211-0e59b2d4ccf3",
+    "hash": "158e8ea6234d4d71",
+    "title_hash": "c4941b4b1b5b2cbd64ff61f730df4ddd41cc"
   },
   {
     "name": "Arcane Signet",
-    "hash": "4da1a3c919415571"
+    "scryfall_id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+    "hash": "4da1a3c919415571",
+    "title_hash": "e4841b691a5b12bd48ff68f70ad745a9c1a9"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "ee7710cf-e73d-479f-bc8d-0e78a0e324d9",
+    "hash": "49939696136d5d51",
+    "title_hash": "c4941b4b1a5b12bd48ff68f70ad35725d78b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "5a34240b-92fd-4e53-89ef-36cb968ed0bd",
+    "hash": "4dc6c4cc076d4d71",
+    "title_hash": "00001b6b1a5b12bd48ff68f70bdf50655267"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "c53b4a4c-02db-4442-8657-e8f28b7bf943",
+    "hash": "919938e0d2dba494",
+    "title_hash": "18d912691259933eab56d942d926d1960a99"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "6f538fa8-0eb2-4cbb-a456-85c01d19573a",
+    "hash": "6e66871f2d245b6b",
+    "title_hash": "c0888581851664c154a9269d26d92e69d166"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "93ad8d8c-afaf-4525-907c-2521aebcd7da",
+    "hash": "919978e0d2d9a494",
+    "title_hash": "42690a312251933eab56d962d926d1960a99"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "dd1d87e4-f51a-448f-824f-99dffd73403c",
+    "hash": "1d06c6441da3636d",
+    "title_hash": "86a3caa32ae3634523693561c716e169a17a"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "e209610d-bd1f-4f81-9a88-a6d8a43fe1c7",
+    "hash": "5936360f4ea28249",
+    "title_hash": "63f9c39817932523174913292423180b98ac"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "b6d1bcf8-1919-442a-b697-213406f35307",
+    "hash": "757f67e5dc50464b",
+    "title_hash": "56edd6ac5eaf249327b937b9e6b7277f276e"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "ec924d56-d1d9-4226-9e73-cfcc5ab4f708",
+    "hash": "4186de98234d5d71",
+    "title_hash": "a4841b6b1a5b12bd48ff68f70aff4715c394"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "09cb4254-b88c-4231-b604-a144a20187a2",
+    "hash": "03861e3e3f454d71",
+    "title_hash": "c4841b4b1a5b123f48ff68f719f7461dc61d"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "1bbc3ce9-f3df-41b4-b238-37319546c595",
+    "hash": "4f2e47c703754951",
+    "title_hash": "a4841b4b1a5b12bd48ff68f70b9748ed78ed"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd",
+    "hash": "4d6e4b4b4b755d51",
+    "title_hash": "a4841b4b1b5b12bd48ff68ff0997366926e9"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "dc04f5a7-94cf-417d-a09b-972a1ca97ec8",
+    "hash": "18133f371d8a566d",
+    "title_hash": "2d16ed6430642c2926c91791218612d9839b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "7811dd72-61b9-4067-ac20-cea153e625d2",
+    "hash": "4d7125462f454d71",
+    "title_hash": "a4841b4b1a5b12bd48ff68f70b1f68c11bc3"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "049ca0ff-0ca4-44f7-b144-731cf453afa9",
+    "hash": "2f790766414d4d71",
+    "title_hash": "a4841b4b1a5b12bd48ff68f70b6704dd06dc"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "e12857ca-54af-453a-a2ad-b5622e7c9b0c",
+    "hash": "e8f0c493b79a9e4f",
+    "title_hash": "64c364c3f492e820b600b720e564e6206661"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "a5dc8c3f-c8a3-4bea-9874-4bf9b221408b",
+    "hash": "4d1995b169454d51",
+    "title_hash": "a4841b4b1a5b123d48ff68f70bff44054425"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "aa9e7f3c-e752-4cee-9e9d-fae38ba27dc9",
+    "hash": "45c287860b655d51",
+    "title_hash": "a4841b4b1b5b12bd48ff68f70acf5535d53c"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "89ac0b50-8c64-46b0-b670-cd2321153502",
+    "hash": "b44cc98cb4131949",
+    "title_hash": "422f923e921ee990a7c937c8f588853645b7"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "6b22cf7c-a1d1-4304-a209-b6709221d5c9",
+    "hash": "1e07145ce8b27a69",
+    "title_hash": "ac6a006f02ce258d27c9178da5d6c09cc099"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "0cc0a61c-3d60-4d9d-b15a-b8c52f77f310",
+    "hash": "1f07145ce8b27a69",
+    "title_hash": "886e806e02ce2d4b2749179da51c859d81b9"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "527c262d-3315-4f7b-9f31-907f6656461c",
+    "hash": "4d6272cc4f554d31",
+    "title_hash": "c4841b6b1a5b123d48ff68f70b9f766d3667"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "3d994115-378d-4685-a5dc-e448831da434",
+    "hash": "313a87860f4d5d51",
+    "title_hash": "a4841b4b1b5b12bd48ff68f708d757250785"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "4c861c4c-0520-46d9-b281-63a1188417dc",
+    "hash": "4b7959c951195131",
+    "title_hash": "8c30320f728f334d60cf69df634d179d178f"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "9df4b5a2-95bf-4268-9d75-6065176651d1",
+    "hash": "43993d455d395531",
+    "title_hash": "8c30720f728f334d604f69df43dd6e057525"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "f4f7cc5b-a52a-470b-8970-260b61c91ad5",
+    "hash": "4b63496c6d195571",
+    "title_hash": "8c30320f728f334d60cf69df63dd58255945"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "9ce66ebc-b39f-4b40-9d95-981629a5dd06",
+    "hash": "43870f210b595571",
+    "title_hash": "8c30320f720f334d60cf69df43dd590dc96d"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "a660543c-4d8d-4c4a-8135-3a3edbabcb47",
+    "hash": "49939696136d5d51",
+    "title_hash": "00001b691a5b12bd48ff68f70ad357255b8b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "935644d4-a140-4f24-b8ab-d5e79a682a9b",
+    "hash": "4d66764e4f655d71",
+    "title_hash": "c4941b691a5b123d48ff68f70a9f7af57af4"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "f3081c9f-39de-4b88-b01a-df8227934e9b",
+    "hash": "272545c7e2929a49",
+    "title_hash": "5c57dc50341b2d3b26393679448b492fc9a6"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "1f152529-8aa7-4f5a-87e9-09c1e521520b",
+    "hash": "f00f0f3360f2ea69",
+    "title_hash": "5f053b13b310ec04a710b704f4248d4e9d4e"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "0422cfdd-0a7c-4097-8655-b074cd8fd713",
+    "hash": "4d011d85037d4d75",
+    "title_hash": "c4941b6b1a5b12bd48ff68f70bbf45814e01"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "8380b6c9-b4fd-41fa-8eca-d48e00edef30",
+    "hash": "59697939194d5d51",
+    "title_hash": "c4941b4b1b5b12bd48ff68f708bf53051747"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "49175b73-d09a-43cb-bc89-fba82b5ccc1b",
+    "hash": "49939696136d5d51",
+    "title_hash": "80001b691b5b12bd48ff68f70bd75725538b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "7b4b3e1c-1dc4-46d9-9234-f9d1d2ebb8f8",
+    "hash": "49939696134d5d51",
+    "title_hash": "c4941b6b1a5b12bd48ff68ff0ad75725d78b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "8d4ed44c-7b95-4153-afde-cfa2fef4e146",
+    "hash": "041c11080c120e0d",
+    "title_hash": "0001008101a002e426702770c68461686169"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "211a1d86-7257-4621-ae05-c2b235c063f0",
+    "hash": "4d588c8d036d5d31",
+    "title_hash": "c4941b4b1b5b12bd48ff68f70a7f5dad1fec"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "8dae6f88-cfc1-4f5b-afc7-b8c88e28bf24",
+    "hash": "4171b357536d555d",
+    "title_hash": "640592223b4b420164357a097a057c1176a1"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "28180667-cc1e-4f64-9a69-00425ef85ba0",
+    "hash": "4dc6c4cc076d5d71",
+    "title_hash": "00001b6b1a5b12bd48ff68f70b9f52655267"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "156a1ca1-e4b1-4e0c-a786-fd80fe189896",
+    "hash": "49939696134d5d51",
+    "title_hash": "00001b691b5b12bd48ff68f70ad75725538b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "2bfeb9dc-0bf7-4f19-9714-b14114e4627f",
+    "hash": "49939696134d5d51",
+    "title_hash": "00001b4b1a5b123d48ff68f70ad75725538b"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "36333600-7c9c-4dc2-ba5a-dacd039716ea",
+    "hash": "c0c0c4a6273f3fdf",
+    "title_hash": "9401c400e400f8c0f0c0f020f8a1ec01ec01"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "ed972e99-c563-4da7-a60a-895949d5f032",
+    "hash": "ece4c4e6a4228cc6",
+    "title_hash": "9632c65ce64cf8c0f6c0f660f8a9eeb1ee59"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "3722c7e8-bba3-4db0-a157-577cf37f53b4",
+    "hash": "cce492c6b2228ac2",
+    "title_hash": "9432d65ce65ce4b0e6b0e2b0e499e839e829"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "6002d99a-c7b4-4845-aca9-b55dabb62d9f",
+    "hash": "e4e49686b2220cc6",
+    "title_hash": "94361636ee5ce460e6b0e2b0ec90ec19f829"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "847c19ee-c4f9-49e7-842f-a07033bc604b",
+    "hash": "3368cc9c30ce0e69",
+    "title_hash": "69c925db25db2c9337d117d194d41b170737"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "49f6e91b-5ea2-4e0e-8dcf-1f99ecaa7bc6",
+    "hash": "4968c0ec1d595571",
+    "title_hash": "0000320f728f334d60cf69cf63dd5dc555c1"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "7a30b502-569b-49fc-9a9e-96fdeaab6ad6",
+    "hash": "3368cc9c30ce0e69",
+    "title_hash": "69c925db25db2d9337d917d194d41b170737"
+  },
+  {
+    "name": "Arcane Signet",
+    "scryfall_id": "8bafeaa8-5e77-4303-b30a-23fd137b7c35",
+    "hash": "4968c0ec1d595571",
+    "title_hash": "0000320f728f334d60cf69cf63dd5dc555c1"
   },
   {
     "name": "Command Tower",
-    "hash": "13138b96174d5171"
+    "scryfall_id": "a73297d2-580c-4174-a427-265f6916d09f",
+    "hash": "13138b96174d5171",
+    "title_hash": "a64849876887097d407d467f41fd571d571d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "1ac6cb62-45da-4e9a-84c6-09e6eacf0664",
+    "hash": "453f17c70f4d4571",
+    "title_hash": "a648498368a7097d407d467f417d1fbd0ded"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "0f4b203f-7df6-47e2-aa52-3a802ab0fb3a",
+    "hash": "07175337274d4971",
+    "title_hash": "000049836887097d487d467f01dd403d407d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "af609bad-083f-42e4-a102-7a0da8e7a85f",
+    "hash": "47339ba121293c0b",
+    "title_hash": "400198941cd3027f03ff09ff00ff393b7835"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "04be6554-e613-48ac-b5bc-07991be12b6f",
+    "hash": "8cb2b232c8c4f0d4",
+    "title_hash": "436912290a5a4dcdd56973716a4bf464e938"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "e4acb633-65a4-4bab-a9be-eaaa75d89db6",
+    "hash": "134d4dcd373b0f2b",
+    "title_hash": "c088a5c09128b6362e96888e91b4491b12c7"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "7ada3564-2d74-465b-a51d-7b0f7023c0ad",
+    "hash": "ecb2b232c8c4f0d4",
+    "title_hash": "42691a312a5a49c9d16973716a4bb4e4ed38"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "8cf804e1-5bf3-4a04-bd1c-a99a9561fdc4",
+    "hash": "450d1d61650b4709",
+    "title_hash": "90826fff667d09fd407d467f099d022d10d9"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4991d066-8f4b-4b27-8ba9-bc4e2e017ed4",
+    "hash": "5d199a1230d2ce6d",
+    "title_hash": "89e6db66133714b719d709d720d320d3a2d2"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "e11a301d-27a3-4306-82e8-9e9b0b437415",
+    "hash": "45a9199c074d4571",
+    "title_hash": "b44849876887097d407d467f017d584d594d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "f9c515bb-3d45-4c24-92bb-69c5c6520959",
+    "hash": "4f17672fdf96d669",
+    "title_hash": "421f449e90df649b24dd32d9c61d697b617a"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "ef8ac50e-251b-411b-aee9-e5102843d1ed",
+    "hash": "052527674f594971",
+    "title_hash": "a65849836887097d407d467f41fd4c35242d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "a508330c-f223-4ee3-8610-e2c394519ae6",
+    "hash": "2523dbcc6b4d5571",
+    "title_hash": "a65849836887097d487d467f115d46ad44ed"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "d24f611b-87b1-4406-9829-1b663f52fcb6",
+    "hash": "454949cc1f4d4151",
+    "title_hash": "a65849876887097d487d467f41fd7e453cc5"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "0548fb60-c843-4f8f-a029-6f10efc63a41",
+    "hash": "4d6d6ccc33456571",
+    "title_hash": "a65849876887097d407d467f411d39f733e7"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "a16e23bf-cff8-4a88-b27e-9de3d5b8703d",
+    "hash": "766e6160f066666d",
+    "title_hash": "58345c3c6e3e263337b5199fd4d998ff19fd"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "c46a217c-0ed2-4b3c-9a01-ee38d12d76f3",
+    "hash": "073b3b03074d4551",
+    "title_hash": "a64849876887097d407d467f413d10dd19bd"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "946d0f6d-9ecd-4b26-88c7-12528021d20f",
+    "hash": "1b3b390355415d5d",
+    "title_hash": "0001a00048614f650d674b2d507f089f299f"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4d51a621-be31-4b74-8e0b-3958180a8bc5",
+    "hash": "078682ce675d4551",
+    "title_hash": "a64849876887097d487d467f01bd521d5019"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "c5318275-48bb-4fa8-b751-916836970dc4",
+    "hash": "f8d8b266dcd85849",
+    "title_hash": "e8a0e8e9e909ea40f7c08b808d84e004f984"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "7aebd8b6-7d4c-422f-ad57-fc07699c88ae",
+    "hash": "05998d96174d4571",
+    "title_hash": "a64849876887097d487d467f01bd423d4375"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "da4d9f44-9079-4144-8dd9-076be04032d4",
+    "hash": "1b5939190d4d4571",
+    "title_hash": "a65849876887097d407d467f413d67cd278d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "ffcf7acb-23e4-4658-a5fd-0ae585602dca",
+    "hash": "0f17131717193b0f",
+    "title_hash": "b60280f620f3097f487f447f031f10eb10ff"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "c9c4334a-5c53-4bce-ae39-bc5d30ef6b42",
+    "hash": "3f1f163658646f69",
+    "title_hash": "8d688869286137bd19bd0be532650d6f0fb7"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "f2a86d63-3342-4412-9ddc-4d2b02432a9d",
+    "hash": "9cf8da3b98ce9e4d",
+    "title_hash": "cd684df9cdf0e660a7e0a9a0e4e4f900f995"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "827e7870-59d6-4de8-9382-c46fe656f0cf",
+    "hash": "9cd89a3bb8ce9e29",
+    "title_hash": "cd784df9cdf0e664a7a8aba8e6cc9920f995"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "7030ea9e-b439-4273-a04c-aa9d4437ef7f",
+    "hash": "3dacedecc4d2946d",
+    "title_hash": "5b85db4d4fc926190fa509a5e6a5b6cde26c"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "a99e2ed7-8a6c-49cf-81ae-690a8636d5f6",
+    "hash": "bc990b155b868e6d",
+    "title_hash": "5a255a0549096e0b0f89098b4c0ae512c410"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "85eb4b03-305b-45a4-82e5-5fcd586cc744",
+    "hash": "253362ba1f415151",
+    "title_hash": "a64849876887097d487d467f417d46dd4e7c"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "48e98c57-c42f-4a3b-b07c-bc7d4882d719",
+    "hash": "c9ec4603a12a1b5d",
+    "title_hash": "9246c4860cc728d524653667ce85687969e2"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "605b2218-0eab-4c9d-a5d8-7fab342137a0",
+    "hash": "433636865f6d5171",
+    "title_hash": "8c30720f720f298d604d665b23dd4ab95b79"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "aae0b3ae-ed57-4d17-8876-736aa22186cf",
+    "hash": "070b25ec0d515571",
+    "title_hash": "8c30720f320f294d604d664b23dd447944bd"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4a2dfd72-a8f4-4e43-b5de-caf6a129a51a",
+    "hash": "43703793194d4571",
+    "title_hash": "8c30720f320f294d604d664b23d95a3d5a3d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "9ac9c12b-5135-4124-b01b-336560907940",
+    "hash": "43070fd319595571",
+    "title_hash": "8c30720f320f29cd604d665923d9417d017d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4e23958a-191a-4108-a3c9-2ec6cadc241d",
+    "hash": "076626b60f454d71",
+    "title_hash": "000049876887097d487d467f4175539d139d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4f3acd04-a59c-4975-92ba-5314dd845fd9",
+    "hash": "432d1f1927171b2f",
+    "title_hash": "b8620b9f278b097f447f467f037f09bf1997"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "5fc770b6-03ac-45c3-a2ca-bd508096384e",
+    "hash": "47359d4a174d4551",
+    "title_hash": "b648498368a709fd407d467f01fd560d531d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "1e947092-c153-410c-bd81-30142c662459",
+    "hash": "41694d4d3565672b",
+    "title_hash": "a04222032425398d684d6649215d5e855a85"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "0bf28443-7124-44e1-b387-95c3bd1a9da2",
+    "hash": "079989c90b4d5551",
+    "title_hash": "b44849876887097d407d467f017d439dc3dd"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "e1fee302-b37b-4057-934f-cf212e6ecc17",
+    "hash": "0f8e8b91034d4571",
+    "title_hash": "b64849836887097d407d467f033d41f5c1fd"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "4a2d381e-4082-4e7d-a109-a7c700ceddfd",
+    "hash": "036626b60f454d71",
+    "title_hash": "b65a49a368a7097d407f447f49bd139d139c"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "667b6c3b-75cc-4adf-b205-80925ca76d2a",
+    "hash": "076626b60f454d71",
+    "title_hash": "b64849836887097d407d467f4165139d139d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "129d1bbd-83ad-4953-bf6d-b55989b2529c",
+    "hash": "43a9199c074d4571",
+    "title_hash": "b64849836887097d407d467f01bd484d594d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "99eed556-06b8-4063-8d72-24f010dd372e",
+    "hash": "494d0d5c77594d03",
+    "title_hash": "0021a08649874a0371a54e6d02e540b560cb"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "63a39996-48b7-42bb-9759-a42382ee0468",
+    "hash": "07175337274d4971",
+    "title_hash": "000049876887097d487d467f03dd403d407d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "ec750874-33fb-44d6-915e-ba0ece9bef74",
+    "hash": "0d0f25073d65736b",
+    "title_hash": "a00280a40e5b4adb70d72cc164e500af417f"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "7fe98f7c-e6c0-4632-96da-a4c2e1a1c094",
+    "hash": "43071d0313991f2f",
+    "title_hash": "b342c8ba2cbb294f604d664b23cb181f415b"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "27e36832-09ca-4070-8511-94580014c3ed",
+    "hash": "076626b60f4d4d71",
+    "title_hash": "000049836887097d487d467f4975539d139d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "d1d019fb-0498-454b-a03b-4f396def718b",
+    "hash": "076626b60f4d4d71",
+    "title_hash": "000049876887097d487d467f4165539d139d"
+  },
+  {
+    "name": "Command Tower",
+    "scryfall_id": "186ca552-40bd-4ca0-9c2a-e899c443643b",
+    "hash": "9af9f034f0ba3961",
+    "title_hash": "0541004f804ce63497848980c424c3cce047"
   },
   {
     "name": "Rhystic Study",
-    "hash": "43c38787075d4171"
+    "scryfall_id": "9f37c5b6-a59c-45cd-9a99-e9357fe9ea1b",
+    "hash": "43c38787075d4171",
+    "title_hash": "b422485f4855353d495f493f16fd708c700f"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "8f7f8d7a-e5ad-4c03-8ab3-e9af9c2927b7",
+    "hash": "1377feb733b3334d",
+    "title_hash": "830c470d058d092927a9379b90dd899f9db7"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "e6a06aad-6073-465b-89d0-8c4ae4307aff",
+    "hash": "137fffb733b3134f",
+    "title_hash": "470d470d050d29db279b369ba8dd999f99b7"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "043b2d30-a40f-4d47-933b-80544512f9c2",
+    "hash": "4d141c38314b1b6d",
+    "title_hash": "496939a921ad26534925490e149f3b003ca1"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "c9a85474-e0e5-40cf-b0a3-a2b7da7f7000",
+    "hash": "430f0f4f19594571",
+    "title_hash": "8c32320f728f23cd610d650d23dd696d6169"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "d6914dba-0d27-4055-ac34-b3ebf5802221",
+    "hash": "0b45c64f414d4569",
+    "title_hash": "a52208df48953575495f497f15bd4cd44a55"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "710160a6-43b4-4ba7-9dcd-93e01befc66f",
+    "hash": "7565464d51195d55",
+    "title_hash": "b112c48a337137732f6325236d996d996d45"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "c6f8ca8d-f96f-4c1e-b577-1532a64324d2",
+    "hash": "4b8eb63a4f4d5571",
+    "title_hash": "800048df48952739125f121f0c7d521c54ac"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "473d37d1-1829-47d2-99d4-ed9916520c16",
+    "hash": "4b8cb68a07414179",
+    "title_hash": "a62258df48d52475095f49df17995a255c85"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "0dec7e20-047d-46e6-b0ed-fba450494895",
+    "hash": "0725c6c3455d4571",
+    "title_hash": "8000123b12b912bd4cdf4cdd06dd4d8d4ad5"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "8c7eb0f3-4b41-4b13-b761-0b45d2949c71",
+    "hash": "0b05c64d414d5155",
+    "title_hash": "800059dd59dd2237515f013f45194c984a55"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "03ac9b21-8c79-49ec-a0df-0fd22e4a0ed7",
+    "hash": "0925464341454545",
+    "title_hash": "a002801259c933231053295f20dd4d994cc5"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "5c575b9c-0a0b-4a24-98ad-efe604ca33a7",
+    "hash": "7565474d71094955",
+    "title_hash": "a0028000327137733f6325236cb96d994dc5"
+  },
+  {
+    "name": "Rhystic Study",
+    "scryfall_id": "3394cefd-a3c6-4917-8f46-234e441ecfb6",
+    "hash": "754446cd51194d55",
+    "title_hash": "a002c886327137732f6325236d996d996d45"
   },
   {
     "name": "Smothering Tithe",
-    "hash": "673c6ce0434d5571"
+    "scryfall_id": "861b5889-0183-4bee-afeb-a4b2aa700a8e",
+    "hash": "673c6ce0434d5571",
+    "title_hash": "80002487474524bd66754a7529b557755761"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "a095e47e-8f02-45cf-a9d2-677fe171258d",
+    "hash": "8a083197b7acbc6d",
+    "title_hash": "c00b7423d43c9124158a258ee6cca0c8a8eb"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "58178dd4-c61e-4017-b2e6-2d8308ded4fd",
+    "hash": "9a1931b7e7bcbc6d",
+    "title_hash": "44e574f9d4f89340958ea58ee6cca5c8adab"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "f6c69c2f-729b-49ed-909d-57190a728e11",
+    "hash": "4736b1510b9a966a",
+    "title_hash": "496939a961ad24d5e646ca4c08dda9232929"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "da65d83c-67bd-4d54-9c9a-50d57ca115bb",
+    "hash": "1b1743831a96b669",
+    "title_hash": "899a854f054f129317c32597151f051309a7"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "2309fb66-3aa0-4ec5-9a8e-5a0caa19c270",
+    "hash": "7d3cece0e48e8e4f",
+    "title_hash": "8000110b448d50f579f125b170b55f755765"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "eb911c1f-cc19-47a3-9908-5e04529a70c9",
+    "hash": "4f0dcc59325b456d",
+    "title_hash": "99ee197d5175482393322b3be5199b259ab6"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "24921817-36fe-4a2d-86e7-d3749bb8da32",
+    "hash": "07ec329247796931",
+    "title_hash": "902064c7474524bd66754a7529b5524dd634"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "4e3b9aac-c5d5-4284-9c7c-67b23748fa45",
+    "hash": "798c2cc9b40f0f0f",
+    "title_hash": "a042198b6cad59691db335b342344f74db70"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "ca736b62-9b02-49bf-8abd-5de6c4bf0ab0",
+    "hash": "4f0dcc5d32594d6d",
+    "title_hash": "996e19751175593319b225bdd3319b359ab6"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "f25a4bbe-2af0-4d4a-95d4-d52c5937c747",
+    "hash": "673c6ce043495571",
+    "title_hash": "a80a2447534124b562774a7539b547745771"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "9fcea5a1-6f62-450a-9351-b7e280c5ae60",
+    "hash": "673c2ce043495571",
+    "title_hash": "b0aa2483474124b562754a7529b547655f61"
+  },
+  {
+    "name": "Smothering Tithe",
+    "scryfall_id": "7af082fa-86a3-4f7b-966d-2be1f1d0c0bc",
+    "hash": "673c2ce0434d4571",
+    "title_hash": "a82224c3434124b562754a1539b557645f61"
   },
   {
     "name": "Dockside Extortionist",
-    "hash": "634d5b4a43755571"
+    "scryfall_id": "9e2e3efb-75cb-430f-b9f4-cb58f3aeb91b",
+    "hash": "634d5b4a43755571",
+    "title_hash": "a3022ca56c913a27779725972af16c2529a5"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "c75ee954-9a94-4be2-965d-58979a560827",
+    "hash": "4c32313329d82665",
+    "title_hash": "71b1f0d0f04ec46428632a63d53811390138"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "ae1a83c2-2d44-41ed-813f-f05c44b087f3",
+    "hash": "634d5b4a43755571",
+    "title_hash": "a3022ca56c913a27779725972af16c2529a5"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "c72dd44d-1ff9-4354-af24-b498c75d5567",
+    "hash": "c8cc5a32364e4a6d",
+    "title_hash": "56cdf25ef26aba54bb8a31a2fb9cf964f9f2"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "7eea863e-ebc0-4c8e-b464-80b7dbabe30b",
+    "hash": "6d4d5b4a4f0f1f6d",
+    "title_hash": "a0022013491d754b38632a63578d6c6d6d21"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "47fdac35-d709-4078-8205-ad7c79b6644c",
+    "hash": "cccc7a323e4a5a69",
+    "title_hash": "f4ccf258f26cd6523a72baf2f30cf966f0d1"
+  },
+  {
+    "name": "Dockside Extortionist",
+    "scryfall_id": "571bc9eb-8d13-4008-86b5-2e348a326d58",
+    "hash": "296c6e7a41355569",
+    "title_hash": "b15228a56ca13b673717651f2b714ce15ce1"
   },
   {
     "name": "Cyclonic Rift",
-    "hash": "0f2e070e27517161"
+    "scryfall_id": "dfb7c4b9-f2f4-4d4e-baf2-86551c8150fe",
+    "hash": "0f2e070e27517161",
+    "title_hash": "000049df489d2035695f695f121d48ec4ccc"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "65c6b4f4-2aef-4150-9a7f-70ca5f337766",
+    "hash": "460c949949351151",
+    "title_hash": "278c1c0e321c7619b073307030e43190a1b4"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "7037f57a-ca89-41bd-bf7f-2f54593c0f48",
+    "hash": "38671b0f64cc6c49",
+    "title_hash": "1aa71aa798c6c13096b39622e55e8a760a97"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "45617b0f-fdac-4747-b2d3-d571b717008f",
+    "hash": "5a080991e8fa1c2d",
+    "title_hash": "1e4a1b6c9ba8b218318a258ab18c616661e8"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "2064a0d6-3739-4466-9657-be694c0eb6e1",
+    "hash": "0989d9092eeaf26f",
+    "title_hash": "6c9a6c964c97253337b317b321b33124b566"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "ee3bd03a-f296-479a-bd92-af7c55e594c4",
+    "hash": "7d4e074e7101055d",
+    "title_hash": "a22280003b7137731f633f2368ad6ccd6ccd"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "631a15c2-0a6d-4859-91e9-a08a7e756054",
+    "hash": "2d4e17ce7305055d",
+    "title_hash": "00000000327537731f632d2368ad6ccd6ccd"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "7810a95a-e1e1-4655-a508-dfbc83d4d527",
+    "hash": "357961170f0f0f6f",
+    "title_hash": "80000081590d3171165316f346fd772d2625"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "c77ebe57-ea56-4300-b293-6260c4c01a43",
+    "hash": "4b6961361f554161",
+    "title_hash": "800048df489d2235695f695f189d772d6665"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "6a6c1a21-5fe1-4329-9df8-cbb854464b2a",
+    "hash": "63e961360f716171",
+    "title_hash": "2601095f489d2d6b2cef74ad0d1d772d6625"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "7a255b02-d23c-4e73-921e-607da72874c8",
+    "hash": "351707464f5f476d",
+    "title_hash": "366db67312b312272c7b2d3b3b25c117c11b"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "f9baef6e-a086-41d4-a20e-486f01d72406",
+    "hash": "35030746473f6f6d",
+    "title_hash": "b63296361257133b171317134995c71b875e"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "ff08e5ed-f47b-4d8e-8b8b-41675dccef8b",
+    "hash": "4bf9e1361f415561",
+    "title_hash": "a222485f489d297d695f691f18bde72c6664"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "268f6afc-bf16-4ca7-a986-945a95d3bffc",
+    "hash": "4be9e1361f414561",
+    "title_hash": "a42219df489d28b5695f691f0a3df62c6665"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "1fadf1e3-4f4f-4f58-b8a9-11e14bb550f8",
+    "hash": "43e961360f515561",
+    "title_hash": "a422489f489d22bd695f691f1a9d672d6605"
+  },
+  {
+    "name": "Cyclonic Rift",
+    "scryfall_id": "205c4689-8b02-4d40-9274-3c1fcafa8b82",
+    "hash": "4be961360f717115",
+    "title_hash": "a002a21049dd2253297f217d215f562d7625"
   },
   {
     "name": "Demonic Tutor",
-    "hash": "236d737139455161"
+    "scryfall_id": "a24b4cb6-cebb-428b-8654-74347a6a8d63",
+    "hash": "236d737139455161",
+    "title_hash": "a00264d164d13b434cc764af39334869152f"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "26156da4-1ec3-4702-bded-9868af3026b5",
+    "hash": "4b0b2a505c5f5979",
+    "title_hash": "9b2a64d164d12d43644752333533cbc90bcf"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "7eb9e83d-515d-4911-a06b-9982200277b2",
+    "hash": "4b0b6951595b5979",
+    "title_hash": "9a2c64d164d12d432447521f25b34bcb0bcf"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "9ab384fe-1935-4e6e-a3a2-aed932ed6643",
+    "hash": "0f49950665665969",
+    "title_hash": "00ff017f017f047b237b1b73dc6e9c9c1c9f"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "0fbb8533-9404-4af0-a14a-1e136eacdb3a",
+    "hash": "d46c7115cc4c4f4d",
+    "title_hash": "be5a3a18b338e49833921b9ad258f2d85a53"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "89153e75-2333-42e8-bc28-1b3d1e4726dd",
+    "hash": "7d6d7371710f0f6f",
+    "title_hash": "800000834b1d34433b533bf364a148791d2f"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "a7094d56-4c8b-4b2f-ad3a-83d81c460626",
+    "hash": "2365737139454969",
+    "title_hash": "bb2a64d164d13b670c87648f311748291d2f"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "99b6e466-784b-48a6-8e72-beff72f39231",
+    "hash": "86a3c0e4ec1a4169",
+    "title_hash": "d89eccb4d4fcc86cc94ec0dbb2d9a6358636"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "3009ba46-c9f8-46dc-8ffc-2aa4cef7b17c",
+    "hash": "6bcca6f6550d1173",
+    "title_hash": "1aa71a8798e6396e4496242f9a0ac8e4e0ed"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "fdbe0cf7-38e2-4b2e-8fcb-c08f160caf19",
+    "hash": "438303675b454579",
+    "title_hash": "bb2a64d164d13b670cc764af3b33c10d520d"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "77be13ed-5ef5-4452-a16f-ccd3599d8555",
+    "hash": "430d0d8633454567",
+    "title_hash": "a0928b226491259b28472467344f4a414a65"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "2d957ecf-93e7-4a32-88bc-4d10feaab4ea",
+    "hash": "21665a727c4d5569",
+    "title_hash": "bb2a64d164d5294364e3643b2b332c9b269b"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "3bdbc231-5316-4abd-9d8d-d87cff2c9847",
+    "hash": "2365737139454969",
+    "title_hash": "bb2a64d164d13b670c87648f311748291d2f"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "68841ca8-a043-4f30-9a17-e983ed960bc2",
+    "hash": "410d0c86334d4d71",
+    "title_hash": "b32a649064d13b470cc764af3913ca454ae5"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "baa06b39-cb1e-4166-b9dc-a6f54d5fe04b",
+    "hash": "610d0d86334d5571",
+    "title_hash": "b22a449164dd294344476467336b4a654ae5"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "75489def-de33-4a67-8d59-5b10b83c16f4",
+    "hash": "4d171b6747594d43",
+    "title_hash": "800069d364db324769072933561143794271"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "10c0eaca-47f1-4460-80a3-d77e283c807f",
+    "hash": "5d5d4b1949230307",
+    "title_hash": "a0028000645127d31b4362733c3339a333d7"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "c1e5fbc6-d129-4843-96a5-ee4406b2700f",
+    "hash": "430d0d8633454567",
+    "title_hash": "a002992a64d1259b28476467344f4b414a65"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "b7d77e0b-c918-4a16-94e2-e9f8cf709217",
+    "hash": "49951be6473d4767",
+    "title_hash": "a0028b2265d3259b2847646736774b354375"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "c8435923-d3eb-4366-a0d5-edf538f9f261",
+    "hash": "b09e8a9a8a232b8e",
+    "title_hash": "4001932ced52b6d29752e95ab932ba42b362"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "9ee20fb3-fc63-42aa-8b52-2adf7c8b2463",
+    "hash": "5d5d4b19492b3b17",
+    "title_hash": "a212094c63932ad35ac3501c398332833353"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "881e5922-b464-4a1a-b074-664bd6c0a7f6",
+    "hash": "98de8a9a8a2b2b86",
+    "title_hash": "40250201e15ceed29342c352f974f8a6b2c4"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "c8d5d6a5-6807-4a80-9460-7633dc430ee9",
+    "hash": "989e8a9a8a233b8e",
+    "title_hash": "400540a3b14ce9d2b6d2f342e944b9a6b364"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "a5e571ef-1645-4584-ab53-e7ea5d443dea",
+    "hash": "595d4b194b232345",
+    "title_hash": "a0028402215d6cd336536353697939233325"
+  },
+  {
+    "name": "Demonic Tutor",
+    "scryfall_id": "711d4d54-5520-4de8-9b93-79902ed8e562",
+    "hash": "d95d4b194b23334d",
+    "title_hash": "a002a24229496cd336d34343697539a333e5"
   },
   {
     "name": "Vampiric Tutor",
-    "hash": "615e1d8505455171"
+    "scryfall_id": "34a0203f-9cce-43a4-9cb7-8ce6647895cd",
+    "hash": "615e1d8505455171",
+    "title_hash": "ab2264d164d13b43448764b32b830fec1f74"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "b6e09632-0bc5-4707-8966-d69a287dde83",
+    "hash": "654deab2311d5d07",
+    "title_hash": "316139e1386198731b431b1b3dbb14abb213"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "7a79190f-de60-4eb6-b925-594eb76ca8c3",
+    "hash": "458caab2331d7d79",
+    "title_hash": "31733171384130734903cb1ba99b04bba613"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "db68c546-aca8-45d0-bf45-15b951ce66e5",
+    "hash": "f80f294969face6b",
+    "title_hash": "1aa71aa798c6c41cbb68bbe894f4a1686969"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "3c04bbbe-cae0-4ac5-8bd3-ecc95a2b6bd8",
+    "hash": "5a8fcd0d6012636b",
+    "title_hash": "a0da2cca606944e93b693b49c44e52c491c5"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "77ad722a-d6f3-483e-bd13-e0923cc8a265",
+    "hash": "7c1e1d8545231317",
+    "title_hash": "a0029202095566d93b491b5107730f493fd5"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "d8337172-e15d-4e09-b3de-dc7b5bf006a7",
+    "hash": "615e1d8405695151",
+    "title_hash": "ab22649144d12b4324c764b329130fec0f74"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "5a54573b-48a0-4b38-8714-a3e3f0313cd9",
+    "hash": "59df1e1ac6654d49",
+    "title_hash": "100064d164d12e433147493369135f75177d"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "9e1b4cec-68e0-4259-9be5-565d927017d9",
+    "hash": "61df1a0a86654559",
+    "title_hash": "b322649164d12b43642764332913176c3f68"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "18bd50f2-c3ba-4217-a2d5-bb771e199706",
+    "hash": "615e1d8405694179",
+    "title_hash": "bb2264d164d12b676467643329330fec1ff4"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "f9ab4647-e025-4a63-b2c1-a90541ab17d1",
+    "hash": "4b19794933615171",
+    "title_hash": "bb22649164d12b4324c76497293310831883"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "e7e778ce-3f1e-4626-8f55-bba03970d91a",
+    "hash": "615e1d8405695151",
+    "title_hash": "ab22649144d12b4324c764b329130fec0f74"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "e6c503ab-af49-495e-8498-77fae7848c31",
+    "hash": "49197949374d4963",
+    "title_hash": "800069d364d330474907293345911083388b"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "b4048f5d-1890-487e-a983-d916cdf80b98",
+    "hash": "3637332f39470b65",
+    "title_hash": "800051254cd936493741470c671c669826bc"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "8bd2b3b1-933e-40b9-a86a-eb3130796abf",
+    "hash": "0737332b2b414561",
+    "title_hash": "b22a449164dd2943644766672b63661924bd"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "33a6402e-1042-41be-a903-3a572aa5be3f",
+    "hash": "5436362a69253755",
+    "title_hash": "a00288a261516ad91b4957736619671966b5"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "c8505bc8-218f-4b56-be78-ebde535ebaa0",
+    "hash": "b6b6b2aab8233396",
+    "title_hash": "40450881f144e2d89b489b70d71aa718a6b8"
+  },
+  {
+    "name": "Vampiric Tutor",
+    "scryfall_id": "0a07cba3-2e8d-48ec-a6f8-4d2edfcd833d",
+    "hash": "342e2b6a6b253317",
+    "title_hash": "a0028c02635122d11b4913494e3949314d59"
   },
   {
     "name": "The One Ring",
-    "hash": "4d9591a105495571"
+    "scryfall_id": "d5806e68-1054-458e-866d-1f2470f682b2",
+    "hash": "4d9591a105495571",
+    "title_hash": "a40890e650f5630d694f45df44dd59315929"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "c2fed990-78fd-4688-8cac-9f57774297f6",
+    "hash": "1d2e56060e5b3769",
+    "title_hash": "0b2590e750f56741674122454ac56fd387db"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "bdd2c783-1483-490a-ae93-c4664a0a9564",
+    "hash": "4d3e76061efa226d",
+    "title_hash": "0f2590e750f5559556d103d153853dd383db"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "6e817a37-235f-46fd-b857-9003b2264d10",
+    "hash": "4d17132114595571",
+    "title_hash": "440990e650f5630d694f45df64cd3921992a"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "4e6fee52-33a8-4085-b632-bf95dfd2b16d",
+    "hash": "5b332b0b21332b0b",
+    "title_hash": "a0dab9c290a6335636974aab0aab0b0f4d8d"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "10a4e202-b564-4ac8-8bdf-a2a563662563",
+    "hash": "1b332b0f21333b23",
+    "title_hash": "40d1b8e290a6135636974aab0aab0b1f0d1d"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "3b3f2e18-0cc3-42bf-af33-60b95c5e2e40",
+    "hash": "0f555161070f0f33",
+    "title_hash": "4001496d4d6d02bd497d4cbf053f191f3922"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "a163a525-1091-42cf-ad94-1c60c1b2c738",
+    "hash": "4d9591a1054d4551",
+    "title_hash": "af0a90e650f5630d694f45df44dd59315929"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "126ea71a-9a64-4d1e-a8ca-1efce3b8346f",
+    "hash": "14ce8547deb28a2e",
+    "title_hash": "4719c8d950f5448906992314630030b9c0b4"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "db80391f-1643-4b72-a397-d141bb5702ee",
+    "hash": "4d17132114595571",
+    "title_hash": "440990e650f5630d694f45df64cd3921992a"
+  },
+  {
+    "name": "The One Ring",
+    "scryfall_id": "93de9042-cc62-4ade-8d8d-68fdbc84bfae",
+    "hash": "9e9b8d2736dc8628",
+    "title_hash": "c57ac71ee7c9c6ec86c8c66cc3775356d356"
   },
   {
     "name": "Esper Sentinel",
-    "hash": "4f65616145591551"
+    "scryfall_id": "f3537373-ef54-4578-9d05-6216420ee349",
+    "hash": "4f65616145591551",
+    "title_hash": "a4821b4b1a5b24b758b75837233540a510b5"
+  },
+  {
+    "name": "Esper Sentinel",
+    "scryfall_id": "8b5a916f-a6f2-4e89-b38f-7e5bc0c2e032",
+    "hash": "554541414d554549",
+    "title_hash": "0001000009191e7512675039730d530d41a5"
+  },
+  {
+    "name": "Esper Sentinel",
+    "scryfall_id": "9415defa-ea35-454e-993b-3afd5776b7db",
+    "hash": "4f65616145591551",
+    "title_hash": "a4821b4b1a5b24b758b75837233540a510b5"
+  },
+  {
+    "name": "Esper Sentinel",
+    "scryfall_id": "02784619-5c2a-4aab-9acc-a8edb99ab46b",
+    "hash": "4765616165594559",
+    "title_hash": "44121b691a5b376334675c27550d41a550bd"
+  },
+  {
+    "name": "Esper Sentinel",
+    "scryfall_id": "676758ee-dac8-4c97-8a62-fff25bcbb6df",
+    "hash": "4b51715119214575",
+    "title_hash": "a486525919cf399f1c8758b71927301b253f"
+  },
+  {
+    "name": "Esper Sentinel",
+    "scryfall_id": "e61ae0e2-8170-453e-93dd-f8ee82290677",
+    "hash": "4d65616165591551",
+    "title_hash": "a4821b4b1b5b26875c975807233548a510b5"
   },
   {
     "name": "Ancient Tomb",
-    "hash": "4f8e8fa90f414571"
+    "scryfall_id": "bd3d4b4b-cf31-4f89-8140-9650edb03c7b",
+    "hash": "4f8e8fa90f414571",
+    "title_hash": "b65a48a348a3160d5c8f4c8f0d8b70bd60fc"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "41914164-311e-4f8d-b002-c0d313bf658b",
+    "hash": "8f17b67171de6b49",
+    "title_hash": "4cc9c8ecc0fcc0fcc0fc80fe817e833e035f"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "3283c6d2-7061-460f-9c2b-a362cd7085bf",
+    "hash": "d97970ecb1d8b6e8",
+    "title_hash": "6605c6516e232da739c333e331e777f7e7b3"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "2c8b3180-6e29-484a-95f1-3e75af2766d3",
+    "hash": "8f17b67171de6b49",
+    "title_hash": "4cc9c8ecc0fcc0fcc0fc80fe817e833e035f"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "3afebe8a-9f21-4260-8e93-1ab1dff13c09",
+    "hash": "d97970ecb1d8b6e8",
+    "title_hash": "6605c6516e232da739c333e331e777f7e7b3"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "09721698-35a4-48a2-8896-fe036a642345",
+    "hash": "714c060360328e4f",
+    "title_hash": "8506c00624072b03260136013a016979a979"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "339dde25-a080-4aae-993f-261847398767",
+    "hash": "710c060340728e4d",
+    "title_hash": "4107c4072407280b261f361b0a1b6879a979"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "dfd176e9-55e7-454c-bd35-24a6e3fb0d81",
+    "hash": "710c060340728e4d",
+    "title_hash": "4107c407240f2a0b361f361b0a1b6879a979"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "2189b1cb-94c4-4477-a5ef-17a1ae2c6708",
+    "hash": "1d9c8c9c59455559",
+    "title_hash": "a24290024ce10f671b670a2f612963296329"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "880ffa23-ed71-4f39-aa66-0953a1f20fe9",
+    "hash": "69636313397d4d6f",
+    "title_hash": "92322d853253320f4c9d4ccf13992d072d07"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "2ca06f4f-1212-49c8-b45a-6f1597e0a3ed",
+    "hash": "0f1f2f292c4d4569",
+    "title_hash": "b61a49a369c31a0d4c8d4c8d1bcb407fc1ff"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "f77d5b90-5ea1-403e-ab85-3040e1da933b",
+    "hash": "49c64f43435d1d79",
+    "title_hash": "b11208ed6a4917bd4cad4c8d33894405548d"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "d34b1faa-8a1c-4bdd-9cf3-8b51c018f353",
+    "hash": "499d8c9c39414171",
+    "title_hash": "8000498b518b1aa54c8f448736c5432541a1"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "31984c11-5289-4fc3-9291-27e15b68146d",
+    "hash": "499c8c9c19494503",
+    "title_hash": "a102a618598711e730cf6ccf20cf5ba5412d"
+  },
+  {
+    "name": "Ancient Tomb",
+    "scryfall_id": "30e401e3-282b-4524-87e1-c6cd50cd6d00",
+    "hash": "1d9c8c9c59455559",
+    "title_hash": "a042b2104ce10f671b670a2f613963296329"
   },
   {
     "name": "Mana Crypt",
-    "hash": "0dd954a441455d71"
+    "scryfall_id": "4d960186-4559-4af0-bd22-63baa15f8939",
+    "hash": "0dd954a441455d71",
+    "title_hash": "a4821b6b1b5b34bf497f49f71ad953c543c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "babd0a51-97f5-43d6-98db-e668ece3f16c",
+    "hash": "0d2bb217079e362b",
+    "title_hash": "14fbc0f204f708f526e136f904dd08db08d6"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "83457482-c031-4927-b7a3-6fd8bd5aeeee",
+    "hash": "2d33b2164c1e372b",
+    "title_hash": "14fbc4fb04f708f526e136f904df08db0576"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "126f2ea6-56a4-44d1-a9ac-e700392622f9",
+    "hash": "0f33b2174c1e372b",
+    "title_hash": "94fac4fa04f708e526e136d904dd095b095e"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "36f0f28e-1185-4a4d-ada1-c3742ff93c24",
+    "hash": "0f33b2164c1e362b",
+    "title_hash": "14fbc0fb04f708e526e136d904df095b015e"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "8ae08978-3281-4ed3-8bca-2d3f091834ad",
+    "hash": "0d2bb2170f9eb66b",
+    "title_hash": "14fbc4fa04d748f526e136d154dd08db88d6"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "b3ce1be9-8ee7-4956-a895-ca22759ccf65",
+    "hash": "0d33b2174f1e372b",
+    "title_hash": "14fbc4fb04f708e526e136f904df04db04ee"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "ecb293d5-b13b-400f-ac7b-162a1e127ec7",
+    "hash": "0d33b2974f3e0769",
+    "title_hash": "14fbc4fb04f708e526e136f904dd08db04d6"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "4a753398-7409-447d-856f-8d9f011ddf4e",
+    "hash": "303e2c381b677769",
+    "title_hash": "78d270da384821355c392c3849104e1ecf0c"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "6d7cd274-ed83-475a-9b4f-adb9c780a6f4",
+    "hash": "3a3f2c3d1943276b",
+    "title_hash": "a86831ac360c0b5d27192699cc0d4d9d4bde"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "9a61ac58-0bec-4056-be44-fc33db0e067b",
+    "hash": "0dd9d4a4214d5d71",
+    "title_hash": "a4821b6b1b5b34bf197f49f712bd43c543c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "410262ae-05b8-45c5-9e08-7396efd6ee1d",
+    "hash": "19d8d4a4414d5d09",
+    "title_hash": "80001b695b4924fd52ff51ff4a8543c543c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "fa16a277-9f1c-4ca8-9b56-fdb59760f85a",
+    "hash": "65231f9d6d494375",
+    "title_hash": "800048756c792c792cf95421554340c9580d"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "480c2b30-c2c2-4b8b-ae0f-9f03732f92a1",
+    "hash": "6d45454d4d656567",
+    "title_hash": "a34a18b10cd92cf91f7949f90c7d6cb968e1"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "0cb33b46-4d1b-4f97-bfdc-d815aee111da",
+    "hash": "0dd954a4214d5d71",
+    "title_hash": "a4861b6b1b5b343f197f49f7123d63c543c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "7f361097-129b-4154-aef5-bd29c05bd3e9",
+    "hash": "07d954a4614d5579",
+    "title_hash": "80004a1b4b1916fd597d497f187d42c543c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "af226b54-7cde-462a-b1c5-42dfef1c2ee6",
+    "hash": "0fd9d4a5414d5d0d",
+    "title_hash": "a012a44c1b5b0b79107d497d087d53c553c5"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "28ececd4-2a6d-49dd-bc52-4fdb1e0b1dba",
+    "hash": "65231f1d6d091b0f",
+    "title_hash": "a0028000286d2e6916796669542345d3088f"
+  },
+  {
+    "name": "Mana Crypt",
+    "scryfall_id": "160cf235-6463-4e16-a426-8b5be76b10d2",
+    "hash": "65231f1d49110b17",
+    "title_hash": "a402902668e93e792e794c2d542345c3488d"
   },
   {
     "name": "Jeweled Lotus",
-    "hash": "4f4e8eb64d594d65"
+    "scryfall_id": "d7183700-6941-4a3d-a581-4f33bea795e9",
+    "hash": "4f4e8eb64d594d65",
+    "title_hash": "80001b691b5b323d60ff68f702d778ad796d"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "99192884-b279-483e-a48a-3724f2e594bd",
+    "hash": "3c68ece4e4902269",
+    "title_hash": "096a196b117229720f6136794e7874707031"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "6e934462-bf6c-48ff-92a4-1df476c420b7",
+    "hash": "35960f0e4d746669",
+    "title_hash": "cc96dc93d6130d731e7116714c538c7dcc6d"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "1af70720-ba91-41b0-ba4a-ff2035afdb0e",
+    "hash": "7d4e8eb6680f0f5f",
+    "title_hash": "800000034281187d1a7112f544e578ad796d"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "8d250660-9bc6-4662-a895-2911a05a3a21",
+    "hash": "4d8f0f27ee554d4d",
+    "title_hash": "00001b4b1b5b04fd20fd41ff00fd7327f267"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "4c44abab-85ff-4196-a739-8e363df84aef",
+    "hash": "4d8f0f26ec555d5d",
+    "title_hash": "a4861b7b1a5b32fd60ff48ff03df7327f336"
+  },
+  {
+    "name": "Jeweled Lotus",
+    "scryfall_id": "3c7de64b-3dc8-47dd-8999-4353b5a3a06f",
+    "hash": "47ce8eb60b594d65",
+    "title_hash": "a4861b5b1a5b323f60ff08ff02dd78ad796c"
   },
   {
     "name": "Force of Will",
-    "hash": "4d8b938103554171"
+    "scryfall_id": "89f612d6-7c59-4a7b-a87d-45f789e88ba5",
+    "hash": "4d8b938103554171",
+    "title_hash": "a62208df48dd31bb195d095d2679d8c5d065"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "b8a31dc0-8f4a-441f-bb8a-6ebfb22e5cfd",
+    "hash": "9bed79db39095103",
+    "title_hash": "231961be6107b7058b47a38f8dca8d5f8df4"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "24bfbb10-409f-4885-b792-73958250a65d",
+    "hash": "9bad59cb6b0d5159",
+    "title_hash": "27196719690e6715c347abc7a4dacd7bcdf4"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "7a87f8bc-1b3e-4cb2-9343-5f008e942411",
+    "hash": "79e6ee6666f2782b",
+    "title_hash": "1aa71aa798e6930636a33696d99a89760f17"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "6e7b0e29-09d9-4b3e-ab94-f1f4a61d9159",
+    "hash": "1597506949575f2b",
+    "title_hash": "b32293d3d0d2062326a326e7c94ac0f36135"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "83240eaa-edb4-4bd3-b193-29470cf46828",
+    "hash": "4d8b33834339455d",
+    "title_hash": "a002c98a3371237327632527668d60c36863"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "2aec2582-3d5e-4e69-9e4c-3674da0a1aa6",
+    "hash": "34590d27436f756d",
+    "title_hash": "1b393433653230864d822d82342c2191cb81"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "ec136ce7-bad4-4ebb-ab00-b86de3d209a7",
+    "hash": "18580421522d7d6d",
+    "title_hash": "dd52c5d2a5e6222326a22792498893811923"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "dd60b291-0a88-4e8e-bef8-76cdfd6c8183",
+    "hash": "47b2333a1f454179",
+    "title_hash": "b22248df48d5313b595d093d2699c11cc69c"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "026983a4-03ca-4812-b129-5ea523596942",
+    "hash": "bec62781d97d79b2",
+    "title_hash": "8f308f32f0fe8dfe3d1c1cfcceecdc74d054"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "ebc01ab4-d89a-4d25-bf54-6aed33772f4b",
+    "hash": "47b2333a1f414171",
+    "title_hash": "a62208df48d5313b195d091d2679c39cc29c"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "532e9a34-b908-44cf-9623-b946196c6276",
+    "hash": "476d1f9e1f414571",
+    "title_hash": "8000123b12b91cbb5cdd445d2659618d648d"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "53ed5673-728f-4da3-ad18-3bd72032e815",
+    "hash": "436d1b1e1f517145",
+    "title_hash": "a802b26049dd0e97397b495d24df63cd658d"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "c336075d-b22c-498b-9831-64306ed20847",
+    "hash": "436d1f1e1f414555",
+    "title_hash": "800059dd49dd323b535d203f474d618d28ad"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "4e7703dc-ba17-44c8-80af-985c60d5e4e3",
+    "hash": "7161755b5f690555",
+    "title_hash": "a00280002273277327672527379f2e8f2e87"
+  },
+  {
+    "name": "Force of Will",
+    "scryfall_id": "9a879b60-4381-447d-8a5a-8e0b6a1d49ca",
+    "hash": "7161755a1f397375",
+    "title_hash": "a502101c2773276725276d317f9f2e8f2e87"
   },
   {
     "name": "Fierce Guardianship",
-    "hash": "45673173035d4561"
+    "scryfall_id": "f7f3dd95-bd14-4e0f-a388-444f9cf1b0dc",
+    "hash": "45673173035d4561",
+    "title_hash": "800048df489d357d053f5b3f319d11691963"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "d63be98e-02d5-4cab-908a-3b83a382f01c",
+    "hash": "fc860499dc590171",
+    "title_hash": "0001824875a1b6d125d229a865706754c674"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "686ef3ed-9056-4d54-985c-56bc6d1a3232",
+    "hash": "fc860499dc590171",
+    "title_hash": "0000928275b1b6d125d229a865746754c674"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "ac4fc06d-50b8-455f-8d14-85c0c791c422",
+    "hash": "5c7ca6b6dc151969",
+    "title_hash": "0b4f693961b96a916ad124c1794807160f72"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "180679fa-b820-4793-8f2e-a2d8791192d5",
+    "hash": "69656bf1b45e526a",
+    "title_hash": "0f0e0e8d1d411aa97b25726d19a618c61c42"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "c103c4d8-5a3c-443b-9caf-f41f8b61e73f",
+    "hash": "1637357d68a25069",
+    "title_hash": "833cd33c833c03b9233b22bb839c821f82b3"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "f8678852-7f4a-4b30-9f0b-0719489f442e",
+    "hash": "4d6d3153630f0f4f",
+    "title_hash": "80002081550d237122d326d346dd116b1963"
+  },
+  {
+    "name": "Fierce Guardianship",
+    "scryfall_id": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+    "hash": "4d673153035d4161",
+    "title_hash": "a622485f489d357d4d3f1b3f31bd11691963"
   },
   {
     "name": "Thassa's Oracle",
-    "hash": "0323634555695571"
+    "scryfall_id": "726e8b29-13e9-4138-b6a9-d2a0d8188d1c",
+    "hash": "0323634555695571",
+    "title_hash": "b22248df48dd326348dd6cbf13992545334f"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "69e615d8-1b79-4a82-ba9f-ee211d67dc95",
+    "hash": "2d616545454d4507",
+    "title_hash": "2001801a42036c0173f54cd54cf552111949"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "cb3b9de4-0d31-431f-b060-69a33e9d9c85",
+    "hash": "690b0f474fef5d69",
+    "title_hash": "a602e910124f28633323336b252f6e4e48ce"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "32e94e9b-70f5-4ce0-ac9c-e7d1481263d3",
+    "hash": "0d217141c45d4549",
+    "title_hash": "000048df489d26bd2159495f013d52a79a43"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "b2e3bf5b-df83-48ec-85b4-d2231a499331",
+    "hash": "0363634555695571",
+    "title_hash": "a62248df48dd32e34cdd6c1f139d2545334f"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "f4efd8b0-8ff0-45b5-a9bd-8ec08caebf0e",
+    "hash": "0323634555695571",
+    "title_hash": "a6a248df48dd32ab48dd6c9f139d2545334f"
+  },
+  {
+    "name": "Thassa's Oracle",
+    "scryfall_id": "13d7e352-4d01-4947-a76f-f8a01dd876cc",
+    "hash": "05e161c4c44d4551",
+    "title_hash": "a222485348d522f100dd6cdd10994d616345"
   },
   {
     "name": "Demonic Consultation",
-    "hash": "1d13431d7d251517"
+    "scryfall_id": "1d779f19-3068-4976-b96b-8f93d156900b",
+    "hash": "1d13431d7d251517",
+    "title_hash": "a002800065152cd91ae966712613221b335f"
+  },
+  {
+    "name": "Demonic Consultation",
+    "scryfall_id": "5dae1584-bd49-44e8-9f94-f98060752132",
+    "hash": "929cec9cf0f2f2e2",
+    "title_hash": "f2a8cea9c0298916c514e58cc164e5506540"
+  },
+  {
+    "name": "Demonic Consultation",
+    "scryfall_id": "4f2f0fda-592f-4420-9703-defa07ffa2dc",
+    "hash": "929cec9c98d2a4b3",
+    "title_hash": "4105010066c09936c514e594c164e401e412"
+  },
+  {
+    "name": "Demonic Consultation",
+    "scryfall_id": "8dd7eac8-d6df-48b2-8e64-bdf198c53264",
+    "hash": "64c4c7c76d794103",
+    "title_hash": "100184924493668571754e5944dd59053003"
+  },
+  {
+    "name": "Demonic Consultation",
+    "scryfall_id": "91bdfd40-dbc7-42a8-a122-5834193b8f5e",
+    "hash": "458bbb8bcb466f69",
+    "title_hash": "9832e4743863243338691979c431535d535d"
+  },
+  {
+    "name": "Demonic Consultation",
+    "scryfall_id": "8d727b9b-6114-414d-9172-16b6e1db41cc",
+    "hash": "1f13431d3d2b3317",
+    "title_hash": "a402932265d930d913c94955221f231b375f"
   },
   {
     "name": "Tainted Pact",
-    "hash": "010b1171610d0b07"
+    "scryfall_id": "c513f51b-a0db-4c08-8acc-1e91060b93b7",
+    "hash": "010b1171610d0b07",
+    "title_hash": "a1029212655526d313432f73605361574857"
+  },
+  {
+    "name": "Tainted Pact",
+    "scryfall_id": "4e0e47c3-2759-47ba-96c1-1b2cafc10a23",
+    "hash": "313f3d1d1c7b6b69",
+    "title_hash": "07338333033b2f9b26933793479d9d9d9fde"
+  },
+  {
+    "name": "Tainted Pact",
+    "scryfall_id": "b9f1a168-cd43-418c-bf49-ab1c252927d7",
+    "hash": "353f3d1d1c7b6b69",
+    "title_hash": "0733833203332f9b26933793471d9d9f9fde"
+  },
+  {
+    "name": "Tainted Pact",
+    "scryfall_id": "9b8f466f-83ec-4d72-90de-0e30069f7ecd",
+    "hash": "9b3036d3593b5329",
+    "title_hash": "499a799b79995999c19ac197c99da195a345"
+  },
+  {
+    "name": "Tainted Pact",
+    "scryfall_id": "4c92756f-1dc2-49be-bb38-0f8cf10079fa",
+    "hash": "6b33b98c063d1571",
+    "title_hash": "1aa71a8798e6196f5816492f9e33de8c374f"
   },
   {
     "name": "Underworld Breach",
-    "hash": "631d4d4d4d5d4561"
+    "scryfall_id": "0e51d796-7279-4c06-87f0-37adbdaa41df",
+    "hash": "631d4d4d4d5d4561",
+    "title_hash": "a1522ca16ca92d874927533729ad161716d7"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "816a7584-c3c3-4f7d-8a93-c3b60063cb7c",
+    "hash": "0d17332333aa6f2d",
+    "title_hash": "04f7057409f5163936d324da461c12f31127"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "49c8b2ed-95bf-4a85-a0d7-6d7c01fc086d",
+    "hash": "5086b39717868779",
+    "title_hash": "78c5f9c06dc0ee0436c324c3c634a610951a"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "3b0a40e1-3163-4036-b1fb-0ac873d8966e",
+    "hash": "2f27f1e1b11a4f4f",
+    "title_hash": "30fb4a3c59bf325b32cb24cb6cedd6679635"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "c72c52be-5cb4-435d-8162-c27a0cf57adb",
+    "hash": "2f27f1e1b11a4f6f",
+    "title_hash": "30fb4a3c59bf325b33cb24cb6cedd6679635"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "0b9755c8-ee39-4260-90f9-a398b3d06642",
+    "hash": "6d4da10d55514109",
+    "title_hash": "10018222460363017cb54b3549b556451ac9"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "2f2374a2-21d6-4643-8602-684342d0dbfc",
+    "hash": "5d3071556d2a6e2f",
+    "title_hash": "8b25d3250931324336d324c3520463086788"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "5e5465e5-74a7-4fb7-be8e-1ea16cbf199e",
+    "hash": "41a585414e6d554d",
+    "title_hash": "00002ca96ca933233a2754b71a3566c926cb"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "2ae4a543-f67a-464d-a875-c9aac026c5a2",
+    "hash": "631d4d6d4d5d4561",
+    "title_hash": "b1522ca56ca92d874d27533729ad161416d7"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "34670558-0dbb-4fa8-a7a0-51eb4ae98aef",
+    "hash": "631d4d4d4d554561",
+    "title_hash": "b3122ca96ca92d8f4927533729a5161716d7"
+  },
+  {
+    "name": "Underworld Breach",
+    "scryfall_id": "18e1bdc9-be60-4abd-9756-d3e70e2fcdb5",
+    "hash": "632d81414c214171",
+    "title_hash": "a11228a96cbd2daf492753371db56edb2cdb"
   },
   {
     "name": "Brain Freeze",
-    "hash": "474901811f514d71"
+    "scryfall_id": "3a2d7cf9-dddb-4de3-b4f2-c52e3ec8fb4b",
+    "hash": "474901811f514d71",
+    "title_hash": "8000123b12b926bd405f485f275d265924e3"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "a66d7e4c-f268-4596-b2ff-f215ec162cbc",
+    "hash": "b9b078fc98335513",
+    "title_hash": "9bb135c285c4c981cb228ea18da28d92cdb4"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "3f77b203-8574-4a5f-91f1-b7caf3301739",
+    "hash": "98b078fcd8f25579",
+    "title_hash": "8ab315d25dc0c9c4cba2cba4cfa6cd92cdb4"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "f403af12-6114-4121-b421-3448e084864c",
+    "hash": "e823245f57e4c103",
+    "title_hash": "1aa71aa798c6c0b2ae93a682e9cce8724c71"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "6db339e8-1e48-4ad6-b536-bbbc41016038",
+    "hash": "f09e8f63612b6469",
+    "title_hash": "cb1c6d88758864c867c865ec656c864e3ab2"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "a6382dfc-cadf-41da-ae42-0da9f98074b4",
+    "hash": "c4c4af25697a7e68",
+    "title_hash": "820675697571b530b51271a1657986cebab3"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "a654b30c-4af3-48af-b436-d177b53e9c71",
+    "hash": "868983829e11118e",
+    "title_hash": "0001c8dec89ea63a915ec95ea13ea6e4a492"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "d33ff8fc-b2b7-4cd9-8724-b926459b519d",
+    "hash": "e7a1130c4273273b",
+    "title_hash": "1c3b191ddc1d3a1b7e1bb61be85fc029c4eb"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "bd880fc4-b298-416a-8f2f-a929cb41b33e",
+    "hash": "754b438359614545",
+    "title_hash": "a042c48a32712b733d63252336a7264f26e7"
+  },
+  {
+    "name": "Brain Freeze",
+    "scryfall_id": "59a43ef5-08f0-44fc-802d-b6cfd56b7d1f",
+    "hash": "754b438319614d55",
+    "title_hash": "b212c48432732b732d63252336a7264f36c7"
   },
   {
     "name": "Isochron Scepter",
-    "hash": "071e1f5e4f355d71"
+    "scryfall_id": "2aa24fe0-e275-4307-b26c-2a656068a451",
+    "hash": "071e1f5e4f355d71",
+    "title_hash": "a4a21b5b1a5b29bf667f4477005d2efc2ddc"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "6e8beae7-f1ca-4f21-ada4-2e625657571b",
+    "hash": "ccea040242c2820e",
+    "title_hash": "faa2fb72f951f9a979a97999fc887cd2fcda"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "d4f4ccdc-ffeb-4393-836d-f46204ad9b65",
+    "hash": "1c061e3a3ad26b69",
+    "title_hash": "0f26832609b7141315a929b1c2340d300939"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "ec92bcce-cdb0-4e20-b2ab-0f659358e8d6",
+    "hash": "a69ebedeceb4948c",
+    "title_hash": "00019b489a5aa9bea27ec4768066aefcaddc"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "c18cbbdd-7aaf-4999-870c-2b59ee5816d2",
+    "hash": "671e1f4c4f354d49",
+    "title_hash": "a482800a1b5b29bd2a7f467f14752fdd25dd"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "49c0e902-f7ee-4dab-9a07-025a305c9958",
+    "hash": "6f0f41590f755d71",
+    "title_hash": "a4861b4b1a5b29bf627f447705950acd3aed"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "362cdf24-442f-4f28-99ad-24343acecabe",
+    "hash": "4d868b8e0e555d49",
+    "title_hash": "80001b695b4900fd4cff08ff4755c274c274"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "d25d55a8-78e2-4f89-8456-39b1a8d803ca",
+    "hash": "471f1f4c4f355d4d",
+    "title_hash": "a00280841b6b09792a7f467f04772efd24dd"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "c6b7a27e-a275-4af2-84f6-a51f3120bdae",
+    "hash": "670f41590d755d0d",
+    "title_hash": "a002a10c1b7b19b12a7d467f043f0bf12bed"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "aba8afbf-0403-4d19-8602-d722ca9fa986",
+    "hash": "45868b860d051d49",
+    "title_hash": "a012ac261b5b0a7d287d467f243d53454265"
+  },
+  {
+    "name": "Isochron Scepter",
+    "scryfall_id": "878b0159-6917-45d3-b9ea-562ac49f0b8f",
+    "hash": "671e1f4c4f354d49",
+    "title_hash": "a012800a1b5b29bd2a7f467f04652fdd25dd"
   },
   {
     "name": "Dramatic Reversal",
-    "hash": "07a1908e07713151"
+    "scryfall_id": "2ad14406-4504-4951-83f0-82c298964d6c",
+    "hash": "07a1908e07713151",
+    "title_hash": "a420495f489d21bd645f645f09fdc2054603"
+  },
+  {
+    "name": "Dramatic Reversal",
+    "scryfall_id": "6b6ebfd5-12b6-4588-ac0f-eca0de8df955",
+    "hash": "137f0b49710d115d",
+    "title_hash": "6221495b489d39eb152f652f358d296d296d"
+  },
+  {
+    "name": "Dramatic Reversal",
+    "scryfall_id": "7e99bb96-dc40-4623-b133-b5def847477d",
+    "hash": "1391651311091171",
+    "title_hash": "8c30720f720f23cd604d664f23dd4c6546a5"
+  },
+  {
+    "name": "Dramatic Reversal",
+    "scryfall_id": "5a5e1516-c2cf-4535-a6dc-42a5f3544d88",
+    "hash": "3d6d0b79714d4135",
+    "title_hash": "a002c94a205122730a6324330b4d036d2779"
+  },
+  {
+    "name": "Dramatic Reversal",
+    "scryfall_id": "30de9083-8702-471c-92e7-5cf89936a208",
+    "hash": "177e0a49710d4571",
+    "title_hash": "a22248df48dd213d645f645f18d5296c2f6d"
+  },
+  {
+    "name": "Dramatic Reversal",
+    "scryfall_id": "dcb59045-2743-48ae-8063-727e551b1c41",
+    "hash": "177e0b49710d4571",
+    "title_hash": "a422095f489d21bd645f645f1099296c2b6d"
   },
   {
     "name": "Basalt Monolith",
-    "hash": "455d7333334d4971"
+    "scryfall_id": "f79de5e7-1545-420c-bfe1-ee2444fca85b",
+    "hash": "455d7333334d4971",
+    "title_hash": "a4821b791b5b24fd54ff48f7015d27d523b1"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "ff27694e-0381-4ac9-ba20-d631d468f275",
+    "hash": "555d53737345415d",
+    "title_hash": "640592223b4b02416d357529732569514b7b"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "97d8dbc9-d9f3-4e8e-95d2-27917c152a29",
+    "hash": "435833310d515531",
+    "title_hash": "0000720f728f244d74cf48df63dd52654665"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "4744e0a0-c17b-4700-8897-528d2b57adda",
+    "hash": "455d7333334d4971",
+    "title_hash": "a4821b4b1a5b24ff14ff48f701ed27d537b9"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "b90331d4-74f0-43bf-8ed2-f8616d782859",
+    "hash": "455d733333455951",
+    "title_hash": "a4821b5b5a5b24bf14ff48f7034d27f527b9"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "99f4fa97-acf5-4091-b4f3-1e3441cd099b",
+    "hash": "655d7373334d4951",
+    "title_hash": "80004a1b4b1936fd527d487f007d679527b1"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "e5951ebc-8fee-4305-a776-b2bd751c9818",
+    "hash": "455d7333334d4971",
+    "title_hash": "a4821b6b1a5b247d14ff48ff036f279527b9"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "7770e48e-72e1-4475-a4b5-c1c561a1beaa",
+    "hash": "457d73333345594d",
+    "title_hash": "a012a4261b4b0b5934ff487f087f37d127b1"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "e32dd19e-a172-42be-bb46-812dfd4d469d",
+    "hash": "4d5d7333334d514d",
+    "title_hash": "80001b695a4924fd59ff41ff46d527b527e9"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "d4f3e497-7584-42b4-ad37-845c4a8dce43",
+    "hash": "6d5333336d4b0b1f",
+    "title_hash": "a00280006c2d2d6913794c69748738872887"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "0b0595fe-3042-4fcd-9f8e-a0f601f858c4",
+    "hash": "b492b2b2a62b2bbe",
+    "title_hash": "400d94a4c868ab78b778cc24f124f8c0e000"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "c595b4d2-2bee-4fdd-a34e-46355732e2b1",
+    "hash": "6c533333653d2977",
+    "title_hash": "a00201276ea92cf92cf95e7d794578c16081"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "4f0b7b8e-45b0-4947-9a95-bccc6b725a37",
+    "hash": "ac92b2b2a6292bb2",
+    "title_hash": "404500018824ae68ae78cc70dc04f080e8c0"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "5a72cd4b-5b47-46b8-b230-4b246f97221f",
+    "hash": "b492b2b2ae2babbe",
+    "title_hash": "40054001aca4da68a668ae78dc04f080e8c0"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "81d73362-43c1-4dd0-87dd-9aa7ae13ff2f",
+    "hash": "655133332d2b0b1f",
+    "title_hash": "a082804208254a6926792e796c55714168c1"
+  },
+  {
+    "name": "Basalt Monolith",
+    "scryfall_id": "66a74c89-6f86-4ec8-af17-391cd5026054",
+    "hash": "6d5133330d292315",
+    "title_hash": "a822a04a08a32c692e790c696e0173816081"
   },
   {
     "name": "Rings of Brighthearth",
-    "hash": "238ecc71134d4d65"
+    "scryfall_id": "838ffc87-517a-4d94-8ce0-bc9ed01ecc52",
+    "hash": "238ecc71134d4d65",
+    "title_hash": "a4821b5b1b5b10bf5a9f4d1745edc83ccc6c"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "ee977d30-f37d-4879-be52-c57d50922465",
+    "hash": "dbc74e3313161b4d",
+    "title_hash": "a25e33cf33db6b692aad26a7f706d2b16239"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "851f0e08-2c39-4ce9-a181-e106ca9e5fc1",
+    "hash": "d387ce3733965b4d",
+    "title_hash": "225f23df335f2a6928ad26a7e546d2b96279"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "730d64cf-e71b-46dd-8e26-d2dec2608fc0",
+    "hash": "d38fce3733961b6d",
+    "title_hash": "225f23df335f6a6b28ad26a7f546d2b96279"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "7f1bab8f-ebe7-4fb2-94fa-bd2d09d3e49b",
+    "hash": "470f0d44f2594d4d",
+    "title_hash": "00001b4b1b5b44bd307d587f48fd093dd83c"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "1dbc00c6-5df2-4953-95c2-6c79dc86f409",
+    "hash": "230f8ee4f34d1d6d",
+    "title_hash": "a4821b6b1b5b10fd5a9d4d1f01ef10379036"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "3c7c38ea-a1a4-47dd-9d73-a84872b57736",
+    "hash": "4d16068e9d450559",
+    "title_hash": "9a0624e930e933e50e994e994d9571e541b5"
+  },
+  {
+    "name": "Rings of Brighthearth",
+    "scryfall_id": "fbfd3898-cb06-4bb9-9d52-b319e1fa2217",
+    "hash": "238e4d71136d4d4d",
+    "title_hash": "a00281241b5b23791a9f4c9f241f487d487d"
   },
   {
     "name": "Kiki-Jiki, Mirror Breaker",
-    "hash": "173369332b055549"
+    "scryfall_id": "a2ff0ee3-9600-4c7d-acec-6ec90595384e",
+    "hash": "173369332b055549",
+    "title_hash": "b1522cad6cad315b155d14dd33331f5f0d5f"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "8ec4694a-ac36-497c-a3f4-09d3f69939fe",
+    "hash": "393b67651325010d",
+    "title_hash": "a292a840151f276f2e6f126d11531e071747"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "0e6fc996-17ba-4090-bf82-0c2eba93a81e",
+    "hash": "0f3361716b054139",
+    "title_hash": "a68a90f650f5211b55cd14dd2b7724df36db"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "e30104b1-5ba7-42aa-944a-499ab53cf1c8",
+    "hash": "6b454545451d5529",
+    "title_hash": "a002c06228f9291b2d0b14cd211b0ed90e5b"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "8a30fe7c-3c6b-4d05-adb7-9f87df29cd3b",
+    "hash": "494d454d45114145",
+    "title_hash": "a00280020c612a6b292f658d1c971c573373"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "a9814393-05f0-4b99-a599-0c62f0dc9c1d",
+    "hash": "173369332b054571",
+    "title_hash": "b10228a96ca9315b555d54d931331f5f0d5f"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "fa701469-a15c-4e45-8455-089bd4040cf1",
+    "hash": "073369332b054571",
+    "title_hash": "910228a16ca9315b155d54d931331e5f0d5f"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "f7445467-1222-4d9e-8a2f-879719c97b29",
+    "hash": "073369332b056969",
+    "title_hash": "a00280266af3229b295b15dd2159160f1f5f"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "d771a73c-f9e8-4fe0-993f-124c3c66ac6b",
+    "hash": "073369312b0d1909",
+    "title_hash": "a00292266cd32c99291b14dd24dd0e051a4f"
+  },
+  {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "scryfall_id": "162018eb-5483-4fa2-9c5a-abb639eecf91",
+    "hash": "6b454545451d5549",
+    "title_hash": "a002802228f9291b2d0f14cd23590ed90e5b"
   },
   {
     "name": "Splinter Twin",
-    "hash": "070f2b2b4b455571"
+    "scryfall_id": "580fbbf8-ba7e-4889-a5ea-d066f3ea8cea",
+    "hash": "070f2b2b4b455571",
+    "title_hash": "a1022ca96cad1b2b482d4c3d1223403d003d"
+  },
+  {
+    "name": "Splinter Twin",
+    "scryfall_id": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+    "hash": "43a3273260f6f62d",
+    "title_hash": "14cd084d284c24313637324660089246e05f"
+  },
+  {
+    "name": "Splinter Twin",
+    "scryfall_id": "718e0e1d-35bd-4af2-9810-c0cd804e4691",
+    "hash": "07072f2a4b45456d",
+    "title_hash": "a40a80262af32d0b082f6cbd045f4035403d"
+  },
+  {
+    "name": "Splinter Twin",
+    "scryfall_id": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+    "hash": "07072f2a43454569",
+    "title_hash": "a002822228fb2a8b082f64bd081f5075403d"
   },
   {
     "name": "Exquisite Blood",
-    "hash": "49d6062753455571"
+    "scryfall_id": "0e8ccfa7-4178-476a-a155-0ca1c98556c9",
+    "hash": "49d6062753455571",
+    "title_hash": "800064d164d12b432c4764af2b3354c540a5"
+  },
+  {
+    "name": "Exquisite Blood",
+    "scryfall_id": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+    "hash": "cf1b2498cc725a69",
+    "title_hash": "d94ad969dcedd0f311f31bfbd8f952cc52cc"
+  },
+  {
+    "name": "Exquisite Blood",
+    "scryfall_id": "a83dad59-27a4-4dbb-bec8-f0683d6e2a67",
+    "hash": "440cdd3bb53c5b6b",
+    "title_hash": "79a5f9a3b19465a3369b3a5bdcc4a9686968"
+  },
+  {
+    "name": "Exquisite Blood",
+    "scryfall_id": "c0698972-eb23-46c6-8eb9-49a4345f82dc",
+    "hash": "49d6062753455559",
+    "title_hash": "bb2a64d144d52a476c4764bf2b83c4cc40ec"
+  },
+  {
+    "name": "Exquisite Blood",
+    "scryfall_id": "b1653811-1c2c-4e6c-bf1c-287d1b496d51",
+    "hash": "49d6062753455559",
+    "title_hash": "bb2a64d144d52a476c4764bf2b83c4cc40ec"
+  },
+  {
+    "name": "Exquisite Blood",
+    "scryfall_id": "4cd54279-57f5-4cd9-b524-4f094bd2fc36",
+    "hash": "49c6062753495137",
+    "title_hash": "a0028b2264d1259b28476467224fd0c1d4c4"
   },
   {
     "name": "Sanguine Bond",
-    "hash": "0f0f371a435d4161"
+    "scryfall_id": "ad4de9f1-7a39-45af-828e-c59234d9e9b9",
+    "hash": "0f0f371a435d4161",
+    "title_hash": "bb2a64d164d12a4f6cad64bf2b1b2bfc28fc"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "48a3356c-738e-4dd9-b25a-3f10f923d0df",
+    "hash": "11c26365f1ca3469",
+    "title_hash": "96b686b68596059603b61b3794dca2373237"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "bd199c13-9437-4162-bde9-9301589989aa",
+    "hash": "430f2d64c6785b4b",
+    "title_hash": "496939a931ad2a5b4cad448d226ba90f38a7"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "61248b5d-3f4b-4329-a1af-7252443883a0",
+    "hash": "4b5a92d657091531",
+    "title_hash": "0000720f728f224d60cd64dd63d958a450f5"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "ff0c16b0-bdab-44e1-b235-47fe8d32f4d2",
+    "hash": "1d1f371e6d310147",
+    "title_hash": "a1529202715922d72b475b73367b01fd01fd"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "dc236d85-dfe5-4bc8-b116-8306b0922abf",
+    "hash": "0f0f371a434d4171",
+    "title_hash": "b32264d144d12a4f6ced64ad2b23237d28fd"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "241a25c7-7205-46ee-8b08-845cdcc546bb",
+    "hash": "0f0f371a43596171",
+    "title_hash": "bb2a649144d12a4f2c8d64bf299b317d28fd"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "6296e928-6995-469f-a5fb-acb3e0989659",
+    "hash": "0f0f371e43656173",
+    "title_hash": "a0029b2264d12793284f64ed244b137d21fd"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "e50e807d-b2eb-4b62-8663-8ad17eed2a39",
+    "hash": "4f0f371e4b656173",
+    "title_hash": "a0029b2a64d12593284f246d267b1b7d21fd"
+  },
+  {
+    "name": "Sanguine Bond",
+    "scryfall_id": "445d6a68-ed53-4c96-973a-c29282514f41",
+    "hash": "4f0f371b43454163",
+    "title_hash": "a002912a64912583284f646d245b1b7d28fd"
   },
   {
     "name": "Craterhoof Behemoth",
-    "hash": "5761636c0d054541"
+    "scryfall_id": "276f5cee-a501-4658-bd4d-7a044bf1ccbc",
+    "hash": "5761636c0d054541",
+    "title_hash": "880820a772a52cd3349d571d287314ab1663"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "78b2cba1-2719-42d6-92e9-54538611684b",
+    "hash": "5761636c49054541",
+    "title_hash": "8c1030e772a52cd3349d571d287316ab1663"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "d84ee114-fa8a-4758-a074-1db414272644",
+    "hash": "5761636c0d054551",
+    "title_hash": "880830e372a52cd3349d5719287316ab1663"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "c13f37b1-48ff-45b5-8625-d089073ca90b",
+    "hash": "9c8612d4d69ed649",
+    "title_hash": "69996b58bbd5c12e8b6ca9eef398d0b091b4"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "0e172790-7ab4-4dea-9439-e3cedd3e5cab",
+    "hash": "0d071355565f5449",
+    "title_hash": "1666d4a624af6b670b6d29ed73b950b115b5"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "c966c8a0-e73d-4484-9307-a793a65222ea",
+    "hash": "4cc739ebf35d2b69",
+    "title_hash": "5d01fe08f0c082240b6f2cef00ffc2fbe0f7"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "777bb4ba-a821-4a83-a9e2-8827e7eff98f",
+    "hash": "2d2131b55f310505",
+    "title_hash": "0451d18624592b690c6b4ce111c733473657"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "036f9ba6-6bd1-4be8-b584-f67308e8c60d",
+    "hash": "4d6131350d0f0f6d",
+    "title_hash": "800020414d193165186d2cef46b531c73147"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "e8f4435a-8604-45b5-a537-dfdfcb922e16",
+    "hash": "576131350f655561",
+    "title_hash": "800030a772a52cd3349d571d287131e53147"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "640be32d-dcc8-408a-b8a6-077472f1e70b",
+    "hash": "47554161470d4561",
+    "title_hash": "881220a772a52cdb249d571d287124eb004b"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "2750bee4-7dfa-4128-989c-5f81af1b322a",
+    "hash": "1327641d1f654549",
+    "title_hash": "891220e772a52cdb249d571d3071040f049f"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "44afd414-cc69-4888-ba12-7ea87e60b1f7",
+    "hash": "576131350f254d71",
+    "title_hash": "8c1a30a772a52c9d649d5719287131c73347"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "c34d66f5-e782-425c-9260-e8989a9cf50b",
+    "hash": "576131350f015561",
+    "title_hash": "8c1a20e772a52cdd649d57192a7131e53347"
+  },
+  {
+    "name": "Craterhoof Behemoth",
+    "scryfall_id": "a249be17-73ed-4108-89c0-f7e87939beb8",
+    "hash": "572131b50f050d49",
+    "title_hash": "a0028412706538e32c9d779d069930e531e7"
   },
   {
     "name": "Avenger of Zendikar",
-    "hash": "1727334b39451549"
+    "scryfall_id": "c6f1e60f-a195-4590-80b0-86767de6c423",
+    "hash": "1727334b39451549",
+    "title_hash": "880820e772a5295b4f2d672d296b06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "11dcbb30-c464-4a13-a034-fa4770554f6e",
+    "hash": "19474f2d1c7b5e69",
+    "title_hash": "86928bc4084926a330c718c7522921932492"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "047e6ce0-b38b-467e-8bc5-102c71054bae",
+    "hash": "1727334b1b451509",
+    "title_hash": "880820a772a5295f4f2d672d296b06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "de1a78e9-8ccf-41ab-96cb-d1f881482465",
+    "hash": "1727334b194d4549",
+    "title_hash": "000020a772a5295f4f2d672d296b06dd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "cdddf3ca-e378-44cc-83b7-d7917d9cba53",
+    "hash": "1727334b39456569",
+    "title_hash": "000022a372a5295f4f2d672d296b06dd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "7fffbd9b-ea26-41b7-b6c1-1c25f7f671f9",
+    "hash": "1727334b39550969",
+    "title_hash": "a002800a726530eb2d0d271d272b06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "4b5f7be6-c30a-43f0-a371-e93a24cc5636",
+    "hash": "1737334b1945656d",
+    "title_hash": "8d0a326772a5295f6f2d272d21fd06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "9685faa0-46cc-4098-9ad7-cffece741baa",
+    "hash": "1727334b19456569",
+    "title_hash": "881a32a572a5295d6f2d272d20fd06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "03dea775-bbb3-4e9c-8514-0605b5ad2e8b",
+    "hash": "1727334b19456569",
+    "title_hash": "891a32e772a5295d6f2d272d29fd06fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "5c43add9-f948-41fe-b40c-e1d357db5f05",
+    "hash": "0f3b33151d69714d",
+    "title_hash": "ad22505d51cd35af34c538dd345b247b249b"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "e609d255-a15a-482a-95f2-1b9ef1076652",
+    "hash": "1727334b39456569",
+    "title_hash": "ad1a72e772a1095f6f2d272d20d906fd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "2c105326-2a0e-4a9b-b3cd-81a14bbe983b",
+    "hash": "1727334b3d4d6d75",
+    "title_hash": "891a30a772a5295f6f2d272d296306dd22f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "71b8a595-4225-49aa-a122-8b81d29c906a",
+    "hash": "4781330317514975",
+    "title_hash": "800070a572a1319d4cad4c9d2379c007c207"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "6a971200-0d89-45e2-8c1e-fb087642f7dc",
+    "hash": "4381338625514561",
+    "title_hash": "a21220032409295f6f2d672d28dbd807c207"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "e5ea8759-99a6-4659-8f50-fd71189b8dd4",
+    "hash": "1727334b39554969",
+    "title_hash": "a802a422726538e3292d272d252b06f922f9"
+  },
+  {
+    "name": "Avenger of Zendikar",
+    "scryfall_id": "dde073e0-f329-4ab0-8e31-a48929e017ce",
+    "hash": "1727334b39550969",
+    "title_hash": "a0028412726530e32d0d271d272b06fd22f9"
   },
   {
     "name": "Finale of Devastation",
-    "hash": "530b61390f4d5561"
+    "scryfall_id": "b10d99bf-b2ce-4443-b924-ff0eb8be1033",
+    "hash": "530b61390f4d5561",
+    "title_hash": "800030a776a539d7092d4e1d2a79534533c7"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "721ea98f-4150-4fde-a0af-4f454695e927",
+    "hash": "65c9c85772aa2f4d",
+    "title_hash": "b24da65cc63dc40536e531e7cc49729339a3"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "0a481bb9-d213-4cb4-ace4-f8a2ebf663c9",
+    "hash": "0f427035220a0e4d",
+    "title_hash": "1b66986699ae25cb34d631d6c498b1913273"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "9a67d30b-7a4f-49b4-bf8b-e9cf8c248e4d",
+    "hash": "e687a48886e2ee6d",
+    "title_hash": "f670a67d8a7ccd9234e63176f448f21c7254"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "88ebbacf-4caf-47e5-8ce1-3b02b447ba7a",
+    "hash": "490b61394d0f0f6f",
+    "title_hash": "800024434b09357534f530e744a952473387"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "09c2da24-2ad7-4c72-944e-84aa919ded67",
+    "hash": "138b65b90d6d5561",
+    "title_hash": "880a30e372a519df092d4e1d2a7bc3453387"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "42c2bbae-ec08-4846-9940-64a0c47b4e25",
+    "hash": "138b65390d6d5561",
+    "title_hash": "a48a30a372a539df092d4e1d2a7b43453387"
+  },
+  {
+    "name": "Finale of Devastation",
+    "scryfall_id": "985453e7-997e-4d77-a338-cc0290791ebe",
+    "hash": "138b65390d4d5561",
+    "title_hash": "a40a206372a519df092d4e1d2a7b43453387"
   },
   {
     "name": "Toxic Deluge",
-    "hash": "49653769254d4d11"
+    "scryfall_id": "1df2c2a6-94a9-4365-9bd5-dd5f2854c562",
+    "hash": "49653769254d4d11",
+    "title_hash": "9a2a649164d126431147593f2db337412e11"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "6a984138-613a-4d0e-a281-2827d3ef382f",
+    "hash": "6965376b644d4d11",
+    "title_hash": "9a2a649164d1264311475937299337432e11"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "ab3ab559-5e16-44d9-97be-a4251c6e2b94",
+    "hash": "4f4fb353465d4961",
+    "title_hash": "1a2c649164d1264311475937290329be29bf"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "de5afccc-8d42-4bd6-b068-b9ea2361655e",
+    "hash": "4f4f335347594971",
+    "title_hash": "9a2a649164d126431147593f2903293f29bf"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "a1c2a8da-56b0-4cab-b07b-10cac92c72c5",
+    "hash": "4d170bce714d4551",
+    "title_hash": "9b2c649164d126431147592f2d1308cd08f5"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "bf5666e6-e1bf-4f8e-acc0-d14df7362873",
+    "hash": "8c9f9b194932de6d",
+    "title_hash": "65826723e726962232d2a8d2825cf1747169"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "4ab57e89-a420-4a3a-b2ba-34bb427e40d4",
+    "hash": "350f0f0f4d210547",
+    "title_hash": "00000000715d6cd33743225316371c9712d7"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "5aa02b7d-db31-4924-b75e-eb02f332ca3a",
+    "hash": "4b0d3f0b0d517171",
+    "title_hash": "0000649164d126431147592f291728eb38af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "64d3d8ad-927f-4c4e-96cf-03e98bec3987",
+    "hash": "4b0d3f0b0d454171",
+    "title_hash": "8000649164d126431147592f291728eb38af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "5a7c713e-0ec3-44c8-8643-dba5a130d6b0",
+    "hash": "750d3f0b0d070f4f",
+    "title_hash": "800004c1431d39432e5326f346a5286b38af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "8f6fdd97-a896-4110-b48f-a6c49394f854",
+    "hash": "4b0d3f0b0d554171",
+    "title_hash": "a00264d164d126431147592f291728eb38af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "dc988247-1072-4e47-a656-8c5b1391dfca",
+    "hash": "53790a921d197531",
+    "title_hash": "0000320f728f224d714f49cf21dd6f012f05"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "db34617f-b04f-4b65-84cf-5c5be1eb7226",
+    "hash": "4f0901011b4d5151",
+    "title_hash": "bb22649164d126471147593f2993636c2365"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "6f052138-e79b-4904-8eb3-cd9482ed716d",
+    "hash": "3de6211943f26b6d",
+    "title_hash": "663346377617a04ddd0b2d4bec94d1c854d9"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "73731e45-51bb-4188-a54d-fdaa4bdfaf1f",
+    "hash": "34faa7386ce06f6f",
+    "title_hash": "a0ca259ac5890d3326332633d264b5ae356c"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "d00fa18f-d50a-4d3f-929e-91f29141b1df",
+    "hash": "4b0d2f0b0d554171",
+    "title_hash": "bb2264d144d122475147593f2d132aa938af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "6d796c01-0821-4a20-a256-d98b774faedc",
+    "hash": "4b0d3f0b0d554571",
+    "title_hash": "ab22649164d126471167593f2d1328eb38af"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "41bdc107-fc1c-4fb3-869d-a95166fb821f",
+    "hash": "430d3f0b0d454171",
+    "title_hash": "b22a449144dd234758474c27254b2aa938ad"
+  },
+  {
+    "name": "Toxic Deluge",
+    "scryfall_id": "564caf57-4ba5-4993-a35e-945699c94eb7",
+    "hash": "430d1f0b0d554533",
+    "title_hash": "a002a92264d3249331475967297f286b28ab"
   },
   {
     "name": "Counterspell",
-    "hash": "4b1e96960f516971"
+    "scryfall_id": "4f616706-ec97-4923-bb1e-11a69fbaa1f8",
+    "hash": "4b1e96960f516971",
+    "title_hash": "a22048df489d2433295d493d121dd6ac51ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "77d16cf5-d85a-44cf-aaac-c4134837cbe4",
+    "hash": "34ada992aaccd649",
+    "title_hash": "c9e049e0d9e653d2369a269c410c71246165"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "e28be8b0-b4ae-4f05-8481-a666496c595f",
+    "hash": "3431a3989accd64d",
+    "title_hash": "5f084f2acf66bb4212723658269c972c1329"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "d6a1907c-59c4-4c72-b0f0-9e2402c05719",
+    "hash": "8ea7a39092c0da48",
+    "title_hash": "88764d76cdaea0fa16ba26bac0fce47c647c"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "379f4020-a58c-484d-9b44-72b200884079",
+    "hash": "0c976763e4860727",
+    "title_hash": "40794178c098607a16bb36cbe16c2279623b"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "6522cc61-397d-4754-9a7f-9f9d50f85922",
+    "hash": "a2c9686cce928571",
+    "title_hash": "46450d8c530cf44cc82c934ea492a52aac4a"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "9cb2478c-1672-44eb-a9a1-a103fcdf3701",
+    "hash": "550149d15763531d",
+    "title_hash": "00018080303532731763272371b571975195"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "87284999-8b35-4142-a711-0c9e1bdc8e1a",
+    "hash": "03c62491f6a84f4d",
+    "title_hash": "44f585378cbe220b16b3b6bb91346e49634d"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "610a7782-ffe4-4b1c-bcc2-b3d89357e3da",
+    "hash": "b284e464d4840c6c",
+    "title_hash": "549112406643a64cc66cf20ce20c67016664"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "1f97c640-c580-420d-8454-7ea2a257d343",
+    "hash": "4f8686c607496169",
+    "title_hash": "a5e2589f589d2533695d49bd12bdc0edc499"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "36f9d5b0-51a5-4faa-a879-b83871ae39cc",
+    "hash": "6b3c2d191965456d",
+    "title_hash": "6221485f48dd266b24ed6cad290d06e127e3"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "e1e48b21-1a4f-4708-a4b4-e2e296df924c",
+    "hash": "874d2b3b2966f731",
+    "title_hash": "4b76497c487ccc6ccb394a34d634d0ebe0eb"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "5d93b770-dc46-46ad-aefe-282dac8cc246",
+    "hash": "f4f99f86e89a8e69",
+    "title_hash": "91b81038923898609b6bb7628706d86034e3"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "053f724c-c88d-44c0-9902-6400c064640b",
+    "hash": "f47d9fa7e8968e69",
+    "title_hash": "95b81438963cc2529673b662c51490e234e3"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "62504a3f-df9f-4fab-a5fc-50fc39288052",
+    "hash": "11c5c6c1c986a621",
+    "title_hash": "2936c05ed016a29a169336a3e512d0b2d0a3"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "f2a7042f-a6f0-4e77-86a2-5eb0d2587363",
+    "hash": "357161cbe3dc7a29",
+    "title_hash": "82e687cf879c27b207290761cc664a264e27"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "976f36ce-57b0-4364-9009-b3bbf5763050",
+    "hash": "597c2d1d5d614103",
+    "title_hash": "2001803242036a0174b54d8549e550051581"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "8916e24f-9c74-4b6c-9894-d60669854f35",
+    "hash": "3c2771474b4f772b",
+    "title_hash": "a42008df489d7201169336936c55649c64cd"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "7c3271da-cc20-48c2-ac61-b64a8e47f9e5",
+    "hash": "a6e89a94943961cc",
+    "title_hash": "52119200d60acc1e8e16927aa658a45cad60"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "7e47212d-399e-4121-92d4-9fb0d85767cb",
+    "hash": "bd3d3c3c3cb01f75",
+    "title_hash": "c262c965c964a36b16633663e163db66db6f"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "8493131c-0a7b-4be6-a8a2-0b425f4f67fb",
+    "hash": "533b19591b454561",
+    "title_hash": "800048df489d2533295d495d18bd671c23cd"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "1b73577a-8ca1-41d7-9b2b-7300286fde43",
+    "hash": "456b1b95156b7915",
+    "title_hash": "a002928225252a73276325252c8709070997"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "d14d5ff3-40c0-4f22-91ad-d6c8447cb9e0",
+    "hash": "6d1f97d35b71795d",
+    "title_hash": "a212c90a12353b733763252356ad51ed69f9"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "02da8709-4228-4fed-9d2d-781e686661df",
+    "hash": "4b1e96960f416971",
+    "title_hash": "a62248df489d2533695d495d121d57ac51ed"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "52042404-12db-4914-bfa0-8249a5942088",
+    "hash": "4b1e96960d416971",
+    "title_hash": "a222485f4a9d253b695d491f169514ac41ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "47973a25-a600-49ed-b92e-83cdd65be1e3",
+    "hash": "4b1e96960f516971",
+    "title_hash": "a52248df48dd2573695d495d12fdd2ac11ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "f35ec9da-f38b-4b7f-9eb5-090ca7755668",
+    "hash": "ce2753e468c6634d",
+    "title_hash": "53745330eb74e159b69936d9bc2bd8fef4cc"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "a457f404-ddf1-40fa-b0f0-23c8598533f4",
+    "hash": "4b9e96960f516971",
+    "title_hash": "a522485f48dd2573695d493d1215d6ac51ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "1d051df1-6fca-4712-afcd-c2ef5693f4be",
+    "hash": "0d1733170d355b6d",
+    "title_hash": "c3b4473c475d282704ab2ce3ac65a0fb217b"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "5932f2dc-3bb6-4f5e-8e8d-c62e7413ac0a",
+    "hash": "4b491bb515497161",
+    "title_hash": "a62208df489d2473695d495d123d099509cb"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "2c358d75-01ad-4487-8104-425124b96aae",
+    "hash": "1d17330f4d370f69",
+    "title_hash": "d334477c447d826316a336e3e06c207b137b"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "1920dae4-fb92-4f19-ae4b-eb3276b8dac7",
+    "hash": "4b9e96960f617971",
+    "title_hash": "a622485f489d2533695d491d1299d6ac41ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "791cc2f2-2ec6-4df0-8c59-a31dee319729",
+    "hash": "030e864607416569",
+    "title_hash": "a22248df489d20a3665d451d261dd9ec4cd9"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "8118282a-1473-4c0b-a283-1f58e0d0209a",
+    "hash": "1b31e161074d5169",
+    "title_hash": "84ce04ce212e831bcbc182c5a2e7a6d3a6cb"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "ffdf9d2a-c163-43df-9a2f-20b8749c86ae",
+    "hash": "6b0f0f0f0f252171",
+    "title_hash": "1aa71a8799662d6b29170927ba6280fe00ff"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "e095aa89-15d1-4532-9b06-92a278fe57ec",
+    "hash": "4b1f96170c4d454d",
+    "title_hash": "000048df489d26bd2359535d103d2ba7a3a6"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "f5c6f284-fc07-4849-8210-80f12f77f518",
+    "hash": "4f1e96170c457169",
+    "title_hash": "a32248df489d25f3615d497d12bba1e441ed"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "ce30f926-bc06-46ee-9f35-0cdf09a67043",
+    "hash": "4b9e96960f516971",
+    "title_hash": "a522485f48dd2573695d493d1215d6ac51ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "6ac949a7-51ea-4c7e-ad46-87e5ee88b99b",
+    "hash": "4b9e96960f617971",
+    "title_hash": "a62248df489d2573695d691f327dd7ac11ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "16b0b5e6-ac30-417b-938a-31cda2f697f8",
+    "hash": "7339185d79497123",
+    "title_hash": "b0526a2a4a2b525b16b3366344c5671d23cd"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "cca8eb95-d071-46a4-885c-3da25b401806",
+    "hash": "4b9e96960f617971",
+    "title_hash": "a62248df489d2573695d691f323dd7ac11ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "8b8fb42c-e900-4495-ba5a-f62ceb4681cc",
+    "hash": "670701473b676355",
+    "title_hash": "8000327534732d732d253699349b24392c7b"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "3126d20f-1082-4ebc-b2fa-b12be3ba1bac",
+    "hash": "b68e1e169f797982",
+    "title_hash": "8f308e32f0deae3e269c1d6c4cecd4d4c034"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "0c9a7cb0-5bff-48ff-b620-2838816ac9b5",
+    "hash": "4b9e96960f516971",
+    "title_hash": "a222495f48dd2533695d491d12ddd4ac51ec"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "500e6211-c101-43f1-a03a-1750f762deaf",
+    "hash": "4f01459111656571",
+    "title_hash": "8000123b12b924b364dd685d2a5d519511b5"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "2a6c681a-2b5f-4c4e-81c3-91e8aba47985",
+    "hash": "533b18591b454561",
+    "title_hash": "a40209db48dd24b3215f695d10bf731c338c"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "18388c02-8b29-4f83-877b-706c68a9ee29",
+    "hash": "533b18591b454171",
+    "title_hash": "8000123b12b924b364dd685d28fd671d638d"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "ebd2bfed-3765-4dd7-a2ec-b27d8d44359d",
+    "hash": "1b491b9515494555",
+    "title_hash": "800059dd59dd2a33735f111f4c19090508db"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "113675bf-4916-4902-a40f-4b587ac0bebe",
+    "hash": "752b1b95116b795d",
+    "title_hash": "a0028000327333732563252308b709870997"
+  },
+  {
+    "name": "Counterspell",
+    "scryfall_id": "71cfcba5-1571-48b8-a3db-55dca135506e",
+    "hash": "533b18591b454555",
+    "title_hash": "a402a11049dd0ad7247b695d28ef731d239d"
   },
   {
     "name": "Lightning Greaves",
-    "hash": "41585b3327054d51"
+    "scryfall_id": "659ef698-96ea-4fa9-b63c-0da93a2d1e78",
+    "hash": "41585b3327054d51",
+    "title_hash": "e4841b691a5b09bd467f565718ff5b8d59cd"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "b61634ae-05be-4b56-8ebb-9d4ade902e42",
+    "hash": "05113796274d1d71",
+    "title_hash": "a4841b4b1a5b09bd467f5657116f51959bb6"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "08005be9-fbf4-43e6-a742-b1fb8196c4a5",
+    "hash": "05b1841f27051d59",
+    "title_hash": "a4841b4b1a5b09bd467f567719dd472341a3"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "96b0ee57-eb59-44dd-b7dc-bfef37ddb1a6",
+    "hash": "151f0f1f1b6e6e69",
+    "title_hash": "01394138013b261339b929b9265363616334"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "4eac3ed8-5f23-4244-941c-ac42e3fbe191",
+    "hash": "6563294a6f594d71",
+    "title_hash": "80001b6b1a5b2cdd691f06171c5772d94ad9"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "e5f3bd60-cdeb-48bc-9209-c01686938bfb",
+    "hash": "6561294b6f594d71",
+    "title_hash": "80001b6b1a5b2cdd691f06171c5f72d94ad9"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "caba0b46-4ffd-476a-839a-625aa988f67b",
+    "hash": "bbed4c2c1c6a6e4b",
+    "title_hash": "6688669ef70ab6279f81af83e617cdcb0c4b"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "172624da-26ee-49d6-bb68-643fdee4c148",
+    "hash": "17160b2b1769166f",
+    "title_hash": "807f807f045f264f23b92199243f23df435e"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "1d8d6d65-9692-442d-aa62-71124acc30c2",
+    "hash": "1611193988e2984d",
+    "title_hash": "0028804808ca261431b92bd8255c023c261c"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "638124a1-46ca-41b6-9cb1-7111dc2995d9",
+    "hash": "dfe8c9d078fa680d",
+    "title_hash": "84d98cd9d1d3aea32fa127e9c5cfe96a6968"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "5bd49dc7-bce8-44da-bdae-788ece7206d8",
+    "hash": "3b7949733c82626b",
+    "title_hash": "4e0f4e0e1e0f070713cd13c5168733672363"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "779abd27-985f-4bb9-9330-38d49bf52903",
+    "hash": "51c6539305394571",
+    "title_hash": "8c30320f720f29cd624f565f41dd62f15271"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "8b59b12c-fde5-4f19-a357-e09f06f490cc",
+    "hash": "657272d161455d51",
+    "title_hash": "c4941b691a5b09bd467f567711ff3fc53fc4"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+    "hash": "4984943921051d49",
+    "title_hash": "c4941b6b1a5b09bd467f565719ad5b975bf3"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "ea21033a-9318-4599-a4bc-b7262621d7d8",
+    "hash": "657272d161455d51",
+    "title_hash": "80001b691a5b09bd467f565719ff3fc53fc5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "732779aa-3000-4a7b-a155-dbddc7de8d03",
+    "hash": "05b1841f27050d59",
+    "title_hash": "c4941b6b1a5b09bd467f567719dd472341a3"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "57ac56f0-b628-41d0-885d-22df47553d58",
+    "hash": "5153136945514d4d",
+    "title_hash": "640592123b4b090162557199748576717ba3"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "202a98ec-3ce9-47c6-8f8e-cd421e71631d",
+    "hash": "1736b69657094147",
+    "title_hash": "a00290806b1776595599152145b945b943b9"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "2f314778-7fa6-4807-b707-9f490dbf0d63",
+    "hash": "657272d161455d51",
+    "title_hash": "00001b691b5b09bd467f565719ff3fd53fc5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "da9da49d-e319-4897-9ab6-57c7c69478a6",
+    "hash": "0517372b27455d71",
+    "title_hash": "00001b4b1a5b09bd467f565719af657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "db25753d-59e6-4866-92fe-2b38b0f72967",
+    "hash": "4373718d07195571",
+    "title_hash": "8000320f720f298d624f564f51dd47255385"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "8ec824ef-fd09-4f7e-a350-ac80005c261f",
+    "hash": "4373718d07195571",
+    "title_hash": "8000320f720f298d624f564f51dd46255385"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "9b840da3-2818-4fed-8cff-19754ab1efdc",
+    "hash": "53039e4e1fc2e049",
+    "title_hash": "892c658c259f159d398d2d8d4d8d319f319c"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "cfac7625-4c7b-4417-930e-f0de536a34f0",
+    "hash": "132b33160f426249",
+    "title_hash": "59ad6d8c359f370f399d299da79f4d9f4f9c"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "ccd52ffc-dff8-48a7-a319-c642529f9a4b",
+    "hash": "0b3c2989084e2773",
+    "title_hash": "48cf48e608e7266d29f929f1265400e6814e"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "49404d84-bcd2-4893-906f-13c8a3b0d25b",
+    "hash": "4321994d31195571",
+    "title_hash": "8000320f720f298d624f464f51dd50e550e5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "59cb10b3-6856-4355-94a7-a14c516887d5",
+    "hash": "4321994d31195571",
+    "title_hash": "8000320f720f298d624f464f41dd50e550e5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "331013f6-976a-4dac-9939-1006e474e108",
+    "hash": "657272d161655d51",
+    "title_hash": "80001b691a5b09bd467f567759ff3f953fc5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "3008696b-f89c-40e3-a437-22c95ef337fb",
+    "hash": "43c686da05115531",
+    "title_hash": "0000720f720f29cd624f465f51dd5cd558d5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "f4b6e6fb-f6b5-436d-95eb-47331e60cb52",
+    "hash": "0d17162a27451d3d",
+    "title_hash": "a4821b5b1a5b09ff467f505f19fd657545b5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "8d9f47af-5929-44f4-bc6b-3ac7e521177d",
+    "hash": "0d17162a27451d71",
+    "title_hash": "a4821b5b1a5b09bf467f505f19f5657545f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "205430f6-2d00-4dce-98c7-3d24a8ae73fc",
+    "hash": "0d17162b27455d71",
+    "title_hash": "a4821b5b1a5b09bf467f505f59ed657165f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "e5ed8037-0450-4668-9f50-3abf367d7661",
+    "hash": "0d17362a27655971",
+    "title_hash": "a4821b6b1a5b09a74657544719b5657545f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "1e5d9c01-f8db-43ef-bb50-f9e38e99f8d0",
+    "hash": "0d17162a27451d79",
+    "title_hash": "a4861b5b1a5b09bf467f505f19ed657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "291d56da-9622-4c18-852a-0bb2eba61e84",
+    "hash": "f0c091daffd67d6d",
+    "title_hash": "4e48de48de68dc52bf20bb00eb44d884b881"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "19080c3f-67fa-4f98-9b5a-ede8579823d6",
+    "hash": "4303b1b063454d61",
+    "title_hash": "a4821b4b5a5909bd467f565759b5724d400d"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "70eab734-875b-4b76-901b-3ac7d2133ad9",
+    "hash": "f8c091d9ffc05d69",
+    "title_hash": "dee81ec8ddc1fec0bda0b980cee4f888388b"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "e6cec97f-0a2b-4543-a02e-d5e42d337790",
+    "hash": "0d17162b27655d71",
+    "title_hash": "a4821b5b5a5b09bf467f505759a5657545f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "cc025f33-1b1a-428f-be28-02d7580a0a8a",
+    "hash": "657272d025455d51",
+    "title_hash": "a4821b6b1a5b09bf467f505f19f53fc43fc4"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "ef5c570d-e415-4ac3-b48f-574ce109303a",
+    "hash": "657272d025051d59",
+    "title_hash": "a4861b691a5b09bf467f567759f53fc53fc4"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "9e01e0e4-7e2b-41b5-86de-8e022170b3fc",
+    "hash": "657272d025051d59",
+    "title_hash": "a4861b691a5b09bf467f567759f53fc53fc4"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "f0fbee02-b6cc-4cd1-a702-cf4f89c17921",
+    "hash": "0517372b27651d79",
+    "title_hash": "a4821b6b1a5b09bf467f547719ad657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "ccff131c-2a66-4ebf-97f1-774c9f41b222",
+    "hash": "0517162b27451d7d",
+    "title_hash": "a4821b691a5b09bf467f567719e5657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "047de2fe-6fc1-40c5-98d4-6203b4a83445",
+    "hash": "0d17362b27451d79",
+    "title_hash": "a4821b691b5b09bf467f565719ad657165f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "875cf823-8548-47a3-a1c0-85bfaaed94a4",
+    "hash": "0517362b27451d71",
+    "title_hash": "a4821b4b1a5b09bf467f545719b5657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "ca483a44-0eaa-4a2c-abef-de1e8f3f3766",
+    "hash": "1d2d0691c10d1d59",
+    "title_hash": "91222e5972e333e10f59467959f562616e4b"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "fe5ab2bb-5661-4dc4-abac-840e61bcc539",
+    "hash": "0517362a27451d71",
+    "title_hash": "80004a1b4b1904fd453d523f58fd65d545f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "d0ea4d16-39cc-4c27-ba06-158e20fdf870",
+    "hash": "0517372b27651d75",
+    "title_hash": "a4821b6b1a5b09bf467f565719b7657145f5"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "4ed9a22d-caeb-4296-ab7b-d4acd306960f",
+    "hash": "6d7272d023555d49",
+    "title_hash": "80001b695b4900fd44ff40ff5b257fd47fc4"
+  },
+  {
+    "name": "Lightning Greaves",
+    "scryfall_id": "41cbc4be-6412-41a0-b526-f62aeefbbf18",
+    "hash": "0517362b27455d4d",
+    "title_hash": "a00280261b5b1af9087f567f1a3f65f165f5"
   },
   {
     "name": "Swiftfoot Boots",
-    "hash": "0d3cd89867651d75"
+    "scryfall_id": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+    "hash": "0d3cd89867651d75",
+    "title_hash": "e4941b4b1a5b2b3d6cff44f70b2741f903e9"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "03f7e9fc-8e59-45c1-90fc-1d04d929b292",
+    "hash": "415d376f6f115d4d",
+    "title_hash": "6005914a3b4b05117ab57329792579b575a3"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "c193aab3-e53a-40ff-bd30-892170a88ff9",
+    "hash": "4d35354f6f454d71",
+    "title_hash": "e4841b491a5b2b3d6cff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "6675632d-d74a-4b1e-8539-ac678d5545a5",
+    "hash": "4db4687f17695d51",
+    "title_hash": "a4841b4b1a5b2b3d6cff44f7237f5591d649"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "a118b473-0898-4c3c-8d5c-ffa95a0c2987",
+    "hash": "4d35354f6f011d71",
+    "title_hash": "00001b691a5b2bbd6cff44f700d763216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "aff074f2-6ad9-4c0c-88e2-fc622772d2a1",
+    "hash": "78fe3c9cca151171",
+    "title_hash": "35177999ba29f49133493bc979891e2d1eac"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "457baee1-d072-4ca2-aa40-a7826faf4a71",
+    "hash": "47d757259ff07c69",
+    "title_hash": "72bc1198131931931d991db996a779e978e9"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "1beee53e-9380-481e-86a6-d13645a6a5a5",
+    "hash": "4b86869e09395171",
+    "title_hash": "8c30320f728f234d60cf64df23dd58b5c9b5"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "1969b151-3192-4d35-80ca-c4e180601ec8",
+    "hash": "4935354f6f211d51",
+    "title_hash": "c4941b691a5b2b3d68ff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "3e9b53da-4744-429d-97c6-f7ee4d568731",
+    "hash": "c86423274fde5f73",
+    "title_hash": "f9c7d9c6c5c4b4e0b7e03be0f4e4b2603a60"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "41040541-b129-4cf4-9411-09b1d9d32c19",
+    "hash": "4d35354f6f650575",
+    "title_hash": "c4941b6b1a5b2b3d68ff44b700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "70161846-6582-49f0-a466-083f1283e85d",
+    "hash": "4d35354f6f211d71",
+    "title_hash": "00001b6b1a5b2b3d6cff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "04a76643-1703-4fab-8dce-7725490bc2af",
+    "hash": "4d35354f6f211d71",
+    "title_hash": "00001b4b1a5b2bbd6cff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "ceae6364-fd70-403a-8ffd-9a584e992e4a",
+    "hash": "4b29696925395571",
+    "title_hash": "8000320f728f2b4d60cf64cf43dd2d812d85"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "46d405a1-f951-4043-97bf-887e4fa388ad",
+    "hash": "4b29696925395571",
+    "title_hash": "8000320f728f2b4d60cf64cf435d2d812d85"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "a3b1da84-9c26-4c3c-b90f-43a0b2b20103",
+    "hash": "4d35354f6f211d71",
+    "title_hash": "80001b691b5b2bbd6cff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "a41a16a0-6afc-452d-a18f-94f0d68f1cda",
+    "hash": "4d15354f6f454d4d",
+    "title_hash": "a202804c1b5b037928ff44ff04df73216321"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "e7ad7dbd-fff5-4af9-a823-f9a09fa3dfd4",
+    "hash": "072b339e17651d79",
+    "title_hash": "a4861b4b1a5b2bbd68ff44b70317489d489d"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "adc02df9-fbe8-4ef9-9bed-a48ea43a9242",
+    "hash": "4fb5374e2f051d5d",
+    "title_hash": "a4a21b5b1a5b297f6cff04ff036d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "53a91058-f98a-48dd-94da-354710a27019",
+    "hash": "7835376f2d09090f",
+    "title_hash": "a0029312482d2a6929e94dd967252f236f93"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "737d82c9-d8e7-4cdb-a207-8e71678addf8",
+    "hash": "7d132f4f4d114d4f",
+    "title_hash": "a002820248ad2a6929f969e954d5160f178f"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "e5a412b9-5cab-486f-a0d3-3f73b33b93ca",
+    "hash": "7d332f2f4d114955",
+    "title_hash": "a022910248a53a6929f96de95645164f178f"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "96c69011-35bd-49f0-bae5-4a8367d32237",
+    "hash": "5d35274f6d111955",
+    "title_hash": "a022914248b52a6929f94dd973212b216f01"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "16c23cde-e1c0-4cdf-ae59-18d64db518d4",
+    "hash": "4be6b32727211d55",
+    "title_hash": "a4821b5b1a5b2b3f6cff04ff03ed5ccd5ccc"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "3cb171ef-42eb-466e-b425-e3c16301c0ca",
+    "hash": "4f95354f6f455d71",
+    "title_hash": "a4821b5b1a5b293f6cff04df034d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "01ba455b-9cd4-4ba2-9bbf-d83b84dcc891",
+    "hash": "4935354e6f451d7d",
+    "title_hash": "a4821b6b1b5b2b3768ff64b703d563216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "ee23ba9f-3f5e-4fe4-95f8-3dd464db997b",
+    "hash": "4f95374e2f050d15",
+    "title_hash": "a4821b6b1a5b2bbf6cff44ff03df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "9c316917-1569-4d95-8729-3b7a0fc39465",
+    "hash": "4fb5b54e2f614971",
+    "title_hash": "a4821b6b1a5b2b3f6cff44f703dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "99d75dbd-6fd2-479d-a5c7-272b4be21d8b",
+    "hash": "4f95354f6f051d71",
+    "title_hash": "a4821b6b1a5b2b3f6cff44ff035d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "8359e15a-52b1-401a-a080-fed4bada7c01",
+    "hash": "4fb5374e6f051d75",
+    "title_hash": "a4821b6b1a5b2b7f6cff44ff03dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "bc89db46-0df6-4ce1-b162-233f5fe1b554",
+    "hash": "4be6232627051d55",
+    "title_hash": "a4861b5b1a5b2bbf6cff44ff03f55ccd5cdd"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "47803242-f744-445b-b645-e6e72b741589",
+    "hash": "171b5b6336c84d6d",
+    "title_hash": "80de80ef00eb944913699b6ec0b4023d033f"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "bf700ec0-1fd3-4971-ab03-51365dc8f4f4",
+    "hash": "4bb5374e6f051d71",
+    "title_hash": "a4861b5b1a592b3f6cff44df0b6d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "cfc0480c-ed2c-4504-b4dc-8881613e9a90",
+    "hash": "4b383663cf5d1d4d",
+    "title_hash": "00001b4b1b5b047d407d49ff01fd1b219b81"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "2408b216-d383-4212-981e-5bc277c962a9",
+    "hash": "0f342663cf5d1d7d",
+    "title_hash": "a4821b7b1a5b287d6cfd44ff09bd9b219b48"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "b5c45f3d-cf12-4db7-b161-9539ed969ca7",
+    "hash": "4bb5374e6f155d71",
+    "title_hash": "a4921b6b1b5b2bbf6cff64b703dd63256b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "5819a8bc-1e4f-4274-b1ee-e583337acdf8",
+    "hash": "4bb5374e6f051d71",
+    "title_hash": "a4861b5b1a5b2bbf6cff44d7037d63256b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "1ae84b5c-d3ad-48a3-9ccc-1dd76cee392c",
+    "hash": "4fb5254e6f055d71",
+    "title_hash": "a4821b5b1a5b2b3f68ff44f702dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "e27be26d-4a5d-4dd5-8e9d-7d4e6c1cc5ed",
+    "hash": "4fb5254f6f051d71",
+    "title_hash": "a4821b6b1a5b2b3f6cff44f7025d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "aae09e17-b881-492c-ba47-8f381c09755d",
+    "hash": "4f95354f2f614971",
+    "title_hash": "a4821b6b1a5b2a7f6cff44ff03dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "505c3777-71ef-425e-9dc6-539a8e11e7cd",
+    "hash": "4fb5374f6f051d55",
+    "title_hash": "a4821b4b1a5b2b7f68ff649f034d63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "87a24550-e25d-47ec-9165-17ed8d15c923",
+    "hash": "4bb5354e6f111d51",
+    "title_hash": "a4821b491b5b2bbf68ff448700dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "db9337e8-3315-4821-a08a-b04bb00d4b05",
+    "hash": "4db5354e6f051d55",
+    "title_hash": "a4821b691a5b2b7f68ff64b700dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "52b16555-78b3-48ba-b47c-9cbb7ac7bbe6",
+    "hash": "47b5354e6f654d79",
+    "title_hash": "80004a1b5b1929fd647d547f08fd63256b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "b79b931d-93b6-46fa-8dff-87abe6dd7170",
+    "hash": "4f95354f6f051d71",
+    "title_hash": "a4821b6b1a5b2b7f68ff44f700df63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "4b224614-6374-4c42-8715-daa0b73ca05c",
+    "hash": "4d35354f6f051d51",
+    "title_hash": "a4821b6b5a5b2b3d68ff44f703dd63216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "da8ac93d-3377-4768-8152-d988a090de2a",
+    "hash": "4f15356f6f451d4d",
+    "title_hash": "a01280861b5b0359287f44ff04df73216b21"
+  },
+  {
+    "name": "Swiftfoot Boots",
+    "scryfall_id": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+    "hash": "4d15354f6f454d4d",
+    "title_hash": "a002a1041b5b035928ff44ff04df63216321"
   },
   {
     "name": "Beast Within",
-    "hash": "4b9c8e4603494551"
+    "scryfall_id": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+    "hash": "4b9c8e4603494551",
+    "title_hash": "880830a372e5319711b749af263fdb01d601"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "cd6d61e9-239d-472b-a603-94290efbdad9",
+    "hash": "0b0f2707054d4971",
+    "title_hash": "880830a772a5319719b749af2d7f42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "400b43aa-c1d2-4435-b863-061f43889422",
+    "hash": "4f3a3e3973494d59",
+    "title_hash": "880830a772a5319711b7492f2a6fd594d99c"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "b6b6c66f-e3e0-4904-ae41-2ecc786f70c5",
+    "hash": "8e91d8d8d6e66369",
+    "title_hash": "542990242443d2acd94ed94cd02ce483c4a6"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "12666334-5c82-4228-bc33-4db2bba127f5",
+    "hash": "864b4d1c9bd8f4b0",
+    "title_hash": "12a11c85526c533e026d227a221b21da21d9"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "2a000bb0-1dc4-4fda-b26d-d89cc8daf930",
+    "hash": "4b0f2707054d4971",
+    "title_hash": "880820a772a5319711b759af2d5f42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "7f419a04-7a18-4ea4-9581-bbc35bec4f16",
+    "hash": "b10646492ae6b676",
+    "title_hash": "000100030e03f10f2ed2365bda581b895b5b"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "da5775cc-7df2-4494-866e-216446ffddff",
+    "hash": "0b0e278723494975",
+    "title_hash": "4b11626172a5394f106f4cad290dc734832c"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "ccac70d4-6e04-4802-8bb8-021368a40e14",
+    "hash": "4b737131514d4d71",
+    "title_hash": "881020e772a5319711b7492f2a7d75052505"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "a92582ef-3305-45f9-ba8d-e22ce5381fe8",
+    "hash": "4b0f2705054d4971",
+    "title_hash": "000020a372a5319711b749af2d7d42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "79cd18e8-bffd-4937-b912-1b09bb4d2d4c",
+    "hash": "0b0f2707074d4971",
+    "title_hash": "880820a772a5319719b749af2f7f42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "15d24a9b-05a0-4759-80eb-22743ed5c228",
+    "hash": "4771616105494971",
+    "title_hash": "880820a772a5319711b7492f26654f1d6b19"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "601c59cf-f3df-4003-9ae9-613a1d4a620b",
+    "hash": "4b0f2705054d4971",
+    "title_hash": "000020a372a5319719b7592f2d7d42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "70ead8c3-e350-4d85-9e06-818da15cb266",
+    "hash": "4b0f2707014d4971",
+    "title_hash": "000032a772a5319711b759af2d7d42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "eb40c41c-f5f9-4323-b6ac-e28e405909d0",
+    "hash": "4b0f2707014d4971",
+    "title_hash": "800030a772a5319711b7492f2d7d42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "0072db20-b134-47bd-9b5b-a19a131ee738",
+    "hash": "4377514b23495131",
+    "title_hash": "8000320f728f334d714f494f23dd2f7d3d3d"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "05df0ecf-9161-4515-8511-fb042b9562ae",
+    "hash": "4377514b23495131",
+    "title_hash": "0000320f728f324d714f494f03dd2f7d3d3d"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "2baf505b-ea99-470b-ac87-fd4fb8f5f322",
+    "hash": "4b2db3474d194551",
+    "title_hash": "0000320f728f334d714f494f27dd5b115e91"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "44e63c67-f7ae-4481-a27d-648fd4e98560",
+    "hash": "4973713151555571",
+    "title_hash": "880a22e772a5199709670927203d77056505"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "78dc4043-5eba-4917-bb95-3b624fa26c3a",
+    "hash": "4b63713151657149",
+    "title_hash": "a0028022706532ab31b7596f08ad74852c85"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "c6a30538-8a7b-425e-a9ae-562e527151ec",
+    "hash": "4b737131114d4d71",
+    "title_hash": "890a32a770a5319719a7492f263575856547"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "fb961f73-e352-4373-b2ae-1730b654640c",
+    "hash": "4b2f2707054d4971",
+    "title_hash": "a81a32a772a5319719b7093f373f529555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "518e4f19-04c4-4829-980b-a2052e9f11b9",
+    "hash": "0b2f2787054d4971",
+    "title_hash": "8c1232e770a5319719a7498f2755c2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "1eb2fba2-fa50-4e69-aadb-d28479f821b9",
+    "hash": "0b2f2787054d4971",
+    "title_hash": "881a32e772a5319719b709372771c2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "2df1045c-0186-45e8-aed2-807528fc1aba",
+    "hash": "0b0f2787054d4971",
+    "title_hash": "8d1a32e776a5319719b7092f2771c2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "de50c5d4-6599-4894-a8d7-01d104fc97fd",
+    "hash": "0b2f2787054d4971",
+    "title_hash": "8c1a32a772a5319719b7493f2677c2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "a23446e7-8573-4e8e-8698-e4ca62424416",
+    "hash": "33479b3f2c39352b",
+    "title_hash": "8de21fe64fe64e8e0e8c0f2d1e253e2c3cac"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "50b063b2-020f-41ae-b2ce-b34c49cda4f5",
+    "hash": "0b2f2787054d4971",
+    "title_hash": "881a32a772a5319719b749af277bc2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "6dc4dfa3-527f-4401-bc76-32d81e9f6ef1",
+    "hash": "0b0f278705554171",
+    "title_hash": "891a32a772a5319719b759af2779c29455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "c5454c02-db06-4023-bf56-3fcd5f8a189e",
+    "hash": "0b0f2787054d4971",
+    "title_hash": "8d0a32a772a5319719a759af275bc2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "299f1f93-ecee-4ed8-a77e-6ebc4b85328d",
+    "hash": "21636131512d0507",
+    "title_hash": "a81291a624592e53126348c1380d2c474c45"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "e228bede-5972-4381-969b-9de26e570117",
+    "hash": "0b0f278705554171",
+    "title_hash": "881232a772a531d719e759af2377c2b455ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "3b1244ee-e68b-422d-a723-cb537ad19cce",
+    "hash": "0b2f2717154d4971",
+    "title_hash": "881a32e772a5319719a74927271142b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "dc259874-5341-4cad-8766-73931f9914c4",
+    "hash": "4b0f278705554171",
+    "title_hash": "8c1232a772e533d719a7592f2755c2b454ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "edf4a131-5f29-46c0-9c73-719d1112d57a",
+    "hash": "0b0f270705554171",
+    "title_hash": "8c1a30e770a5319711a759af297f42b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "ab3e096a-d6e8-4148-bbea-f26fc67e2fe2",
+    "hash": "4b0f278705554171",
+    "title_hash": "8c1232a772e531d719b7592f2775c2b454ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "808aff4d-422d-4ead-8f15-d86efe8d4c0f",
+    "hash": "4b737131514d4d71",
+    "title_hash": "880a30e772a5319711a759af263774056445"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "bfd8bfec-4714-4779-b478-847f44e1d863",
+    "hash": "0b0f2787014d4971",
+    "title_hash": "881a20e772a5319719a7492f2751c2b555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "a172f74b-fcd5-456c-8a95-505dbd05e899",
+    "hash": "0b0f2787014d4971",
+    "title_hash": "8c0a32e372e5339711b7592f254fc29555ed"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "76f8a300-44a8-4a70-93d1-64333c13f6f2",
+    "hash": "4b0f2707014d494b",
+    "title_hash": "a002844a706730ab31af59af294d42b542ad"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "b0a99f59-627d-4cba-a27c-5b38b12369ac",
+    "hash": "4b7371315165654b",
+    "title_hash": "a0028522726732ab31b759a7092d76857d05"
+  },
+  {
+    "name": "Beast Within",
+    "scryfall_id": "ce5b6d19-22e3-4f57-8f4d-a17e982286c7",
+    "hash": "4b63713151657549",
+    "title_hash": "a0028022706532ab31b7596f08ad74052c85"
   },
   {
     "name": "Nature's Lore",
-    "hash": "4f0f0f19014d4d61"
+    "scryfall_id": "6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d",
+    "hash": "4f0f0f19014d4d61",
+    "title_hash": "880820a772e5139709b7492f36476a3d683d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "deb0e799-1920-4cd9-acd2-2df9df333712",
+    "hash": "03676347074d4d71",
+    "title_hash": "800030a772a5339709b7492f3337642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "7afc4a15-5ff8-457a-aa62-803b2d78d912",
+    "hash": "4b0d16160f454971",
+    "title_hash": "881030e772a5139709b749af3235539973e9"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "7caedde3-8a02-4384-b8f5-5529b0ed27a5",
+    "hash": "03676347074d4d71",
+    "title_hash": "880820e772a5139709a7492f3317642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "9ec73912-aa0a-475b-b22a-ad71e8d9d0a8",
+    "hash": "26a6b0948ed8e069",
+    "title_hash": "40216d49752fb498ac38cc68cc58d5341524"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "5b42a79a-1f08-4e15-b40e-c993307ae066",
+    "hash": "03676347074d4d71",
+    "title_hash": "880830e772a5139709a7492f3317642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "01c2b71a-492d-431c-90ba-173781ba8815",
+    "hash": "438e8ea703594571",
+    "title_hash": "8d30320f720f334d614f494f23ddca24cb0c"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "b5bec40e-d97b-4d13-a77f-128baf4cca14",
+    "hash": "ed4f9b3b19432f69",
+    "title_hash": "8992b2d4b4f749f336f3b6e3cd66cd360c79"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "f5615c05-eb1e-4d27-a323-72d643d7c1d8",
+    "hash": "03676347074d4d71",
+    "title_hash": "000022a772a5339709a7492f3317642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "cbea76e1-7d51-4868-a7a4-74b4933c7c5b",
+    "hash": "034363c7074d4d75",
+    "title_hash": "881222e772e5339709f749273277642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "a78584e8-bb82-4977-a27d-68b1befe9b3b",
+    "hash": "03676347074d4d71",
+    "title_hash": "800030a372a5339709a7492f3257642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "ed3e1d00-effa-46ac-a899-030c0eb149ac",
+    "hash": "1767634747311107",
+    "title_hash": "a4129b4604592c5b1a731af3402d642d403d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "761adafd-0bf5-4bab-95d4-8362954c1019",
+    "hash": "034363c7074d4d75",
+    "title_hash": "881222e772e5339709f749273277642d642d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "543d1e79-cac6-455c-9fda-f13c849579d6",
+    "hash": "4b494716194d4d61",
+    "title_hash": "a91a32e772a5139749a749a7367578cc38cd"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "a2a64307-b0ab-4f28-ad37-47d8b4c8b882",
+    "hash": "4bc9c7161b4d4d61",
+    "title_hash": "891232e772a5319709a7492f3271f9cc38cd"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "9f9f5e0c-8bf4-46ab-ad79-332ceeaed3d5",
+    "hash": "190e36454d0f970e",
+    "title_hash": "965e0561194311c31b131b5721436b59c90d"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "b1ce11c3-61bc-4391-b316-945661cfeaa9",
+    "hash": "4f4d0d13434d514b",
+    "title_hash": "a002a402706532ab11b74ce7080d61e533e5"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "53b43b19-c2d3-49ec-88ca-bcd37adcd4af",
+    "hash": "4f4d0d93415d4971",
+    "title_hash": "a80220a372a5139709b749a72e1b71e53365"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "a68b86e1-12dd-4248-963d-19c390d2e320",
+    "hash": "4f4d0d1341454171",
+    "title_hash": "800076e776e51ba704b76cef0a3d51e53365"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "430ab1e8-0fb9-48ed-8a49-b151b660de6a",
+    "hash": "4f4d0d13434d514b",
+    "title_hash": "a002840a706532ab10b74ce70c0d61e533e5"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "ec1242d5-978d-41d0-8f62-56319f0c2826",
+    "hash": "250b393355270707",
+    "title_hash": "a402800024592e531a734ce1221b125b18db"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "02a56bce-fd1c-46ab-a941-61f2ef93dc9d",
+    "hash": "b4868292b2aaa286",
+    "title_hash": "40054987a458ac529a72c8e0e624e22ce62c"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "f43fb749-5672-4a5c-ac89-e443195b95bc",
+    "hash": "25090d0521253347",
+    "title_hash": "a002992624592e531a735ca108db094f0937"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "d5242227-d033-4e03-b1e6-b334b17bb158",
+    "hash": "5d4d0d13431d3345",
+    "title_hash": "a0028146245926531b731ca34369336b33ef"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "00a4ffc1-7731-42d9-b970-2a8d84cba14d",
+    "hash": "b4868292b2a29286",
+    "title_hash": "400559a7a458ac529a72c8e0e62ce22ce62c"
+  },
+  {
+    "name": "Nature's Lore",
+    "scryfall_id": "668d2969-b6b7-4507-bdd4-20bbaa68035a",
+    "hash": "250d397355250347",
+    "title_hash": "a8a2a01d0c590e730ce34881221b125b08db"
   },
   {
     "name": "Worldly Tutor",
-    "hash": "430f0f8b434d4949"
+    "scryfall_id": "f39aa2e9-e294-4ce6-bf5e-e1f579101a7a",
+    "hash": "430f0f8b434d4949",
+    "title_hash": "8c0a30a770a5339b68f76ca73333592d510d"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "8d3569de-ff5e-44a2-94a2-86e994d2a0f1",
+    "hash": "52212331e8053171",
+    "title_hash": "003d003e8016ed903bc033c8f988a20aa217"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "16b4d0a8-3270-4e53-9f1d-90f995c3b712",
+    "hash": "7aabe9cbc93b776d",
+    "title_hash": "bb6e1a788af30c65936593a5ccc6a1de118e"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "ba6706ed-f05b-411f-afa5-f6154f718c80",
+    "hash": "310f0f8b61332307",
+    "title_hash": "a002910624590c591b630ae14da9710d58cd"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "fb6b6fbe-cb6f-4d0d-b3eb-f9629d6784b3",
+    "hash": "4d375953136d5171",
+    "title_hash": "881a32a772a5239728b76c97362549db09db"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "b34d9054-5ad8-4a7d-a5c8-58bc39051834",
+    "hash": "8e96929ae2b2aa86",
+    "title_hash": "40454a8784188c5a8b72cae0e9e6a16eb27a"
+  },
+  {
+    "name": "Worldly Tutor",
+    "scryfall_id": "f00115bc-b551-4bf5-a121-bebb37201575",
+    "hash": "0d17131b67072745",
+    "title_hash": "a002994624190e5b0a6348a169c7216f327b"
   },
   {
     "name": "Green Sun's Zenith",
-    "hash": "4f8e32230f715571"
+    "scryfall_id": "70291c7b-a86f-4466-8502-c28765a89b2a",
+    "hash": "4f8e32230f715571",
+    "title_hash": "891a72a772a5355753271a2f26a1c4dcc4cc"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "b090cb9e-fcdd-4fc2-8e5d-b63511f83a13",
+    "hash": "84caa66765192c2c",
+    "title_hash": "d461d3c7ec9bd8dbda8ca6238239e2799c58"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "791cd48b-2ff7-4c78-bda5-8f2ce41ee68d",
+    "hash": "0c9e32234d711965",
+    "title_hash": "00000c394c792b732a2340f940fd40fd497d"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "586fdc7a-add9-4ed6-88f6-188061647c31",
+    "hash": "0d0f33234f070f2b",
+    "title_hash": "b00220d3059d2ad32cd324d3422564d864c8"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "01794178-cf41-454c-ac37-1d8b18e42db2",
+    "hash": "4f8e32230f714d71",
+    "title_hash": "8c1a30e772a5359713271a3f2337c4dcc4cc"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "9781b0d5-2ea0-49ed-ba8a-f61dbed840e0",
+    "hash": "698e32230d714949",
+    "title_hash": "a10288b837073d053d075a073b056cc544dd"
+  },
+  {
+    "name": "Green Sun's Zenith",
+    "scryfall_id": "02335747-54e3-4827-ae19-4e362863da9b",
+    "hash": "4f8e32230f715149",
+    "title_hash": "a00284267065388b35374a2f272d50f544dd"
   }
 ]
