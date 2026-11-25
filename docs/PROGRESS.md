@@ -247,3 +247,25 @@ The user found Karn, the Great Creator + Mycosynth Lattice absent from the web s
 - Worst controlled recognition condition received a development-only recovery probe. Kept conservative hash rescue for tiny crops after a one-card gain on 37 independent prints.
 
 - Completed the five-condition reserved benchmark, both PNG charts, the presentation brief and AI disclosure. Updated the handoff and closed the follow-up backlog.
+
+- Artwork index: 0 cached, 49,924 pending; scheduled 49,924.
+
+- Artwork index: 1,051 descriptors saved.
+
+- Artwork index: 2,063 descriptors saved.
+
+- Artwork index: 3,074 descriptors saved.
+
+- Artwork index: 3,742 cached, 46,182 pending; scheduled 46,182.
+
+- Artwork index: 4,766 descriptors saved.
+
+- Artwork index: 5,661 cached, 44,263 pending; scheduled 44,263.
+
+- Artwork index: 6,685 descriptors saved.
+
+- Artwork index: 7,709 descriptors saved.
+
+- Artwork index: 8,733 descriptors saved.
+
+- Artwork index: 9,757 descriptors saved.

@@ -1,0 +1,113 @@
+(() => {
+  const cosines = new Map();
+  const bits = values => Array.from({length: 8}, (_, i) =>
+    values.slice(i * 8, i * 8 + 8).reduce((byte, bit) => (byte << 1) | Number(bit), 0));
+  function pixels(canvas, x, y, w, h, width, height) {
+    const reduced = document.createElement('canvas');
+    reduced.width = width;
+    reduced.height = height;
+    const context = reduced.getContext('2d', {willReadFrequently: true});
+    context.drawImage(canvas, x, y, w, h, 0, 0, width, height);
+    return context.getImageData(0, 0, width, height).data;
+  }
+  const grayscale = rgba => Array.from({length: rgba.length / 4}, (_, i) =>
+    Math.round(.299 * rgba[4 * i] + .587 * rgba[4 * i + 1] + .114 * rgba[4 * i + 2]));
+  function dhash(gray) {
+    return bits(Array.from({length: 64}, (_, i) => {
+      const position = i + Math.floor(i / 8);
+      return gray[position] > gray[position + 1];
+    }));
+  }
+  function phash(gray, n) {
+    if (!cosines.has(n)) {
+      cosines.set(n, Array.from({length: 8}, (_, k) => Array.from({length: n}, (_, i) =>
+        Math.cos(Math.PI * (i + .5) * k / n) * (k === 0 ? Math.SQRT1_2 : 1))));
+    }
+    const cos = cosines.get(n), coefficients = [];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      let total = 0;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        total += gray[j * n + i] * cos[y][j] * cos[x][i];
+      }
+      coefficients.push(x || y ? total : 0);
+    }
+    const sorted = [...coefficients].sort((a, b) => a - b);
+    return bits(coefficients.map(value => value > (sorted[31] + sorted[32]) / 2));
+  }
+  function descriptor(image) {
+    const canonical = document.createElement('canvas');
+    canonical.width = 160;
+    canonical.height = 224;
+    canonical.getContext('2d').drawImage(image, 0, 0, 160, 224);
+    const art = [16, 32, 128, 84];
+    const result = [];
+    const crop = document.createElement('canvas');
+    for (const n of [16, 32]) {
+      crop.width = n;
+      crop.height = n;
+      crop.getContext('2d').drawImage(canonical, ...art, 0, 0, n, n);
+      result.push(...dhash(grayscale(pixels(crop, 0, 0, n, n, 9, 8))),
+        ...phash(grayscale(pixels(crop, 0, 0, n, n, n, n)), n));
+    }
+    result.push(...dhash(grayscale(pixels(canonical, 0, 0, 160, 224, 9, 8))));
+    const rgba = pixels(canonical, ...art, 128, 84), hist = Array(12).fill(0);
+    for (let i = 0; i < rgba.length; i += 4) {
+      for (let channel = 0; channel < 3; channel++) hist[4 * channel + (rgba[i + channel] >> 6)]++;
+    }
+    return result.concat(hist.map(count => Math.round(1020 * count / rgba.length)));
+  }
+  const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
+  let indexPromise;
+  function loadIndex() {
+    if (!indexPromise) {
+      window.MTG_ART_ROWS = [];
+      indexPromise = Promise.all((window.MTG_ART_SHARDS || []).map(file => new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'data/art/' + file;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      }))).then(() => window.MTG_ART_ROWS.map(([name, hex]) =>
+        [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16))]))
+        .catch(() => { indexPromise = null; return []; });
+    }
+    return indexPromise;
+  }
+  window.matchCardArtwork = async image => {
+    const entries = await loadIndex();
+    if (!entries.length) return [];
+    const query = descriptor(image);
+    const names = new Map();
+    for (const [name, ref] of entries) {
+      let art = 0, whole = 0, hist = 0;
+      for (let i = 0; i < 32; i++) art += pop[ref[i] ^ query[i]];
+      for (let i = 32; i < 40; i++) whole += pop[ref[i] ^ query[i]];
+      for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
+      const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530;
+      if (score > (names.get(name) || 0)) names.set(name, score);
+    }
+    return [...names].sort((a, b) => b[1] - a[1]).slice(0, 15)
+      .map(([name, score]) => ({name, score}));
+  };
+  window.matchCard = async (image, catalog, ocr = true) => {
+    const artwork = await window.matchCardArtwork(image);
+    let titles = [];
+    if (ocr && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
+      try { titles = await window.scanCardTitle(image, catalog); } catch (_) { /* Artwork remains available. */ }
+    }
+    if (!artwork.length && !titles.length) throw new Error('Recognition unavailable');
+    const titleScores = new Map(titles.map(({name, score}) => [name, score]));
+    const artScores = new Map(artwork.map(({name, score}) => [name, score]));
+    const names = new Set([...artScores.keys(), ...titleScores.keys()]);
+    const candidates = [...names].map(name => {
+      const art = artScores.get(name) || 0;
+      const title = titleScores.get(name) || 0;
+      const score = title >= .65 ? .74 * (art || .60) + .26 * title : art;
+      return {name, score, art, title};
+    }).sort((a, b) => b.score - a.score).slice(0, 5);
+    const [first, second] = candidates;
+    const lead = (first?.score || 0) - (second?.score || 0);
+    const name = first && ((first.art >= .80 && lead >= .025) || (first.title >= .92 && lead >= .012)) ? first.name : '';
+    return {name, candidates};
+  };
+})();

@@ -1,0 +1,73 @@
+﻿"""Explainable card value and board synergy from public card/game metadata."""
+from collections import Counter
+from functools import lru_cache
+import json
+from math import log1p
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LINKS = (
+    ("blink", "ETB payoff", "can blink", "to retrigger its enters ability"),
+    ("untap/doubler", "mana engine", "can support", "by reusing or doubling mana production"),
+    ("draw engine", "cost reducer", "supports", "by supplying cards to cast at lower cost"),
+)
+ENGINE_ROLES = {"mana engine", "draw engine", "untap/doubler", "blink", "ETB payoff", "cost reducer", "board-count scaler", "token maker"}
+
+
+@lru_cache(maxsize=1)
+def local_metadata():
+    root = ROOT / "data"
+    cards = {card["name"]: card for card in json.loads((root / "card_catalog.json").read_text(encoding="utf-8"))}
+    metadata = json.loads((root / "value_metadata.json").read_text(encoding="utf-8")) if (root / "value_metadata.json").exists() else {}
+    return cards, metadata
+
+
+def value_synergy(names, cards, roles, metadata, postings):
+    board = []
+    counts = Counter()
+    scalers = []
+    links = []
+    for name in names:
+        if name not in cards:
+            continue
+        card = cards[name]
+        rank = card.get("edhrec_rank")
+        mana = card.get("mana_value")
+        tags = roles.get(name, [])
+        combos = len(postings.get(name, []))
+        types, scale_types = metadata.get(name, ([], []))
+        counts.update(types)
+        counts.update(["permanent"] if types else [])
+        fields = {
+            "rank": 35 * max(0, 1 - log1p(rank) / log1p(32643)) if rank else 0,
+            "combos": 25 * min(1, log1p(combos) / log1p(500)),
+            "roles": 25 * min(1, len(set(tags) & ENGINE_ROLES) / 3),
+            "mana": 15 / (1 + mana / 3) if mana is not None and "land" not in types else 0,
+        }
+        board.append({"name": name, "value": round(sum(fields.values()), 1), "badges": tags, "breakdown": fields})
+        for kind in scale_types:
+            scalers.append((name, kind))
+    unique = list(dict.fromkeys(row["name"] for row in board))
+    for source, target, verb, reason in LINKS:
+        for left in unique:
+            for right in unique:
+                if left != right and source in roles.get(left, ()) and target in roles.get(right, ()):
+                    links.append(f"{left} {verb} {right} {reason}.")
+    scale_hits = [(name, kind, counts[kind]) for name, kind in dict.fromkeys(scalers) if counts[kind]]
+    base = sum(sum(row["breakdown"].values()) for row in board) / max(1, len(board))
+    breakdown = dict(base=round(.65 * base, 2), links=round(25 * min(1, len(links) / 3), 2),
+                     scalers=round(10 * min(1, sum(n for _, _, n in scale_hits) / 7), 2))
+    return {
+        "percent": round(sum(breakdown.values()), 1), "breakdown": breakdown, "cards": board,
+        "explanation": links + [f"{name} scales with the {n} {kind} card(s) on this board."
+                                for name, kind, n in scale_hits],
+    }
+
+
+def print_value(result):
+    parts = result["breakdown"]
+    print(f"Value/Synergy: {result['percent']:.1f}% (heuristic; card value {parts['base']}, pair links {parts['links']}, board scalers {parts['scalers']} points)")
+    for card in result["cards"]:
+        print(f"  {card['name']}: {card['value']:.1f}/100 [{', '.join(card['badges']) or 'no role badge'}]")
+    for explanation in result["explanation"]:
+        print(f"  {explanation}")

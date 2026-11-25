@@ -21,3 +21,6 @@ real_photos/
 checkpoints/
 .pythons/
 .venv312/
+
+NOTIFY.txt
+.notify_topic

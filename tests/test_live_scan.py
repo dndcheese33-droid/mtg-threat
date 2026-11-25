@@ -29,3 +29,51 @@ def test_sleeve_fallback_separates_cards_on_colored_mat():
             and abs(bw - width) <= 5 and abs(bh - height) <= 5
             for bx, by, bw, bh in boxes
         )
+
+
+def test_tracking_keeps_a_name_only_on_stable_overlaps():
+    from live_scan import track_boxes
+
+    tracks = track_boxes([], [(10, 20, 80, 110)])
+    assert tracks[0]["stable"] == 1
+    tracks[0]["name"] = "Sol Ring"
+    tracks = track_boxes(tracks, [(12, 20, 80, 110)])
+    assert tracks[0]["name"] == "Sol Ring" and tracks[0]["stable"] == 2
+    tracks = track_boxes(tracks, [(130, 20, 80, 110)])
+    assert tracks[0]["name"] == "" and tracks[0]["stable"] == 1
+
+
+def test_replay_frame_and_overlays_without_a_camera(tmp_path):
+    from live_scan import ReplayFrameSource, annotate_tracks
+
+    image = np.zeros((90, 140, 3), dtype=np.uint8)
+    fixture = tmp_path / "board.png"
+    assert cv2.imwrite(str(fixture), image)
+    source = ReplayFrameSource(cv2, fixture)
+    frame = source.read()
+    assert np.array_equal(source.read(), frame)
+    overlay = annotate_tracks(frame, [{"box": (40, 40, 36, 44), "name": ""},
+                                      {"box": (89, 40, 36, 44), "name": "Sol Ring"}], cv2)
+    assert overlay[40, 43].tolist() == [60, 191, 255]
+    assert overlay[40, 92].tolist() == [40, 220, 100]
+    assert not frame.any()
+
+
+def test_local_preview_displays_saved_frame_and_handles_keys(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pygame = pytest.importorskip("pygame")
+    from live_scan import PreviewWindow
+
+    window = PreviewWindow()
+    try:
+        fixture = np.zeros((48, 80, 3), dtype=np.uint8)
+        assert window.show(fixture, cv2) == ""
+        for key in ("c", "r", "a"):
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN, unicode=key))
+            assert window.show(fixture, cv2) == key
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
+        assert window.show(fixture, cv2) == "q"
+    finally:
+        window.close()

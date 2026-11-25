@@ -13,8 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "recognition"))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scoring"))
 
 from recognize import identify  # noqa: E402
-from combo_engine import analyze_board  # noqa: E402
+from combo_engine import analyze_board, load_index  # noqa: E402
 from scorer import score_card  # noqa: E402
+from value_synergy import local_metadata, print_value, value_synergy
 from roles import role_scores, threat_explanation  # noqa: E402
 from unlisted import estimate_unlisted  # noqa: E402
 from scryfall_prices import fetch_prices  # noqa: E402
@@ -55,11 +56,12 @@ def main():
     board = ([identified_name] if identified_name else []) + (args.cards or [])
     score = score_card(identified_name) if identified_name else None
     combo_index = ROOT / "data" / "combo_index.json"
-    combos = analyze_board(board, index_path=combo_index) if combo_index.exists() else {"complete": [], "near": []}
+    index = load_index(combo_index) if combo_index.exists() else {}
+    combos = analyze_board(board, index=index)
     role_path = ROOT / "data" / "role_index.json"
     roles = json.loads(role_path.read_text(encoding="utf-8")) if role_path.exists() else {}
     prices = fetch_prices(board) if args.fetch_price else {}
-    role_score = role_scores(board, roles, prices)
+    role_score = role_scores(board, roles, prices, combos["complete"])
     unlisted = estimate_unlisted(board, roles, combos["complete"], combos["near"])
 
     print(f"Cards: {', '.join(board) if board else 'Unrecognized'}")
@@ -69,11 +71,13 @@ def main():
     print(f"Near-combos: {len(combos['near'])}")
     for combo in combos["near"]:
         print(f"  {combo['id']}: missing {combo['missing']}")
-    print(f"Combo score: {score['score']}/10 ({score['reason']})" if score else "Combo score: unavailable (no card was confidently identified)")
-    print(
-        f"Value score: {role_score['value']}/10 (mean price ${role_score['mean_price_usd']:.2f})"
-        if role_score["value"] is not None else "Value score: unavailable (use --fetch-price for transient Scryfall prices)"
-    )
+    print(f"Combo score: {min(10, 5 * len(combos['complete']) + 2 * len(combos['near']))}/10")
+    if score:
+        print(f"Identified card combo participation: {score['score']}/10. {score['reason']}")
+    cards, metadata = local_metadata()
+    print_value(value_synergy(board, cards, roles, metadata, index.get("by_card", {})))
+    if prices:
+        print(f"Optional transient mean price: {role_score['mean_price_usd']}")
     print(f"Stax score: {role_score['stax']}/10")
     print("Roles: " + (", ".join(role_score["roles"]) or "none indexed"))
     print(threat_explanation(board, roles, combos["complete"], combos["near"]))

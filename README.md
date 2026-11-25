@@ -84,3 +84,9 @@ Optional CPU vision dependencies for perspective detection and title OCR are lis
 The current snapshot contains 32,643 Commander-legal names and 123,431 local Spellbook combos. A shared name table and 256 lazy script shards support search and analysis directly from disk. Web data totals 114.13 MB, with a 477 KB maximum shard and every file below 20 MB. Experimental browser OCR and detection load pinned jsDelivr assets. See [the handoff](docs/HANDOFF.md) for measurements and demo instructions.
 
 Optional value scoring uses transient Scryfall named-card API prices only when `--fetch-price`/`--scryfall-prices` is explicitly supplied. Requests use HTTPS verification, a descriptive User-Agent, and 120 ms pacing; results stay in memory and are not exported, cached, or logged. This does not claim a standalone price-data redistribution license.
+## Recognition artwork input
+
+The Scryfall Unique Artwork manifest advertises 39,387,242 compressed bytes for the 2026-11-25 snapshot. An artwork index run streams small card renders individually into memory and retains only derived descriptors and printing IDs. Network traffic scales with artwork count. Card art belongs to its respective rights holders and is excluded from web assets. [Scryfall bulk data](https://scryfall.com/docs/api/bulk-data) · [Scryfall image documentation](https://scryfall.com/docs/api/images)
+## Optional recognition experiment input
+
+SqueezeNet 1.1 opset 7 ONNX is a 4,956,208-byte pretrained ImageNet model from the ONNX Model Zoo. The repository uses Apache-2.0. This model runs locally for a separate development benchmark. It is not included in the browser or production recognizer. [Model Zoo entry](https://github.com/onnx/models/tree/main/validated/vision/classification/squeezenet) · [Repository license](https://github.com/onnx/models/blob/main/LICENSE)

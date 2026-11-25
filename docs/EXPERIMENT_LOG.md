@@ -531,3 +531,29 @@ One transformation per condition on the same 111 reserved printings, covering 37
 | JPEG (quality 12) | 101/111 | 101/111 | 4 | 148.7 |
 
 Charts are available in results/accuracy_vs_catalog.png and results/recognition_degradation.png.
+
+## Stax restriction and lock signals
+
+Agent-labeled tests/stax_labels.csv has 30 cards with sustained opponent or shared restrictions and 30 controls. Mycosynth Lattice is a control on its own. Before: TP 5, FP 0, FN 25, TN 30 (100% precision, 16.67% recall). After: TP 27, FP 0, FN 3, TN 30 (100% precision, 90% recall). This is a curated development benchmark. The shared score now adds five per distinct restriction card and five if a complete combo has a Spellbook lock result, capped at ten. Karn alone goes from 0 to 5 and Karn plus Lattice goes from 0 to 10.
+
+## Value and synergy
+
+Before: the web UI displayed unavailable and Python had optional price-only value. After: both surfaces report a metadata-only board percentage, component contributions, card badges and explanatory links. Tests cover Urza, Deadeye and artifact counts, and Unwinding Clock and two mana rocks. This score has no predictive calibration.
+
+## Restriction and recognition iteration
+
+Additional restriction patterns recovered the three missed curated labels (Winter Orb, Static Orb and Ethersworn Canonist). The same 60-card agent-labeled sample now measures TP 30, FP 0, FN 0, TN 30. This is development coverage, as the sample informed the rules. Edge verified Karn plus Lattice scores 10/10 with one complete lock.
+
+Image-first matching uses two scales of dHash and pHash on a fixed art crop, a coarse whole-card dHash, and RGB histogram bins. On the frozen synthetic final set, 12 cards were staged at each width across six boards. It uses separate local alternate printing IDs excluded from the seed reference, with perspective, rotation, glare, blur and overlap. These synthetic results are optimistic. Baseline and new matcher use the same v5 geometry. Top five includes candidates on abstained detections, while top one requires a confident name.
+
+| Width | Detection recall | Proposals | Old top 1 / top 5 | Image-first top 1 / top 5 | Old / new mean ms per board |
+|---:|---:|---:|---:|---:|---:|
+| 80 px | 5/12 | 32 | 0/12 / 0/12 | 2/12 / 3/12 | 3783 / 3699–3764 |
+| 120 px | 7/12 | 23 | 0/12 / 0/12 | 1/12 / 2/12 | 2654 / 2665–2718 |
+| 200 px | 8/12 | 19 | 5/12 / 5/12 | 3/12 / 6/12 | 2459 / 2461–2494 |
+
+Contour-only art-v4 detected 2, 1 and 4 of 12 cards respectively. Line recovery v5 improved recall while producing false boxes, and active board recognition is slower. The dev-calibrated alternate art cutoff v6 admitted three additional correct 120 px dev predictions without new incorrect predictions in that dev sample. It left all final results unchanged, so the original cutoff was retained.
+
+The separate SqueezeNet 1.1 development comparison used the same four reference prints per name, 12 distinct alternate queries resized to 80 px, and no OCR. Hashes gave 5/12 top one and 9/12 top five at 2.57 ms/query. The pretrained model gave 5/12 and 7/12 at 8.94 ms/query. The model was excluded from the product. [ONNX Model Zoo source](https://github.com/onnx/models/tree/main/validated/vision/classification/squeezenet)
+
+On the saved NexiGo frame, ten card instances were labeled from visible titles and card art. The current detector returned ten regions. Against the in-progress artwork index, 2/10 labels got confident correct names and 8/10 appeared in top-five lists using one-to-one matching. The labels are agent-reviewed, the artwork crawl prioritized the visible card names, and this single frame is not an independent real-world benchmark. The prior OCR-only run had no confident names.

@@ -9,7 +9,22 @@ ROLE_PATTERNS = {
     "untap/doubler": [r"\buntap\b", r"\bdouble the number\b", r"\btwice that many\b", r"\btrigger(?:s)? an additional time\b"],
     "blink": [r"\bexile .* then return .* to the battlefield\b", r"\breturn .* to the battlefield under .* control\b"],
     "ETB payoff": [r"\bwhen(?:ever)?\b[^.;]*\benters(?: the battlefield)?\b", r"\b(?:artifact|creature|permanent) entering causes .* triggered ability\b"],
-    "stax lock": [r"\bplayers can't\b", r"\bcan't untap\b", r"\bspells .* cost .* more to cast\b", r"\bopponents can't\b"],
+    "stax lock": [
+        r"\b(?:players?|opponents?) can't (?:cast|play|draw|search|activate|attack|untap)\b",
+        r"\beach (?:player|opponent) [^.;]* can't (?:cast|play|draw|search|activate|attack|untap)\b",
+        r"\bactivated abilities of [^.;]+ can't be activated\b",
+        r"\b(?:creatures|spells|each creature|each spell) [^.;]*can't (?:attack|be cast)\b",
+        r"\bspells? [^.;]*costs? [^.;]+ more to cast\b",
+        r"\beach spell that would cost less than [^.;]* costs? [^.;]* to cast\b",
+        r"\b(?:don't|can't) untap during [^.;]*untap steps?\b",
+        r"\b(?:players?|opponents?) skip (?:their |the )?untap steps?\b",
+        r"\b(?:artifacts|creatures|lands|permanents)\b(?! you control\b)[^.;\n]*\benter tapped\b",
+        r"\b(?:opponents?|players?) (?:can't search|would search a library)\b",
+        r"\bcontrol your opponents while they're searching\b",
+        r"\bcard would be put into an opponent's graveyard [^.;]*instead exile it\b",
+        r"\bcan't be countered and [^.;]*opponents can't cast\b",
+    ],
+    "cost reducer": [r"\bspells? [^.;]*costs? [^.;]+ less to cast\b"],
     "board-count scaler": [r"\bfor each (?:creature|artifact|enchantment|land|permanent)", r"\bnumber of (?:creatures|artifacts|enchantments|lands|permanents) you control\b"],
     "life gain": [r"\byou gain .* life\b", r"\bwhenever you gain life\b"],
     "lifelink": [r"\blifelink\b"],
@@ -21,8 +36,21 @@ COMPILED = {role: [re.compile(pattern, re.IGNORECASE) for pattern in patterns] f
 
 def tag_oracle_text(text):
     """Return role labels matching explicit oracle-text patterns."""
-    text = text or ""
+    text = (text or "").replace("\u2019", "'")
     return [role for role, patterns in COMPILED.items() if any(pattern.search(text) for pattern in patterns)]
+
+
+LOCK_RESULT = re.compile(
+    r"\b(?:soft |hard )?lock(?:out)?\b|"
+    r"\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|"
+    r"\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b",
+    re.IGNORECASE,
+)
+
+
+def combo_produces_lock(combo):
+    return any(LOCK_RESULT.search(result["name"].replace("\u2019", "'"))
+               for result in combo.get("results", []))
 
 
 def threat_explanation(card_names, role_index, complete_combos=(), near_combos=()):
@@ -31,6 +59,9 @@ def threat_explanation(card_names, role_index, complete_combos=(), near_combos=(
     roles = sorted({role for name in card_names for role in role_index.get(name, [])})
     if complete_combos:
         details.append(f"The board contains {len(complete_combos)} documented Commander Spellbook combo(s).")
+    locks = sum(map(combo_produces_lock, complete_combos))
+    if locks:
+        details.append(f"{locks} complete combo(s) have Spellbook lock results.")
     if near_combos:
         details.append(f"It is one or two pieces from {len(near_combos)} more documented combo(s).")
     if roles:
@@ -41,9 +72,10 @@ def threat_explanation(card_names, role_index, complete_combos=(), near_combos=(
     return " ".join(details)
 
 
-def role_scores(card_names, role_index, price_by_name=None):
+def role_scores(card_names, role_index, price_by_name=None, complete_combos=()):
     roles = {role for name in card_names for role in role_index.get(name, [])}
-    stax = "stax lock" in roles
+    restrictions = sum("stax lock" in role_index.get(name, []) for name in set(card_names))
+    locks = sum(map(combo_produces_lock, complete_combos))
     price_by_name = price_by_name or {}
     known_prices = [price_by_name[name] for name in card_names if price_by_name.get(name) is not None]
     mean_price = sum(known_prices) / len(known_prices) if known_prices else None
@@ -51,7 +83,8 @@ def role_scores(card_names, role_index, price_by_name=None):
     return {
         "value": value,
         "mean_price_usd": round(mean_price, 2) if mean_price is not None else None,
-        "stax": min(10, 4 + len(roles & {"stax lock", "untap/doubler"})) if stax else 0,
+        "stax": min(10, 5 * restrictions + 5 * bool(locks)),
+        "lock_combos": locks,
         "roles": sorted(roles),
     }
 

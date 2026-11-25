@@ -1,0 +1,26 @@
+[
+  {
+    "width_px": 80,
+    "cards": 12,
+    "detected": 0,
+    "top1": 0,
+    "top5": 0,
+    "board_mean_ms": 25.4
+  },
+  {
+    "width_px": 120,
+    "cards": 12,
+    "detected": 0,
+    "top1": 0,
+    "top5": 0,
+    "board_mean_ms": 352.5
+  },
+  {
+    "width_px": 200,
+    "cards": 12,
+    "detected": 6,
+    "top1": 3,
+    "top5": 6,
+    "board_mean_ms": 1603.7
+  }
+]

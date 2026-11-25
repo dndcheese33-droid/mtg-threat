@@ -22,3 +22,10 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 | Web combo size target | Complete lossless export is 114,130,031 bytes including manifest and catalog indices. All files are below 20 MB. |
 | Real-camera validation | Live browser flow is validated through saved images and fixture sequences only. Physical camera and phone validation are pending. |
 | Spellbook data terms | The website and backend source are described as MIT. The scope of data redistribution terms for the full derived export was not established. |
+
+## Current iteration limits
+
+- The artwork crawl is running with partial coverage. Interrupted image requests remain pending and are retried. The browser has a tested partial snapshot until full export.
+- The downloaded unique-art manifest has 32,719 Commander-legal names with images. Four names in the earlier 32,643-name local Oracle snapshot have no row in this unique-art manifest. The snapshots are not identical.
+- The local interpreter has headless OpenCV and an incomplete Tcl runtime. The desktop preview now uses SDL via pygame, exercised with fixture frames and keyboard events. No camera was opened.
+- The configured notification topic file is absent from the workspace. An ntfy POST needs that file. Its contents are never included in logs.

@@ -18,7 +18,10 @@
     .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
     .row > * { flex: 1 1 130px; min-width: 0; }
     video, canvas, img.preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
-    video[hidden], #frozen { display: none; }
+    video[hidden], #frozen, #overlay[hidden] { display: none; }
+    .preview { position: relative; }
+    #overlay { position: absolute; inset: 0; height: 100%; max-height: none; background: transparent; pointer-events: none; margin: 0; }
+    #video { margin: 0; }
     #suggestions button { margin: .2rem .35rem .2rem 0; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .7rem; }
     .fields label { display: grid; gap: .25rem; }
@@ -43,9 +46,12 @@
     <h2 id="scan-title">Card recognition</h2>
     <div class="row">
       <button id="camera">Start live scan</button>
+      <button id="capture" disabled>Capture</button>
+      <button id="resume" disabled>Resume</button>
       <label>Upload a photo <input id="upload" type="file" accept="image/*" capture="environment"></label>
     </div>
-    <video id="video" playsinline autoplay hidden></video>
+    <div class="preview"><video id="video" playsinline autoplay muted hidden></video>
+    <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
     <p>Experimental recognition. Hold the board steady for a live scan. For a photo, fill the image with one upright card.</p>
     <button id="scan" disabled>Scan card title</button>
     <div id="suggestions" aria-live="polite"></div>
@@ -66,7 +72,7 @@
     <p>API key <input id="api-key" type="password" autocomplete="off" placeholder="Optional; sent only to the API base above"></p>
     <button id="analyze">Analyze board</button>
   </section>
-  <section aria-live="polite"><h2>Results</h2><div id="results">Combo data will appear here when the precomputed index is available.</div></section>
+  <section aria-live="polite"><h2>Results</h2><div id="results">Enter cards to analyze the board.</div><p>Value/Synergy is a heuristic. Board points come from average card value (65 max), role links (25 max) and board-count scaling (10 max).</p><details><summary>How card value is calculated</summary><p>Card value adds 35 ? max(0, 1 ? ln(1 + EDHREC rank) / ln(32644)), 25 ? min(1, ln(1 + combo participation count) / ln(501)), engine role tags (25, capped at three), and lower mana value (15 / (1 + mana value / 3), zero for lands). Role links cap at three. Scaler counts cap at seven.</p></details></section>
   <section>
     <h2>Card lookup</h2>
     <label for="lookup">Search by card name</label>
@@ -77,19 +83,29 @@
   </section>
   <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card metadata: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No card images or prices are included.</p></footer>
   <script src="data/board_index.js"></script>
+  <script src="data/roles.js"></script>
+  <script src="data/value_cards.js"></script>
+  <script src="value.js"></script>
   <script src="data/card_catalog.js"></script>
   <script src="scan.js"></script>
+  <script src="data/art/manifest.js"></script>
+  <script src="art.js"></script>
   <script src="live.js"></script>
   <script>
   (() => {
     const $ = id => document.getElementById(id);
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
     let stream = null, photo = null, photoVersion = 0, scanning = false;
+    let live = false, generation = 0, recognitionBusy = false;
+    const overlay = $('overlay'), tracker = window.createCardTracker();
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
     const apiBase = window.API_BASE || '';
     $('api-base').value = apiBase;
     const nameIds = new Map((index?.names || []).map((name, id) => [name, id]));
+    const roleIndex = window.MTG_CARD_ROLES || {};
+    const rolesFor = name => Object.hasOwn(roleIndex, name) ? roleIndex[name] : [];
+    const catalogByName = new Map(catalog.map(card => [card.name, card]));
     const catalogSearch = catalog.map(card => [card.name.toLocaleLowerCase(), card]);
     const shardLoads = new Map();
     window.MTG_COMBO_SHARDS = [];
@@ -125,13 +141,13 @@
       $('suggestions').replaceChildren();
       $('status').textContent = 'Reading card title...';
       try {
-        const suggestions = await window.scanCardTitle(canvas, catalog);
+        const {candidates: suggestions} = await window.matchCard(canvas, catalog);
         if (version !== photoVersion) return;
         $('status').textContent = suggestions.length ? 'Confirm a card name or use search.' :
           'No confident match. Use search.';
-        for (const {name} of suggestions) {
+        for (const {name, score} of suggestions) {
           const button = document.createElement('button');
-          button.textContent = name;
+          button.textContent = `${name} (${Math.round(score * 100)}% similarity)`;
           button.onclick = () => {
             addCard(name);
             $('suggestions').replaceChildren();
@@ -148,87 +164,151 @@
       }
     };
 
+    const sampleFrame = (maxSize = Infinity) => {
+      const frame = document.createElement('canvas');
+      const scale = Math.min(1, maxSize / Math.max(video.videoWidth, video.videoHeight));
+      frame.width = Math.round(video.videoWidth * scale);
+      frame.height = Math.round(video.videoHeight * scale);
+      frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
+      return frame;
+    };
+    const countStatus = (cards, suffix = '') => {
+      const count = cards.filter(card => card.name).length;
+      $('status').textContent = `${cards.length} cards found, ${count} identified${suffix}`;
+    };
+    async function liveFrame(version) {
+      if (!live || version !== generation) return;
+      try {
+        const frame = sampleFrame(720);
+        const boxes = await window.detectCardBoxes(frame);
+        if (!live || version !== generation) return;
+        const tracks = tracker.update(boxes);
+        overlay.width = frame.width;
+        overlay.height = frame.height;
+        const overlayContext = overlay.getContext('2d');
+        tracks.forEach(card => drawBox(overlayContext, card.bbox, card.name));
+        countStatus(tracks);
+        const pending = tracks.find(card => card.stable >= 3 && !card.name && performance.now() - card.attempted > 1200) ||
+          tracks.find(card => card.stable === 3 && !card.attempted);
+        if (pending && !recognitionBusy) {
+          pending.attempted = performance.now();
+          recognitionBusy = true;
+          window.recognizeCardBox(frame, pending.bbox, catalog, false).then(result => {
+            if (version === generation) pending.name = result.name;
+          }).catch(() => {}).finally(() => { recognitionBusy = false; });
+        }
+      } catch (_) {
+        $('status').textContent = 'Card detection unavailable. You can still capture and use search.';
+      }
+      if (live && version === generation) setTimeout(() => liveFrame(version), 270);
+    }
+    function resumeLive() {
+      tracker.reset();
+      live = true;
+      canvas.style.display = 'none';
+      video.hidden = false;
+      overlay.hidden = false;
+      $('resume').disabled = true;
+      $('capture').disabled = false;
+      $('suggestions').replaceChildren();
+      liveFrame(++generation);
+    }
     $('camera').onclick = async () => {
-      const camera = $('camera');
-      camera.disabled = true;
+      $('camera').disabled = true;
       $('upload').disabled = true;
       $('scan').disabled = true;
       $('status').textContent = 'Opening camera...';
       try {
-        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
         video.srcObject = stream;
-        $('suggestions').replaceChildren();
-        video.hidden = false;
-        canvas.style.display = 'none';
         await video.play();
-        $('status').textContent = 'Looking for cards...';
-        const nextFrame = async () => {
-          await new Promise(resolve => setTimeout(resolve, 450));
-          if (!video.videoWidth) throw new Error('Camera frame unavailable');
-          const frame = document.createElement('canvas');
-          frame.width = video.videoWidth;
-          frame.height = video.videoHeight;
-          frame.getContext('2d').drawImage(video, 0, 0);
-          return frame;
-        };
-        const result = await window.scanBoardStream(nextFrame, catalog, (attempt, detected, named) => {
-          $('status').textContent = `Scan ${attempt}: ${named} named, ${detected} detected.`;
-        });
-        if (!result) throw new Error('Recognition timed out');
-        canvas.width = result.image.width;
-        canvas.height = result.image.height;
-        ctx.drawImage(result.image, 0, 0);
-        canvas.style.display = 'block';
-        photo = null;
-        photoReady(result.complete ? `Recognized all ${result.named} detected cards.` :
-          `Stopped scanning. Named ${result.named} of ${result.cards.length} detected cards. Use search for missing names.`);
-        $('scan').disabled = true;
-        const seen = new Map();
-        for (const [i, card] of result.cards.entries()) {
-          drawBox(card.bbox, card.name || `Unidentified card ${i + 1}`);
-          if (card.name) seen.set(card.name, (seen.get(card.name) || 0) + 1);
-          else for (const {name} of card.suggestions) {
-            const button = document.createElement('button');
-            button.textContent = `Card ${i + 1}: ${name}`;
-            button.onclick = () => {
-              addCard(name);
-              for (const sibling of $('suggestions').querySelectorAll(`[data-card="${i}"]`)) sibling.remove();
-            };
-            button.dataset.card = i;
-            $('suggestions').append(button);
-          }
-        }
-        const existing = $('cards').value.split(/\r?\n/).map(name => name.trim());
-        for (const [name, count] of seen) {
-          for (let i = existing.filter(value => value === name).length; i < count; i++) addCard(name);
-        }
+        resumeLive();
       } catch (_) {
-        if (photo) {
-          canvas.style.display = 'block';
-          $('scan').disabled = false;
-        }
-        $('status').textContent = stream ? 'Automatic recognition unavailable; use search.' :
-          'Camera unavailable. Choose a photo instead.';
-      } finally {
         stream?.getTracks().forEach(track => track.stop());
         stream = null;
         video.srcObject = null;
-        video.hidden = true;
-        camera.disabled = false;
+        $('camera').disabled = false;
         $('upload').disabled = false;
+        $('scan').disabled = !photo;
+        $('status').textContent = 'Camera unavailable. Choose a photo instead.';
       }
     };
-    function drawBox([x, y, width, height], label) {
-      const left = x * canvas.width, top = y * canvas.height;
-      const fontSize = Math.max(14, Math.round(canvas.width / 70));
-      ctx.strokeStyle = '#00e58a';
-      ctx.lineWidth = Math.max(2, canvas.width / 350);
-      ctx.strokeRect(left, top, width * canvas.width, height * canvas.height);
-      ctx.font = `${fontSize}px sans-serif`;
-      ctx.fillStyle = '#101815';
-      ctx.fillRect(left, top, ctx.measureText(label).width + 12, fontSize + 8);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(label, left + 6, top + fontSize);
+    addEventListener('pagehide', () => {
+      live = false;
+      generation++;
+      stream?.getTracks().forEach(track => track.stop());
+    });
+    $('resume').onclick = async () => {
+      try { await video.play(); resumeLive(); }
+      catch (_) { $('status').textContent = 'Camera could not resume.'; }
+    };
+    $('capture').onclick = async () => {
+      live = false;
+      const version = ++generation;
+      $('capture').disabled = true;
+      $('resume').disabled = false;
+      const frame = sampleFrame();
+      video.pause();
+      video.hidden = true;
+      overlay.hidden = true;
+      canvas.width = frame.width;
+      canvas.height = frame.height;
+      ctx.drawImage(frame, 0, 0);
+      canvas.style.display = 'block';
+      photo = null;
+      $('suggestions').replaceChildren();
+      $('status').textContent = 'Analyzing captured cards...';
+      try {
+        const boxes = await window.detectCardBoxes(frame);
+        const cards = [];
+        for (const bbox of boxes) {
+          if (version !== generation) return;
+          const card = await window.recognizeCardBox(frame, bbox, catalog, true);
+          cards.push(card);
+          if (version !== generation) return;
+          drawBox(ctx, bbox, card.name);
+        }
+        if (version !== generation) return;
+        $('cards').value = cards.map(card => card.name).filter(Boolean).join('\n');
+        countStatus(cards, '. Correct card names and board details, then analyze.');
+        cards.forEach((card, i) => {
+          const group = document.createElement('label');
+          group.textContent = `Card ${i+1} `;
+          const input = document.createElement('input');
+          input.setAttribute('list', 'card-names');
+          input.placeholder = 'Search the card catalog';
+          if (card.candidates.length) {
+            input.title = card.candidates.map(({name, score}) => `${name} (${Math.round(score*100)}%)`).join(', ');
+          }
+          input.value = card.name;
+          input.oninput = () => suggestNames(input.value);
+          input.onchange = () => {
+            const selected = catalogByName.get(input.value.trim());
+            card.name = selected?.name || '';
+            $('cards').value = cards.map(item => item.name).filter(Boolean).join('\n');
+          };
+          group.append(input);
+          $('suggestions').append(group);
+        });
+      } catch (_) {
+        if (version === generation) $('status').textContent = 'Captured frame. Detection unavailable. Add cards with search.';
+      }
+    };
+    function drawBox(context, [x, y, width, height], name) {
+      const surface = context.canvas;
+      const left = x * surface.width, top = y * surface.height;
+      const label = name || 'Unrecognized';
+      const fontSize = Math.max(14, Math.round(surface.width / 70));
+      context.strokeStyle = name ? '#00e58a' : '#ffbf60';
+      context.setLineDash(name ? [] : [6, 4]);
+      context.lineWidth = Math.max(2, surface.width / 350);
+      context.strokeRect(left, top, width * surface.width, height * surface.height);
+      context.font = `${fontSize}px sans-serif`;
+      context.fillStyle = '#101815';
+      context.fillRect(left, top, context.measureText(label).width + 12, fontSize + 8);
+      context.fillStyle = '#fff';
+      context.fillText(label, left + 6, top + fontSize);
+      context.setLineDash([]);
     }
     $('upload').onchange = event => {
       const file = event.target.files[0]; if (!file) return;
@@ -258,7 +338,7 @@
         });
         if (!total) complete.push(combo); else if (total <= 2) near.push({...combo, missing});
       });
-      const roles = [...new Set(names.flatMap(name => (index.roles && index.roles[nameIds.get(name)]) || []))].sort();
+      const roles = [...new Set(names.flatMap(name => rolesFor(name)))].sort();
       const warnings = [];
       if (roles.includes('life-loss payoff') && (roles.includes('life gain') || roles.includes('lifelink')))
         warnings.push('Life gain or lifelink can trigger an opponent life-loss payoff on this board.');
@@ -276,9 +356,21 @@
       } finally {
         $('analyze').disabled = false;
       }
-      const staxScore = combo.roles && combo.roles.includes('stax lock') ? 5 : 0;
+      const lockResult = /\b(?:soft |hard )?lock(?:out)?\b|\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b/i;
+      const locks = combo.complete.filter(item => item.results.some(result => lockResult.test(result.name.replaceAll('’', "'"))));
+      const restrictions = [...new Set(names)].filter(name => rolesFor(name).includes('stax lock'));
+      const staxScore = Math.min(10, 5 * restrictions.length + 5 * Number(locks.length > 0));
       const explanation = combo.complete.length ? `The board contains ${combo.complete.length} documented combo(s).` : combo.near.length ? `The board is one or two cards from ${combo.near.length} documented combo(s).` : (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
-      const lines = [`Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`, ...combo.complete.slice(0, 30).map(c => `• ${c.id}: ${c.steps.join(' ')} Results: ${c.results.map(result => result.name).join(', ')}`), `Near-combos: ${combo.near.length}`, ...combo.near.slice(0, 30).map(c => `• ${c.id}, missing ${JSON.stringify(c.missing)}`), `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`, `Roles: ${(combo.roles || []).join(', ') || 'none indexed'}`, `Threat explanation: ${explanation}`, `Value score: unavailable`, `Stax score: ${staxScore}/10`, ...combo.warnings.map(warning => `Interaction warning: ${warning}`)];
+      const lines = [`Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`, ...combo.complete.slice(0, 30).map(c => `• ${c.id}: ${c.steps.join(' ')} Results: ${c.results.map(result => result.name).join(', ')}`), `Near-combos: ${combo.near.length}`, ...combo.near.slice(0, 30).map(c => `• ${c.id}, missing ${JSON.stringify(c.missing)}`), `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`, `Roles: ${(combo.roles || []).join(', ') || 'none indexed'}`, `Threat explanation: ${explanation}`, `Stax score: ${staxScore}/10 (${restrictions.length} restriction cards, ${locks.length} complete lock combos)`, ...combo.warnings.map(warning => `Interaction warning: ${warning}`)];
+      const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
+        name => index?.by_card[nameIds.get(name)]?.length || 0);
+      lines.push(`Value/Synergy: ${value.percent.toFixed(1)}% (heuristic)`,
+        `Card value ${value.base}/65 | role links ${value.pairPoints}/25 | board scalers ${value.scalePoints}/10`,
+        ...value.cards.map(card => `${card.name}: ${card.raw.toFixed(1)}/100 [${card.badges.join(', ') || 'no role badge'}]`),
+        ...value.explanations);
+      const details = ['life', 'hand', 'tokens', 'counters'].map(id => [id, $(id).value.trim()])
+        .filter(([, value]) => value);
+      if (details.length) lines.push(details.map(([field, value]) => `${field}: ${value}`).join(' | '));
       if (combo.note) lines.push(combo.note);
       if (photo && $('api-base').value.trim()) {
         try {
@@ -309,20 +401,25 @@
       }
       $('results').textContent = lines.join('\n');
     };
-    let selectedCard;
-    $('add-lookup').onclick = () => { if (selectedCard) addCard(selectedCard.name); };
-    $('lookup').oninput = () => {
-      const term = $('lookup').value.trim().toLocaleLowerCase();
+    function suggestNames(value) {
+      const term = value.trim().toLocaleLowerCase();
       const matches = term ? catalogSearch.filter(([name]) => name.includes(term)) : [];
-      const exact = matches.find(([name]) => name === term);
-      const [first] = matches;
-      selectedCard = (exact || first)?.[1];
-      $('add-lookup').disabled = !selectedCard;
       $('card-names').replaceChildren(...matches.slice(0, 20).map(([, card]) => {
         const option = document.createElement('option');
         option.value = card.name;
         return option;
       }));
+      return matches;
+    }
+    let selectedCard;
+    $('add-lookup').onclick = () => { if (selectedCard) addCard(selectedCard.name); };
+    $('lookup').oninput = () => {
+      const term = $('lookup').value.trim().toLocaleLowerCase();
+      const matches = suggestNames(term);
+      const exact = matches.find(([name]) => name === term);
+      const [first] = matches;
+      selectedCard = (exact || first)?.[1];
+      $('add-lookup').disabled = !selectedCard;
       const comboCount = index?.by_card[nameIds.get(selectedCard?.name)]?.length || 0;
       $('lookup-result').textContent = selectedCard ? `${selectedCard.name} - ${comboCount} indexed combos` :
         term ? 'Card not found in the local catalog.' : '';

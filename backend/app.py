@@ -91,14 +91,12 @@ async def identify(request: Request):
         cards = []
         for region in detect_cards(image):
             try:
-                match = identify_image(region["image"], prewarped=region["detected"])
+                match = identify_image(region["image"], prewarped=region["detected"], allow_abstention=True)
             except LookupError:
                 match = {"name": "", "candidates": [], "hash_distance": None}
             cards.append({**match, "bbox": region["bbox"], "box_detected": region["detected"]})
         names = [card["name"] for card in cards if card["name"]]
-        if not names:
-            raise HTTPException(status_code=422, detail="No confident card name found")
-        return {"name": names[0], "cards": cards}
+        return {"name": names[0] if names else "", "cards": cards}
     except LookupError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
 

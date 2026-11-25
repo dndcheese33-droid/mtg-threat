@@ -19,7 +19,7 @@ The catalog and web export commands are for data changes. The benchmark commands
 
 Open web/index.html. Search the 32,643 Commander-legal card names, add matching names and select Analyze board. The board supports complete and near combos from all 123,431 records in the local index. It loads required shards on analysis. Search and combo analysis work from a local file. The static site has 261 files and a 3,807,894-byte maximum file size. [Cloudflare Pages asset limits](https://developers.cloudflare.com/pages/platform/limits/) The deployed site URL has yet to be verified.
 
-Upload an upright close-up and select Scan card title. Confirm a suggestion or use search. Start live scan opens a continuous camera preview and samples frames automatically. It stops after two consistent fully named detections, six attempts, or a 45-second scan budget after preview starts. The selected frame shows named and unidentified boxes. Recognition is experimental and downloads pinned OCR and detector assets from jsDelivr. If assets fail or titles are unreadable, use search.
+Upload an upright close-up and select Scan card title. The browser scores artwork first, can consult OCR, and offers up to five ranked suggestions. Start live scan opens a preview with tracked boxes and a found/identified counter. Capture pauses the live preview and recognizes the detected cards from the saved frame. Adjust the autocomplete per card, edit board details, and select Analyze board. Resume returns to live preview. Unrecognized boxes are dashed amber. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
 
 ## Measurements
 
@@ -30,8 +30,30 @@ Upload an upright close-up and select Scan card title. Confirm a suggestion or u
 - P3 selected the small MLP audit-v1 by dev F1 (45.49%). Final-test balanced accuracy 61.67%, precision 33.85%, recall 55.91%, F1 42.17%, ROC-AUC 65.74%. Audit details and confidence intervals are in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md).
 - Previous local real-board photo. The API detector found eight boxes and OCR found zero confident names. This frame illustrates the gap between clean printings and small titles on a physical table.
 
-- Unit tests. 16 passed with one upstream Starlette deprecation warning.
+- The unit suite and headless Edge fixture replay are described in the iteration notes below.
 
 ## Remaining validation
 
 The physical browser camera and real phone workflow require hands-on validation. Published hosting and reliable real-board OCR remain unverified. See [BLOCKERS.md](BLOCKERS.md) for constraints and the [presentation brief](PRESENTATION_BRIEF.md) for the demo and citations.
+
+## Stax scoring
+
+Refresh role metadata with src/scoring/build_role_index.py without exporting combo shards. Karn scores 5/10 alone and 10/10 with Lattice's complete lock. The 60-card agent-labeled sample measured 100% precision and 90% recall.
+ 
+## Value and synergy heuristic
+
+A card earns up to 35 rank points (35 × max(0, 1 − ln(1 + EDHREC rank) / ln(32644))), up to 25 combo points (25 × min(1, ln(1 + participation count) / ln(501))), up to 25 role points (25 × min(1, engine role count / 3)), and 15 / (1 + mana value / 3) mana points for nonlands. Missing inputs contribute zero. Engine roles are mana, draw, untap/doubler, blink, ETB payoff, cost reducer, board-count scaler and token maker.
+
+Board percent adds 65% of mean known-card value, up to 25 points for three distinct directed complementarity links, and up to 10 points for seven board counts across distinct card/scaler pairs. Links are blink to ETB, untap/doubler to mana engine, and draw engine to cost reducer. Counts include all listed copies and use the front face's permanent types. Unknown names and prices contribute no data. This is an uncalibrated heuristic for the board shown. Check the game state and card text for actual interactions.
+
+## Recognition index and evaluation
+
+- Resume the Scryfall crawl with `..venv312Scriptspython.exe src/recognition/build_art_index.py --export`. The running crawl uses a 105 ms start interval, cached IDs and three passes. It stores descriptors only and exports browser vectors when all artwork rows complete. Results depend on the artwork snapshot.
+- The browser currently has a tested 8,328-descriptor snapshot in five shards. Python uses the expanding local JSONL and the fixed seed. Track live build counts in PROGRESS.md. The downloaded manifest is distinct from the local Oracle snapshot.
+- Use `..venv312Scriptspython.exe src/recognition/evaluate_boards.py --split dev --version trial` for development. Final versions get a single report per version using `--split final`. Synthetic final uses frozen seed references and does not compare against descriptors arriving during the crawl.
+- For real photos, put images and labels.csv in the ignored real_photos directory. Columns are filename and card names. In the second field, separate card names with | and repeat names for repeated copies. Run `..venv312Scriptspython.exe src/recognition/evaluate_boards.py`. The saved NexiGo frame got 8/10 top five and 2/10 confident top one against the partial index. Artwork coverage for the visible names was prioritized.
+- Ranked artwork confidence is a similarity score. Names below the acceptance threshold remain unidentified. The 80 px final synthetic run detected 5/12 and returned 3/12 top five. At 120 px those counts were 7/12 and 2/12. At 200 px they were 8/12 and 6/12.
+
+## Camera fixture controls
+
+Run `..venv312Scriptspython.exe tests/check_web_replay.py` with Playwright and Edge for the web fixture replay. The replay supplies frames from a saved-image canvas and verifies live overlays, capture, correction inputs, resume, stax and synergy. To exercise the desktop UI without physical hardware, use `..venv312Scriptspython.exe src/live_scan.py --replay .cache/iteration-replay.jpg` after the browser replay. The desktop preview uses pygame for display and OpenCV for detection. Fixture tests cover SDL keys, replay frames and box tracking. Physical camera inputs, phone frame rate and deployed behavior remain untested.

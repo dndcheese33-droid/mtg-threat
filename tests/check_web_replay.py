@@ -1,0 +1,68 @@
+"""Run the browser UI on a still fixture supplied by a canvas stream."""
+import argparse
+import json
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+args = parser.parse_args()
+entries = json.loads((root / "src/recognition/card_hashes.json").read_text(encoding="utf-8"))
+fixture = root / ".cache/iteration-replay.jpg"
+fixture.parent.mkdir(exist_ok=True)
+board = Image.new("RGB", (1050, 650), "#cfba9c")
+for x, name in [(75, "Sol Ring"), (550, "Command Tower")]:
+    candidates = sorted(row["scryfall_id"] for row in entries if row["name"] == name)
+    path = next(root / "data/card-images" / (item + ".jpg") for item in candidates
+                if (root / "data/card-images" / (item + ".jpg")).exists())
+    with Image.open(path) as image:
+        board.paste(image.resize((325, 450)), (x, 100))
+board.save(fixture)
+
+with sync_playwright() as p:
+    edge = p.chromium.launch(executable_path=args.edge)
+    page=edge.new_page(viewport={"width":390,"height":844})
+    page.on("pageerror", lambda error: print("PAGE",error,flush=True))
+    page.goto((root/"web/index.html").as_uri())
+    page.locator("#upload").set_input_files(fixture)
+    page.wait_for_function("document.querySelector('#status').textContent.startsWith('Photo ready')")
+    replay=page.evaluate("""async () => {
+        const c = document.querySelector('#frozen'), tc = document.createElement('canvas');
+        tc.width = c.width; tc.height = c.height;
+        const ctx = tc.getContext('2d');
+        ctx.drawImage(c,0,0);
+        const snapshot=ctx.getImageData(0,0,tc.width,tc.height);
+        navigator.mediaDevices.getUserMedia = async () => {
+          const stream=tc.captureStream(10);
+          setInterval(()=>ctx.putImageData(snapshot,0,0),100);
+          return stream;
+        };
+        const detected=await detectCardBoxes(tc);
+        return {boxes:detected.length, names:await Promise.all(detected.map(box=>recognizeCardBox(tc,box,window.MTG_CARD_CATALOG,false)))};
+    }""")
+    print("artwork",[(entry["name"],entry["candidates"][0]) for entry in replay["names"]],flush=True)
+    page.get_by_role("button",name="Start live scan").click()
+    page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')",timeout=15000)
+    page.wait_for_timeout(2000)
+    print("live:",page.locator("#status").inner_text(),flush=True)
+    page.locator("#capture").click()
+    page.wait_for_function("document.querySelectorAll('#suggestions input').length === 2",timeout=45000)
+    assert page.locator("#video").is_hidden()
+    print("capture:",page.locator("#status").inner_text(),flush=True)
+    page.locator("#resume").click()
+    page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')")
+    page.locator("#video").wait_for(state="visible")
+    for cards, words in [
+      ("Karn, the Great Creator\nMycosynth Lattice", ["Stax score: 10/10", "1 complete lock combos"]),
+      ("Urza, Lord High Artificer\nDeadeye Navigator\nSol Ring\nArcane Signet", ["Deadeye Navigator can blink Urza","2 artifact","Value/Synergy"]),
+      ("Unwinding Clock\nSol Ring\nArcane Signet", ["Unwinding Clock can support Sol Ring","Unwinding Clock can support Arcane Signet"]),
+    ]:
+        page.locator("#cards").fill(cards)
+        page.locator("#analyze").click()
+        for word in words:
+            page.wait_for_function("(text) => document.querySelector('#results').textContent.includes(text)",arg=word,timeout=35000)
+        print(page.locator("#results").inner_text().split("Value/Synergy:")[-1][:400],flush=True)
+    edge.close()

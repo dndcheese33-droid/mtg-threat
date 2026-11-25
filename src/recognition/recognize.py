@@ -10,6 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 from build_card_db import image_hashes
+from art_match import image_matches
 
 
 HASH_DB = Path(__file__).with_name("card_hashes.json")
@@ -31,7 +32,7 @@ def _catalog_names(modified):
     return tuple(card["name"] for card in json.loads(CATALOG.read_text(encoding="utf-8")))
 
 
-def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None, prewarped=False):
+def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_names=None, database_entries=None, query_hashes=None, prewarped=False, exclude_prints=(), allow_abstention=False):
     """Identify an already-open PIL image without writing an uploaded file."""
     if database_entries is None:
         with Path(database_path).open("r", encoding="utf-8") as source:
@@ -45,7 +46,13 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
-    views = _card_views(image)
+    views = _card_views(image) if not prewarped else []
+    if database_entries is None or exclude_prints:
+        primary = rank_image(image, views, names, exclude_prints)
+        if primary:
+            if not primary["name"] and not allow_abstention:
+                raise LookupError("Image and title evidence did not reach the confidence threshold.")
+            return primary
     if query_hashes is None:
         query_hashes = [image_hashes(view) for view in views]
     # The unwarped image is often the cleanest title crop in downloaded print scans;
@@ -108,6 +115,38 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
             {"name": name, "title_similarity": round(similarity, 4), "art_hash_distance": distance}
             for _, name, similarity, distance in ranked[:5]
         ],
+    }
+
+
+def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_only=False):
+    """Rank candidates even when the best candidate must be left unconfirmed."""
+    views = [image, *corrected_views[:1]]
+    if image.width > image.height:
+        views.extend(image.transpose(turn) for turn in (Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_270))
+    else:
+        views.append(image.transpose(Image.Transpose.ROTATE_180))
+    matches = image_matches(views, names, exclude_prints, seed_only)
+    if not matches:
+        return None
+    title, reliability = _read_title(image)
+    title_matches = dict((name, score) for score, name in _fuzzy_matches(_normalize(title), names or [name for name, _ in matches]))
+    scores = {name: score for name, score in matches}
+    if reliability >= .72 and title_matches:
+        for name, score in title_matches.items():
+            if score >= .82:
+                scores.setdefault(name, .60)
+    ranked = sorted(
+        ((.74 * score + .26 * title_matches.get(name, 0) if reliability >= .72 and title_matches.get(name, 0) >= .65 else score,
+          name, score, title_matches.get(name, 0)) for name, score in scores.items()),
+        key=lambda row: (-row[0], row[1]),
+    )
+    best, name, art, title_score = ranked[0]
+    lead = best - (ranked[1][0] if len(ranked) > 1 else 0)
+    accept = (art >= .80 and lead >= .025) or (title_score >= .92 and reliability >= .72 and lead >= .012)
+    return {
+        "name": name if accept else "", "hash_distance": None, "title_similarity": title_score,
+        "candidates": [{"name": key, "confidence": round(score, 4), "art_similarity": round(art_score, 4),
+                        "title_similarity": round(text, 4)} for score, key, art_score, text in ranked[:5]],
     }
 
 

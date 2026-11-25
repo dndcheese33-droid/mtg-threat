@@ -1,0 +1,41 @@
+﻿(() => {
+  const roles = new Set(['mana engine', 'draw engine', 'untap/doubler', 'blink', 'ETB payoff', 'cost reducer', 'board-count scaler', 'token maker']);
+  const pairs = [
+    ['blink', 'ETB payoff', 'can blink', 'to retrigger its enters ability'],
+    ['untap/doubler', 'mana engine', 'can support', 'by reusing or doubling mana production'],
+    ['draw engine', 'cost reducer', 'supports', 'by supplying cards to cast at lower cost'],
+  ];
+  window.valueSynergy = (names, catalog, tags, metadata, comboCount) => {
+    const cards = [], counts = new Map(), scalers = new Map(), links = [];
+    const round = (number, places) => Number(number.toFixed(places));
+    for (const name of names) {
+      const card = catalog.get(name);
+      if (!card) continue;
+      const [types, scale] = metadata[name] || [[], []];
+      for (const type of [...types, ...(types.length ? ['permanent'] : [])]) counts.set(type, (counts.get(type) || 0) + 1);
+      const badges = tags(name);
+      const rank = card.edhrec_rank ? 35 * Math.max(0, 1 - Math.log1p(card.edhrec_rank) / Math.log1p(32643)) : 0;
+      const combos = 25 * Math.min(1, Math.log1p(comboCount(name)) / Math.log1p(500));
+      const role = 25 * Math.min(1, new Set(badges.filter(tag => roles.has(tag))).size / 3);
+      const mana = card.mana_value != null && !types.includes('land') ? 15 / (1 + card.mana_value / 3) : 0;
+      cards.push({name, badges, raw: rank + combos + role + mana});
+      for (const type of scale) scalers.set(JSON.stringify([name, type]), [name, type]);
+    }
+    const unique = [...new Set(cards.map(card => card.name))];
+    for (const [source, target, verb, reason] of pairs) for (const left of unique) for (const right of unique) {
+      if (left !== right && tags(left).includes(source) && tags(right).includes(target))
+        links.push(`${left} ${verb} ${right} ${reason}.`);
+    }
+    let scaleCount = 0;
+    const explanations = [...links];
+    for (const [name, type] of scalers.values()) if (counts.has(type)) {
+      const n = counts.get(type);
+      scaleCount += n;
+      explanations.push(`${name} scales with the ${n} ${type} card(s) on this board.`);
+    }
+    const base = round(.65 * cards.reduce((sum, card) => sum + card.raw, 0) / Math.max(1, cards.length), 2);
+    const pairPoints = round(25 * Math.min(1, links.length / 3), 2);
+    const scalePoints = round(10 * Math.min(1, scaleCount / 7), 2);
+    return {percent: round(base + pairPoints + scalePoints, 1), base, pairPoints, scalePoints, explanations, cards};
+  };
+})();

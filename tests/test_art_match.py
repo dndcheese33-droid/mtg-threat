@@ -1,0 +1,42 @@
+﻿import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src/recognition"))
+
+import recognize
+from art_match import descriptor
+from evaluate_boards import assigned
+
+
+def test_art_primary_and_abstention(monkeypatch):
+    image = Image.new("RGB", (160, 224))
+    assert len(descriptor(image)) == 52
+    monkeypatch.setattr(recognize, "_read_title", lambda _: ("", 0))
+    monkeypatch.setattr(recognize, "image_matches", lambda *args: [("Sol Ring", .91), ("Arcane Signet", .75)])
+    assert recognize.rank_image(image)["name"] == "Sol Ring"
+    monkeypatch.setattr(recognize, "image_matches", lambda *args: [("Sol Ring", .81), ("Arcane Signet", .80)])
+    result = recognize.rank_image(image)
+    assert result["name"] == ""
+    assert [entry["name"] for entry in result["candidates"]] == ["Sol Ring", "Arcane Signet"]
+
+
+def test_duplicate_labels_require_distinct_detections():
+    assert len(assigned(["Sol Ring", "Sol Ring"], [["Sol Ring"]], lambda a, b: a in b)) == 1
+
+
+def test_artwork_shard_manifest_and_vectors():
+    import json
+
+    root = ROOT / "web/data/art"
+    manifest = (root / "manifest.js").read_text(encoding="utf-8").strip()
+    names = json.loads(manifest.removeprefix("window.MTG_ART_SHARDS=").removesuffix(";"))
+    assert names
+    for name in names:
+        shard = root / name
+        assert shard.stat().st_size < 20_000_000
+        payload = shard.read_text(encoding="utf-8").strip()
+        rows = json.loads(payload.removeprefix("window.MTG_ART_ROWS.push(...").removesuffix(");"))
+        assert rows and all(card and len(bytes.fromhex(vector)) == 52 for card, vector in rows)

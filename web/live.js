@@ -1,6 +1,4 @@
 (() => {
-  const maxFrames = 6;
-  const deadlineMs = 45000;
   let detectorPromise;
   const loadDetector = () => {
     if (!detectorPromise) {
@@ -50,7 +48,10 @@
           const ratio = Math.min(width, height) / Math.max(width, height);
           const coverage = area * reduced.width * reduced.height / (width * height);
           if (ratio < 0.45 || ratio > 0.87 || coverage < 0.70) continue;
-          boxes.push([x / reduced.width, y / reduced.height, width / reduced.width, height / reduced.height]);
+          const box = [x / reduced.width, y / reduced.height, width / reduced.width, height / reduced.height];
+          const points = polygon.data32S;
+          box.quad = Array.from({length: 4}, (_, i) => [points[2*i] / reduced.width, points[2*i+1] / reduced.height]);
+          boxes.push(box);
         } finally {
           contour.delete();
           polygon.delete();
@@ -73,72 +74,69 @@
     return distinct;
   };
 
-  const scanFrame = async (image, catalog, publish, stopped) => {
-    const boxes = await window.detectCardBoxes(image);
-    const cards = boxes.map(bbox => ({bbox, name: '', suggestions: []}));
-    publish(cards);
-    let ocrAvailable = true;
-    for (const card of cards) {
-      if (stopped()) break;
-      const {bbox} = card;
-      const [x, y, width, height] = bbox;
-      const crop = document.createElement('canvas');
-      crop.width = Math.max(1, Math.round(width * image.width));
-      crop.height = Math.max(1, Math.round(height * image.height));
-      crop.getContext('2d').drawImage(image, x * image.width, y * image.height,
-        crop.width, crop.height, 0, 0, crop.width, crop.height);
-      let suggestions = [];
-      if (ocrAvailable) {
-        try { suggestions = await window.scanCardTitle(crop, catalog); }
-        catch (_) { ocrAvailable = false; }
-      }
-      const best = suggestions[0];
-      const name = best?.score >= 0.82 && best.score - (suggestions[1]?.score || 0) >= 0.06 ? best.name : '';
-      Object.assign(card, {name, suggestions});
-      publish(cards);
-    }
-    return cards;
+  function overlap(a, b) {
+    const w = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
+    const h = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    return w * h / (a[2]*a[3] + b[2]*b[3] - w*h);
+  }
+
+  window.createCardTracker = () => {
+    let previous = [];
+    return {
+      reset() { previous = []; },
+      update(boxes) {
+        const unmatched = new Set(previous);
+        const tracks = boxes.map(bbox => {
+          let closest, best = .50;
+          for (const track of unmatched) {
+            const similarity = overlap(bbox, track.bbox);
+            if (similarity >= best) [closest, best] = [track, similarity];
+          }
+          if (!closest) return {bbox, stable: 1, name: '', attempted: 0};
+          unmatched.delete(closest);
+          closest.bbox = bbox;
+          closest.stable = best >= .76 ? closest.stable + 1 : 1;
+          if (best < .76) Object.assign(closest, {name: '', attempted: 0});
+          return closest;
+        });
+        previous = tracks;
+        return tracks;
+      },
+    };
   };
 
-  window.scanBoardStream = async (nextFrame, catalog, update, settings = {}) => {
-    const expires = performance.now() + (settings.deadlineMs ?? deadlineMs);
-    const limit = settings.maxFrames ?? maxFrames;
-    const recognize = settings.recognize ?? scanFrame;
-    let timer, best, previousNames, finished = false;
-    const timedOut = Symbol('timed out');
-    const timeout = new Promise(resolve => {
-      timer = setTimeout(() => resolve(timedOut), Math.max(0, expires - performance.now()));
-    });
+  async function canonicalCrop(image, bbox) {
+    const crop = document.createElement('canvas');
+    const [x, y, w, h] = bbox;
+    crop.width = Math.max(1, Math.round(w * image.width));
+    crop.height = Math.max(1, Math.round(h * image.height));
+    const context = crop.getContext('2d');
+    context.drawImage(image, x*image.width, y*image.height, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    if (!bbox.quad) return crop;
+    const {cv} = await loadDetector();
+    const points = bbox.quad.map(([px, py]) => [(px-x)*image.width, (py-y)*image.height]);
+    const ordered = points.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    const [first, ...remaining] = ordered;
+    const opposite = remaining.pop();
+    remaining.sort((a, b) => (a[1]-a[0]) - (b[1]-b[0]));
+    const quad = [first, remaining[0], opposite, remaining[1]];
+    if (crop.width > crop.height) quad.push(quad.shift());
+    const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, 159, 0, 159, 223, 0, 223]);
+    const source = cv.imread(crop), dest = new cv.Mat();
+    const transform = cv.getPerspectiveTransform(from, to);
     try {
-      for (let attempt = 0; attempt < limit; attempt++) {
-        const image = await Promise.race([nextFrame(), timeout]);
-        if (image === timedOut) break;
-        const consider = cards => {
-          if (finished) return;
-          const named = cards.filter(card => card.name).length;
-          if (!best || cards.length > best.cards.length ||
-              (cards.length === best.cards.length && named >= best.named)) {
-            best = {image, cards: cards.map(card => ({...card})), named};
-          }
-        };
-        const cards = await Promise.race([
-          recognize(image, catalog, consider, () => finished || performance.now() >= expires), timeout,
-        ]);
-        if (cards === timedOut) break;
-        const names = cards.map(card => card.name).filter(Boolean).sort();
-        consider(cards);
-        update(attempt + 1, cards.length, names.length);
-        if (cards.length && names.length === cards.length &&
-            JSON.stringify(names) === previousNames && best.cards.length === cards.length) {
-          return {image, cards, named: names.length, complete: true};
-        }
-        previousNames = JSON.stringify(names);
-        if (performance.now() >= expires) break;
-      }
+      cv.warpPerspective(source, dest, transform, new cv.Size(160, 224));
+      cv.imshow(crop, dest);
     } finally {
-      finished = true;
-      clearTimeout(timer);
+      for (const mat of [from, to, source, dest, transform]) mat.delete();
     }
-    return best ? {...best, complete: false} : null;
+    return crop;
+  }
+
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr) => {
+    const crop = await canonicalCrop(frame, bbox);
+    try { return await window.matchCard(crop, catalog, ocr); }
+    catch (_) { return {name: '', candidates: []}; }
   };
 })();

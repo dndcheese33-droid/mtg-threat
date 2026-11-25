@@ -1,0 +1,9 @@
+{
+  "hash_top1": 5,
+  "hash_top5": 9,
+  "embedding_top1": 5,
+  "embedding_top5": 7,
+  "count": 12,
+  "hash_ms": 2.573,
+  "embedding_ms": 8.942
+}

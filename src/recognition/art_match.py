@@ -1,0 +1,77 @@
+"""Image-first descriptors and scoring shared with the browser index."""
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+INDEX = ROOT / "data/art_index.jsonl"
+LOCAL = ROOT / "src/recognition/art_seed.json"
+
+
+def _bits(values):
+    return np.packbits(np.asarray(values).reshape(-1)).tobytes()
+
+
+def descriptor(image):
+    rgb = np.asarray(image.convert("RGB").resize((160, 224), Image.Resampling.BILINEAR))
+    art = rgb[32:116, 16:144]
+    whole = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    gray = cv2.cvtColor(art, cv2.COLOR_RGB2GRAY)
+    parts = []
+    for scale in (16, 32):
+        scaled = cv2.resize(gray, (scale, scale), interpolation=cv2.INTER_AREA)
+        dh = cv2.resize(scaled, (9, 8), interpolation=cv2.INTER_AREA)
+        coef = cv2.dct(scaled.astype(np.float32))[:8, :8].flatten()
+        coef[0] = 0
+        parts.extend((_bits(dh[:, :-1] > dh[:, 1:]), _bits(coef > np.median(coef))))
+    coarse = cv2.resize(whole, (9, 8), interpolation=cv2.INTER_AREA)
+    parts.append(_bits(coarse[:, :-1] > coarse[:, 1:]))
+    for channel in range(3):
+        hist = np.bincount((art[..., channel] // 64).ravel(), minlength=4)
+        parts.append(np.round(255 * hist / hist.sum()).astype(np.uint8).tobytes())
+    return b"".join(parts)
+
+
+@lru_cache(maxsize=3)
+def _load(version, seed_only):
+    rows = json.loads(LOCAL.read_text(encoding="utf-8")) if LOCAL.exists() else []
+    if INDEX.exists() and not seed_only:
+        with INDEX.open(encoding="utf-8") as source:
+            rows.extend(json.loads(line) for line in source if line.strip() and line.endswith("\n"))
+    by_print = {row[0]: row for row in rows}
+    if not by_print:
+        return (), (), np.empty((0, 52), dtype=np.uint8)
+    ids, names, data = zip(*by_print.values())
+    return ids, names, np.frombuffer(b"".join(map(bytes.fromhex, data)), dtype=np.uint8).reshape(-1, 52)
+
+
+POPCOUNT = np.array([i.bit_count() for i in range(256)], dtype=np.uint8)
+
+
+def image_matches(views, names=None, exclude=(), seed_only=False):
+    ids, labels, data = _load(tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in ((LOCAL,) if seed_only else (LOCAL, INDEX))), seed_only)
+    if not len(data):
+        return []
+    scores = np.zeros(len(data))
+    for view in views:
+        query = np.frombuffer(descriptor(view), dtype=np.uint8)
+        disagreements = POPCOUNT[data[:, :40] ^ query[:40]]
+        art = disagreements[:, :32].sum(axis=1) / 256
+        whole = disagreements[:, 32:].sum(axis=1) / 64
+        histogram = (np.abs(data[:, 40:].astype(np.int16) - query[40:]).sum(axis=1)) / 1530
+        scores = np.maximum(scores, 1 - .62 * art - .23 * whole - .15 * histogram)
+    unique = {}
+    denied = set(exclude)
+    legal = set(names) if names is not None else None
+    for i in np.argsort(-scores, kind="stable"):
+        name = labels[i]
+        if ids[i].split(":", 1)[0] not in denied and (legal is None or name in legal):
+            unique.setdefault(name, float(scores[i]))
+        if len(unique) >= 15:
+            break
+    return list(unique.items())
