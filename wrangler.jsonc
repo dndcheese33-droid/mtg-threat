@@ -1,1 +1,1 @@
-{ "name": "mtg-threat", "compatibility_date": "2026-11-01", "assets": { "directory": "./web" } }
+{ "name": "mtg-threat", "compatibility_date": "2026-11-01", "preview_urls": false, "assets": { "directory": "./web" } }
