@@ -65,3 +65,17 @@
 - Targeted the 57.29% rule v2 result. V3 dev F1 threshold selection did not improve; v4 dev F1 role subset reached 58.96%; v5 dev balanced-accuracy subset reached 64.03% (TN=2,689; FP=1,084; FN=678; TP=447).
 - V5 selected mana engine, untap/doubler, blink, ETB payoff, stax lock, and life gain using dev only. Final-test was evaluated once for each new variant.
 - The CLI records model versions and refuses to overwrite a final-test result for an existing version. No final-test labels were used for subset selection.
+
+
+## 2026-11-25 ? logistic dev-selection attempts
+
+- Logistic v3 (dev F1) and v4 (dev balanced accuracy) both selected C=0.01 with balanced weights and produced 60.39% final-test accuracy, below v2's 61.05%.
+- Accuracy-selected v5 reached 76.73% but had only 8.44% positive recall (95/1,125) and missed 1,030 positives. The test set's all-negative accuracy is 77.03%; this variant is not useful despite its higher accuracy than the balanced models.
+- Every version evaluated final-test once. No further tuning on final-test is allowed.
+
+
+## 2026-11-25 ? requested webcam smoke test
+
+- The user explicitly changed the prior no-camera-test instruction and requested a short webcam test. Ran ` .\\.venv312\\Scripts\\python.exe src\\live_scan.py --camera` (without the leading display-space) from the project root.
+- OpenCV/DirectShow could not enumerate video devices and `CameraFrameSource` raised `Could not open the selected webcam` before reading a frame. No image was captured; card recognition and playmat color could not be assessed.
+- Updated `docs/BLOCKERS.md`; next useful validation here is a user-provided still image fixture.

@@ -213,3 +213,7 @@ P4 produced an explicitly UNVERIFIED 35/100 pattern estimate; known near-combos 
 ## P3 improvement cycle (2026-11-25)
 
 Dev-only selection improved the role rule from 57.29% (v2) to 64.03% top-1 (v5) on the fixed final-test split. V3 threshold tuning did not improve; v4 F1 subset selection reached 58.96%; v5 balanced-accuracy subset selection reached 64.03%. Each version used final-test once. V5 confusion: TN=2,689, FP=1,084, FN=678, TP=447. The best MLP remains 64.78% (v2). No final-test tuning was done.
+
+## Logistic improvement attempts (2026-11-25)
+
+Dev F1/balanced-accuracy tuned logistic v3/v4 each scored 60.39%, below v2's 61.05%. An accuracy-tuned v5 scored 76.73% but only recalled 8.44% of positive cards (95/1,125); an all-negative classifier would reach 77.03% due to class imbalance. Do not use v5 as the useful best model. Each version evaluated final-test once, with no further tuning on that set.

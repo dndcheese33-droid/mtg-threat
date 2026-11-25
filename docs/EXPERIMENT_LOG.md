@@ -325,6 +325,17 @@ Reread the experiment results and targeted the weakest current baseline, the 57.
 
 The v5 subset is mana engine, untap/doubler, blink, ETB payoff, stax lock, and life gain. Its remaining limitation is recall: 678 positive examples were missed on the final test. Do not use these results to adjust the subset further; a new model version must select only on dev and evaluate final-test once.
 
+## P3 improvement cycle — logistic regression (2026-11-25)
+
+Tried three dev-selected logistic variants after the role-rule cycle. Logistic v3 selected C=0.01 and balanced class weights by dev F1; v4 used dev balanced accuracy and selected the same configuration. Both reached 60.39% final-test accuracy, below logistic v2 at 61.05%. V5 selected C=10, no class weights, and threshold 0.45 by dev accuracy; its final-test accuracy was 76.73%, but it found only 95/1,125 positives (8.44% recall) and missed 1,030. Predicting every card negative would score 77.03% accuracy because the test set is imbalanced, so v5 is not a useful improvement. Keep the balanced v2 model as the more informative logistic result. Each new version used final-test once; no further threshold tuning should use final-test.
+
+| Logistic variant | Dev selection | Top-1 | Top-5 | Latency | Catalog size | Failure notes |
+|---|---|---:|---:|---:|---:|---|
+| v2 | Balanced logistic baseline | 61.05% | N/A | 0.000156 ms/card | 32,643 | TN=2,350; FP=1,423; FN=485; TP=640 |
+| v3 | F1 over C/class-weight grid | 60.39% | N/A | 0.000149 ms/card | 32,643 | C=0.01 balanced; TN=2,314; FP=1,459; FN=481; TP=644 |
+| v4 | Balanced accuracy over grid | 60.39% | N/A | 0.000142 ms/card | 32,643 | Same selected model/predictions as v3 |
+| v5 | Accuracy over grid | 76.73% | N/A | 0.000085 ms/card | 32,643 | TN=3,663; FP=110; FN=1,030; TP=95; recall 8.44%; majority baseline 77.03% |
+
 ## P4 — unlisted-combo safeguards (2026-11-25)
 
 With the corrected local role index, a blink + ETB fixture produced a score of 35 with a generic step explicitly labeled `UNVERIFIED`. Supplying a documented near-combo suppressed that estimate to zero. `submit_feedback` returned disabled and accepted=false; no feedback was saved or transmitted.

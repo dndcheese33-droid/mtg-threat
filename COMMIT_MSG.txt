@@ -1,1 +1,1 @@
-docs: list local recommender and playmat fixture commands
+docs: record unavailable webcam device during requested smoke test
