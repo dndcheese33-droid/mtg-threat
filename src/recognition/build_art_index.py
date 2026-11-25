@@ -37,15 +37,30 @@ def download_manifest():
     part.replace(BULK)
 
 
+def card_images(card):
+    if card.get("legalities", {}).get("commander") != "legal" or card["layout"] in {"token", "double_faced_token", "art_series", "emblem"}:
+        return
+    for i, face in enumerate([card] if card.get("image_uris") else card.get("card_faces", [])):
+        if url := face.get("image_uris", {}).get("small"):
+            yield (card["id"] if i == 0 else f'{card["id"]}:{i}', card["name"], url)
+
+
 def entries():
+    harvested_names = set()
     with gzip.open(BULK, "rt", encoding="utf-8") as source:
         for line in source:
-            card = json.loads(line)
-            if card["legalities"]["commander"] != "legal" or card["layout"] in {"token", "double_faced_token", "art_series", "emblem"}:
-                continue
-            for i, face in enumerate([card] if card.get("image_uris") else card.get("card_faces", [])):
-                if url := face.get("image_uris", {}).get("small"):
-                    yield (card["id"] if i == 0 else f'{card["id"]}:{i}', card["name"], url)
+            for job in card_images(json.loads(line)):
+                harvested_names.add(job[1])
+                yield job
+    # The Oracle snapshot includes a few legal names without their own
+    # Unique Artwork row. Use its printing as a fallback for those names.
+    oracle = ROOT / "data/scryfall-oracle-cards.jsonl.gz"
+    if oracle.exists():
+        with gzip.open(oracle, "rt", encoding="utf-8") as source:
+            for line in source:
+                card = json.loads(line)
+                if card["name"] not in harvested_names:
+                    yield from card_images(card)
 
 
 def extract(job):
@@ -84,6 +99,7 @@ def main():
     args = parser.parse_args()
     download_manifest()
     seen = set()
+    covered_names = set()
     if INDEX.exists():
         with INDEX.open("rb+") as source:
             while line := source.readline():
@@ -91,11 +107,16 @@ def main():
                     source.seek(-len(line), 1)
                     source.truncate()
                     break
-                seen.add(json.loads(line)[0])
+                id_, name, _ = json.loads(line)
+                seen.add(id_)
+                covered_names.add(name)
     jobs = [job for job in entries() if job[0] not in seen]
     preferred = set(args.prioritize.split("|")) - {""}
-    if preferred:
-        jobs.sort(key=lambda job: job[1] not in preferred)
+    first_by_name = {}
+    for job in jobs:
+        if job[1] not in covered_names:
+            first_by_name.setdefault(job[1], job[0])
+    jobs.sort(key=lambda job: (job[1] not in preferred, first_by_name.get(job[1]) != job[0]))
     pending = jobs[:args.limit]
     progress(f"{len(seen):,} cached, {len(jobs):,} pending; scheduled {len(pending):,}.")
     with INDEX.open("a", encoding="utf-8", newline="\n", buffering=1) as output, ThreadPoolExecutor(max_workers=12) as pool:

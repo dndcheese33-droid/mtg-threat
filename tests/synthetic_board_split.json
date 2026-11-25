@@ -1,0 +1,178 @@
+{
+  "dev": [
+    [
+      "09721698-35a4-48a2-8896-fe036a642345",
+      "Ancient Tomb"
+    ],
+    [
+      "0422cfdd-0a7c-4097-8655-b074cd8fd713",
+      "Arcane Signet"
+    ],
+    [
+      "03dea775-bbb3-4e9c-8514-0605b5ad2e8b",
+      "Avenger of Zendikar"
+    ],
+    [
+      "0b0595fe-3042-4fcd-9f8e-a0f601f858c4",
+      "Basalt Monolith"
+    ],
+    [
+      "0072db20-b134-47bd-9b5b-a19a131ee738",
+      "Beast Within"
+    ],
+    [
+      "3a2d7cf9-dddb-4de3-b4f2-c52e3ec8fb4b",
+      "Brain Freeze"
+    ],
+    [
+      "04be6554-e613-48ac-b5bc-07991be12b6f",
+      "Command Tower"
+    ],
+    [
+      "02da8709-4228-4fed-9d2d-781e686661df",
+      "Counterspell"
+    ],
+    [
+      "036f9ba6-6bd1-4be8-b584-f67308e8c60d",
+      "Craterhoof Behemoth"
+    ],
+    [
+      "1fadf1e3-4f4f-4f58-b8a9-11e14bb550f8",
+      "Cyclonic Rift"
+    ],
+    [
+      "1d779f19-3068-4976-b96b-8f93d156900b",
+      "Demonic Consultation"
+    ],
+    [
+      "0fbb8533-9404-4af0-a14a-1e136eacdb3a",
+      "Demonic Tutor"
+    ]
+  ],
+  "final": [
+    [
+      "30de9083-8702-471c-92e7-5cf89936a208",
+      "Dramatic Reversal"
+    ],
+    [
+      "676758ee-dac8-4c97-8a62-fff25bcbb6df",
+      "Esper Sentinel"
+    ],
+    [
+      "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+      "Exquisite Blood"
+    ],
+    [
+      "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+      "Fierce Guardianship"
+    ],
+    [
+      "0a481bb9-d213-4cb4-ace4-f8a2ebf663c9",
+      "Finale of Devastation"
+    ],
+    [
+      "24bfbb10-409f-4885-b792-73958250a65d",
+      "Force of Will"
+    ],
+    [
+      "02335747-54e3-4827-ae19-4e362863da9b",
+      "Green Sun's Zenith"
+    ],
+    [
+      "362cdf24-442f-4f28-99ad-24343acecabe",
+      "Isochron Scepter"
+    ],
+    [
+      "162018eb-5483-4fa2-9c5a-abb639eecf91",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "08005be9-fbf4-43e6-a742-b1fb8196c4a5",
+      "Lightning Greaves"
+    ],
+    [
+      "01c2b71a-492d-431c-90ba-173781ba8815",
+      "Nature's Lore"
+    ],
+    [
+      "043b2d30-a40f-4d47-933b-80544512f9c2",
+      "Rhystic Study"
+    ]
+  ],
+  "exclude_reference_ids": [
+    "0072db20-b134-47bd-9b5b-a19a131ee738",
+    "00a4ffc1-7731-42d9-b970-2a8d84cba14d",
+    "01794178-cf41-454c-ac37-1d8b18e42db2",
+    "01ba455b-9cd4-4ba2-9bbf-d83b84dcc891",
+    "01c2b71a-492d-431c-90ba-173781ba8815",
+    "02335747-54e3-4827-ae19-4e362863da9b",
+    "026983a4-03ca-4812-b129-5ea523596942",
+    "02784619-5c2a-4aab-9acc-a8edb99ab46b",
+    "02da8709-4228-4fed-9d2d-781e686661df",
+    "036f9ba6-6bd1-4be8-b584-f67308e8c60d",
+    "03ac9b21-8c79-49ec-a0df-0fd22e4a0ed7",
+    "03dea775-bbb3-4e9c-8514-0605b5ad2e8b",
+    "03f7e9fc-8e59-45c1-90fc-1d04d929b292",
+    "04002706-2236-4b79-bdea-4f263e43cb9c",
+    "0422cfdd-0a7c-4097-8655-b074cd8fd713",
+    "043b2d30-a40f-4d47-933b-80544512f9c2",
+    "047de2fe-6fc1-40c5-98d4-6203b4a83445",
+    "047e6ce0-b38b-467e-8bc5-102c71054bae",
+    "049ca0ff-0ca4-44f7-b144-731cf453afa9",
+    "04be6554-e613-48ac-b5bc-07991be12b6f",
+    "053f724c-c88d-44c0-9902-6400c064640b",
+    "0548fb60-c843-4f8f-a029-6f10efc63a41",
+    "05df0ecf-9161-4515-8511-fb042b9562ae",
+    "08005be9-fbf4-43e6-a742-b1fb8196c4a5",
+    "09721698-35a4-48a2-8896-fe036a642345",
+    "09c2da24-2ad7-4c72-944e-84aa919ded67",
+    "0a07cba3-2e8d-48ec-a6f8-4d2edfcd833d",
+    "0a481bb9-d213-4cb4-ace4-f8a2ebf663c9",
+    "0ab38fe7-1929-44f6-b4ce-ce8cfacbfb76",
+    "0b0595fe-3042-4fcd-9f8e-a0f601f858c4",
+    "0b9755c8-ee39-4260-90f9-a398b3d06642",
+    "0e172790-7ab4-4dea-9439-e3cedd3e5cab",
+    "0e51d796-7279-4c06-87f0-37adbdaa41df",
+    "0e6fc996-17ba-4090-bf82-0c2eba93a81e",
+    "0e8ccfa7-4178-476a-a155-0ca1c98556c9",
+    "0fbb8533-9404-4af0-a14a-1e136eacdb3a",
+    "10a4e202-b564-4ac8-8bdf-a2a563662563",
+    "10c0eaca-47f1-4460-80a3-d77e283c807f",
+    "126ea71a-9a64-4d1e-a8ca-1efce3b8346f",
+    "13d7e352-4d01-4947-a76f-f8a01dd876cc",
+    "162018eb-5483-4fa2-9c5a-abb639eecf91",
+    "16b4d0a8-3270-4e53-9f1d-90f995c3b712",
+    "180679fa-b820-4793-8f2e-a2d8791192d5",
+    "18bd50f2-c3ba-4217-a2d5-bb771e199706",
+    "1d779f19-3068-4976-b96b-8f93d156900b",
+    "1dbc00c6-5df2-4953-95c2-6c79dc86f409",
+    "1df2c2a6-94a9-4365-9bd5-dd5f2854c562",
+    "1fadf1e3-4f4f-4f58-b8a9-11e14bb550f8",
+    "205c4689-8b02-4d40-9274-3c1fcafa8b82",
+    "2189b1cb-94c4-4477-a5ef-17a1ae2c6708",
+    "2309fb66-3aa0-4ec5-9a8e-5a0caa19c270",
+    "241a25c7-7205-46ee-8b08-845cdcc546bb",
+    "24921817-36fe-4a2d-86e7-d3749bb8da32",
+    "24bfbb10-409f-4885-b792-73958250a65d",
+    "2aa24fe0-e275-4307-b26c-2a656068a451",
+    "2ad14406-4504-4951-83f0-82c298964d6c",
+    "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+    "2f8f22fb-7291-4517-9b15-e98501f2856b",
+    "30de9083-8702-471c-92e7-5cf89936a208",
+    "32e94e9b-70f5-4ce0-ac9c-e7d1481263d3",
+    "362cdf24-442f-4f28-99ad-24343acecabe",
+    "3a2d7cf9-dddb-4de3-b4f2-c52e3ec8fb4b",
+    "3c7c38ea-a1a4-47dd-9d73-a84872b57736",
+    "3f77b203-8574-4a5f-91f1-b7caf3301739",
+    "41bdc107-fc1c-4fb3-869d-a95166fb821f",
+    "445d6a68-ed53-4c96-973a-c29282514f41",
+    "4744e0a0-c17b-4700-8897-528d2b57adda",
+    "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+    "4c92756f-1dc2-49be-bb38-0f8cf10079fa",
+    "4e0e47c3-2759-47ba-96c1-1b2cafc10a23",
+    "4f2f0fda-592f-4420-9703-defa07ffa2dc",
+    "580fbbf8-ba7e-4889-a5ea-d066f3ea8cea",
+    "676758ee-dac8-4c97-8a62-fff25bcbb6df",
+    "8d3569de-ff5e-44a2-94a2-86e994d2a0f1"
+  ]
+}

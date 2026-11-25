@@ -1,0 +1,29 @@
+[
+  {
+    "width_px": 80,
+    "cards": 12,
+    "proposals": 24,
+    "detected": 4,
+    "top1": 0,
+    "top5": 3,
+    "board_mean_ms": 2874.3
+  },
+  {
+    "width_px": 120,
+    "cards": 12,
+    "proposals": 19,
+    "detected": 10,
+    "top1": 0,
+    "top5": 5,
+    "board_mean_ms": 2201.4
+  },
+  {
+    "width_px": 200,
+    "cards": 12,
+    "proposals": 18,
+    "detected": 9,
+    "top1": 6,
+    "top5": 6,
+    "board_mean_ms": 2381.3
+  }
+]

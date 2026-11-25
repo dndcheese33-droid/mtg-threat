@@ -86,8 +86,17 @@
       const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530;
       if (score > (names.get(name) || 0)) names.set(name, score);
     }
-    return [...names].sort((a, b) => b[1] - a[1]).slice(0, 15)
-      .map(([name, score]) => ({name, score}));
+    const best = [];
+    for (const entry of names) {
+      const score = entry[1];
+      if (best.length < 15 || score > best[best.length - 1][1]) {
+        const position = best.findIndex(([, current]) => score > current);
+        if (position < 0) best.push(entry);
+        else best.splice(position, 0, entry);
+        if (best.length > 15) best.pop();
+      }
+    }
+    return best.map(([name, score]) => ({name, score}));
   };
   window.matchCard = async (image, catalog, ocr = true) => {
     const artwork = await window.matchCardArtwork(image);

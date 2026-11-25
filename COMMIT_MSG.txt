@@ -1,1 +1,1 @@
-Record artwork matching benchmarks and verified camera replay controls
+Invalidate cached live names when the card image changes

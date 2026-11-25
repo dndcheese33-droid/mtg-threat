@@ -54,7 +54,11 @@ POPCOUNT = np.array([i.bit_count() for i in range(256)], dtype=np.uint8)
 
 
 def image_matches(views, names=None, exclude=(), seed_only=False):
-    ids, labels, data = _load(tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in ((LOCAL,) if seed_only else (LOCAL, INDEX))), seed_only)
+    seed_stamp = LOCAL.stat().st_mtime_ns if LOCAL.exists() else 0
+    # A running crawl appends several rows per second. Pin each in-memory
+    # snapshot for a short interval so every tracked box does not reparse it.
+    crawl_stamp = INDEX.stat().st_mtime_ns // 30_000_000_000 if not seed_only and INDEX.exists() else 0
+    ids, labels, data = _load((seed_stamp, crawl_stamp), seed_only)
     if not len(data):
         return []
     scores = np.zeros(len(data))

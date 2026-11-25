@@ -42,6 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", help="Path to a single card image")
     parser.add_argument("--cards", nargs="*", help="Additional known board card names")
+    parser.add_argument("--tokens", default="", help="Token counts, for example Treasure 2; Soldier 3")
     parser.add_argument("--output", default=str(ROOT / "results" / "demo_output.png"))
     parser.add_argument("--fetch-price", action="store_true", help="Fetch transient Scryfall USD prices for the recognized board")
     args = parser.parse_args()
@@ -75,7 +76,7 @@ def main():
     if score:
         print(f"Identified card combo participation: {score['score']}/10. {score['reason']}")
     cards, metadata = local_metadata()
-    print_value(value_synergy(board, cards, roles, metadata, index.get("by_card", {})))
+    print_value(value_synergy(board, cards, roles, metadata, index.get("by_card", {}), args.tokens))
     if prices:
         print(f"Optional transient mean price: {role_score['mean_price_usd']}")
     print(f"Stax score: {role_score['stax']}/10")

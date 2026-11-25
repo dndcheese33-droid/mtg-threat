@@ -43,6 +43,8 @@ with sync_playwright() as p:
         const detected=await detectCardBoxes(tc);
         return {boxes:detected.length, names:await Promise.all(detected.map(box=>recognizeCardBox(tc,box,window.MTG_CARD_CATALOG,false)))};
     }""")
+    assert replay["boxes"] == 2
+    assert {result["name"] for result in replay["names"]} == {"Sol Ring", "Command Tower"}
     print("artwork",[(entry["name"],entry["candidates"][0]) for entry in replay["names"]],flush=True)
     page.get_by_role("button",name="Start live scan").click()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')",timeout=15000)
@@ -51,6 +53,7 @@ with sync_playwright() as p:
     page.locator("#capture").click()
     page.wait_for_function("document.querySelectorAll('#suggestions input').length === 2",timeout=45000)
     assert page.locator("#video").is_hidden()
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     print("capture:",page.locator("#status").inner_text(),flush=True)
     page.locator("#resume").click()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')")

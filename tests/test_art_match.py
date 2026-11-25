@@ -40,3 +40,15 @@ def test_artwork_shard_manifest_and_vectors():
         payload = shard.read_text(encoding="utf-8").strip()
         rows = json.loads(payload.removeprefix("window.MTG_ART_ROWS.push(...").removesuffix(");"))
         assert rows and all(card and len(bytes.fromhex(vector)) == 52 for card, vector in rows)
+
+
+def test_frozen_synthetic_fixtures_exclude_all_query_prints():
+    import json
+
+    cases = json.loads((ROOT / "tests/synthetic_board_split.json").read_text(encoding="utf-8"))
+    dev = dict(cases["dev"])
+    final = dict(cases["final"])
+    assert len(dev) == len(final) == 12
+    assert set(dev).isdisjoint(final)
+    assert set(dev.values()).isdisjoint(final.values())
+    assert (set(dev) | set(final)) <= set(cases["exclude_reference_ids"])

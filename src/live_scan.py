@@ -172,7 +172,7 @@ class PreviewWindow:
         self.gui.display.set_caption("Table Threat")
         self.surface = None
 
-    def show(self, bgr, cv2):
+    def show(self, bgr):
         height, width = bgr.shape[:2]
         scale = min(1, 1100 / width, 760 / height)
         size = (round(width * scale), round(height * scale))
@@ -202,17 +202,24 @@ def box_overlap(left, right):
     return area / max(1, w * h + c * d - area)
 
 
-def track_boxes(previous, boxes):
+def track_boxes(previous, boxes, signatures=None):
     available = list(previous)
     tracks = []
-    for box in boxes:
+    if signatures is None:
+        signatures = [None] * len(boxes)
+    for box, signature in zip(boxes, signatures):
         overlap, index = max(((box_overlap(box, track["box"]), i) for i, track in enumerate(available)), default=(0, -1))
         old = available.pop(index) if overlap >= .50 else {}
+        old_image = old.get("signature")
+        changed = bool(signature and old_image and
+                       sum(abs(a - b) for a, b in zip(signature, old_image)) / len(signature) > 14)
+        stable = overlap >= .76 and not changed
         tracks.append({
             "box": box,
-            "stable": old.get("stable", 0) + 1 if overlap >= .76 else 1,
-            "name": old.get("name", "") if overlap >= .76 else "",
-            "last": old.get("last", 0) if overlap >= .76 else 0,
+            "signature": signature,
+            "stable": old.get("stable", 0) + 1 if stable else 1,
+            "name": old.get("name", "") if stable else "",
+            "last": old.get("last", 0) if stable else 0,
         })
     return tracks
 
@@ -277,7 +284,6 @@ def main():
     args = parser.parse_args()
     try:
         import cv2
-        import numpy as np
     except ImportError as error:
         raise SystemExit("Install OpenCV and NumPy to use the local webcam scanner.") from error
 
@@ -332,7 +338,9 @@ def main():
                 now = time.monotonic()
                 if now >= next_detection:
                     regions = scan_regions(frame, cv2, full_resolution=False)
-                    tracks = track_boxes(tracks, [box for box, _ in regions])
+                    tracks = track_boxes(tracks, [box for box, _ in regions], [
+                        crop.convert("L").resize((8, 8), Image.Resampling.BILINEAR).tobytes() for _, crop in regions
+                    ])
                     for track, (_, crop) in zip(tracks, regions):
                         if track["stable"] >= 3 and not track["name"] and now - track["last"] >= 1.2:
                             from art_match import image_matches
@@ -348,7 +356,7 @@ def main():
                 image = annotate_tracks(captured_frame, tracks, cv2)
                 instructions = "A: correct and analyze | R: resume | Q: quit"
             cv2.putText(image, instructions, (12, 52), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 2)
-            key = window.show(image, cv2)
+            key = window.show(image)
             time.sleep(.02)
             if key == "q":
                 return
@@ -405,7 +413,7 @@ def analyze_capture(tracks):
     print(f"Combo score: {min(10, 5 * len(combo_result['complete']) + 2 * len(combo_result['near']))}/10")
     print(f"Stax score: {scores['stax']}/10")
     cards, metadata = local_metadata()
-    print_value(value_synergy(names, cards, roles, metadata, index.get("by_card", {})))
+    print_value(value_synergy(names, cards, roles, metadata, index.get("by_card", {}), tokens))
     print(threat_explanation(names, roles, combo_result["complete"], combo_result["near"]))
     for warning in life_interaction_warnings(names, roles):
         print("Interaction warning: " + warning)

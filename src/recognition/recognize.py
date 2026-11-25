@@ -48,7 +48,7 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
 
     views = _card_views(image) if not prewarped else []
     if database_entries is None or exclude_prints:
-        primary = rank_image(image, views, names, exclude_prints)
+        primary = rank_image(image, views, candidate_names, exclude_prints, title_names=names)
         if primary:
             if not primary["name"] and not allow_abstention:
                 raise LookupError("Image and title evidence did not reach the confidence threshold.")
@@ -118,7 +118,7 @@ def identify_image(image, database_path=HASH_DB, max_distance=20, candidate_name
     }
 
 
-def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_only=False):
+def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_only=False, title_names=None):
     """Rank candidates even when the best candidate must be left unconfirmed."""
     views = [image, *corrected_views[:1]]
     if image.width > image.height:
@@ -129,9 +129,10 @@ def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_on
     if not matches:
         return None
     title, reliability = _read_title(image)
-    title_matches = dict((name, score) for score, name in _fuzzy_matches(_normalize(title), names or [name for name, _ in matches]))
-    scores = {name: score for name, score in matches}
-    if reliability >= .72 and title_matches:
+    title_matches = dict((name, score) for score, name in _fuzzy_matches(
+        _normalize(title), title_names or names or [name for name, _ in matches]))
+    scores = dict(matches)
+    if reliability >= .72:
         for name, score in title_matches.items():
             if score >= .82:
                 scores.setdefault(name, .60)

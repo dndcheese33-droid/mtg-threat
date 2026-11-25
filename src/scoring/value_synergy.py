@@ -1,7 +1,8 @@
-﻿"""Explainable card value and board synergy from public card/game metadata."""
+"""Explainable card value and board synergy from public card/game metadata."""
 from collections import Counter
 from functools import lru_cache
 import json
+import re
 from math import log1p
 from pathlib import Path
 
@@ -11,6 +12,25 @@ LINKS = (
     ("untap/doubler", "mana engine", "can support", "by reusing or doubling mana production"),
     ("draw engine", "cost reducer", "supports", "by supplying cards to cast at lower cost"),
 )
+TOKEN_TYPES = {
+    "artifact": ("artifact",), "treasure": ("artifact",), "clue": ("artifact",),
+    "food": ("artifact",), "blood": ("artifact",), "map": ("artifact",),
+    "powerstone": ("artifact",), "construct": ("artifact", "creature"),
+    "creature": ("creature",), "soldier": ("creature",), "goblin": ("creature",),
+    "elf": ("creature",), "zombie": ("creature",), "spirit": ("creature",),
+}
+
+
+def token_counts(text):
+    counts = Counter()
+    for entry in text.split(";"):
+        match = re.fullmatch(r"\s*([a-z]+)\s+(\d{1,4})\s*", entry, re.I)
+        if match and (types := TOKEN_TYPES.get(match[1].lower())):
+            for kind in (*types, "permanent"):
+                counts[kind] += int(match[2])
+    return counts
+
+
 ENGINE_ROLES = {"mana engine", "draw engine", "untap/doubler", "blink", "ETB payoff", "cost reducer", "board-count scaler", "token maker"}
 
 
@@ -22,9 +42,9 @@ def local_metadata():
     return cards, metadata
 
 
-def value_synergy(names, cards, roles, metadata, postings):
+def value_synergy(names, cards, roles, metadata, postings, tokens=""):
     board = []
-    counts = Counter()
+    counts = token_counts(tokens)
     scalers = []
     links = []
     for name in names:
@@ -35,7 +55,7 @@ def value_synergy(names, cards, roles, metadata, postings):
         mana = card.get("mana_value")
         tags = roles.get(name, [])
         combos = len(postings.get(name, []))
-        types, scale_types = metadata.get(name, ([], []))
+        types, scale_types, *_ = metadata.get(name, ([], []))
         counts.update(types)
         counts.update(["permanent"] if types else [])
         fields = {
@@ -51,7 +71,11 @@ def value_synergy(names, cards, roles, metadata, postings):
     for source, target, verb, reason in LINKS:
         for left in unique:
             for right in unique:
-                if left != right and source in roles.get(left, ()) and target in roles.get(right, ()):
+                restrict = metadata.get(left, ([], [], {}))
+                required_type = restrict[2].get(source) if len(restrict) == 3 else None
+                target_types = metadata.get(right, ([], []))[0]
+                if (left != right and source in roles.get(left, ()) and target in roles.get(right, ())
+                        and (not required_type or required_type in target_types)):
                     links.append(f"{left} {verb} {right} {reason}.")
     scale_hits = [(name, kind, counts[kind]) for name, kind in dict.fromkeys(scalers) if counts[kind]]
     base = sum(sum(row["breakdown"].values()) for row in board) / max(1, len(board))

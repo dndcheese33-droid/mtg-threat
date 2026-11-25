@@ -33,8 +33,13 @@ def main():
             roles[name] = tags
         types = metadata.get(name, [])
         scalers = sorted({kind.lower().removesuffix("s") for kind in SCALER.findall(text)})
-        if types or scalers:
-            value[name] = [types, scalers]
+        restrictions = {}
+        if re.search(r"\buntap all artifacts you control\b", text, re.I):
+            restrictions["untap/doubler"] = "artifact"
+        if re.search(r"\b(?:soulbond|exile (?:another|target|this) creature)\b", text, re.I):
+            restrictions["blink"] = "creature"
+        if types or scalers or restrictions:
+            value[name] = [types, scalers, restrictions] if restrictions else [types, scalers]
     for path, name, rows in (
         (OUTPUT, "", roles), (ROOT / "data/value_metadata.json", "", value),
         (ROOT / "web/data/roles.js", "MTG_CARD_ROLES", roles),

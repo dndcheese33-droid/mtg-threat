@@ -84,7 +84,7 @@
     let previous = [];
     return {
       reset() { previous = []; },
-      update(boxes) {
+      update(boxes, appearance = () => null) {
         const unmatched = new Set(previous);
         const tracks = boxes.map(bbox => {
           let closest, best = .50;
@@ -92,11 +92,16 @@
             const similarity = overlap(bbox, track.bbox);
             if (similarity >= best) [closest, best] = [track, similarity];
           }
-          if (!closest) return {bbox, stable: 1, name: '', attempted: 0};
+          const seen = appearance(bbox);
+          if (!closest) return {bbox, appearance: seen, stable: 1, name: '', attempted: 0};
           unmatched.delete(closest);
           closest.bbox = bbox;
-          closest.stable = best >= .76 ? closest.stable + 1 : 1;
-          if (best < .76) Object.assign(closest, {name: '', attempted: 0});
+          const changed = closest.appearance && seen && seen.reduce((sum, sample, i) =>
+            sum + Math.abs(sample - closest.appearance[i]), 0) / seen.length > 14;
+          closest.appearance = seen;
+          const stable = best >= .76 && !changed;
+          closest.stable = stable ? closest.stable + 1 : 1;
+          if (!stable) Object.assign(closest, {name: '', attempted: 0});
           return closest;
         });
         previous = tracks;

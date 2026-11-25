@@ -1,12 +1,22 @@
-﻿(() => {
+(() => {
   const roles = new Set(['mana engine', 'draw engine', 'untap/doubler', 'blink', 'ETB payoff', 'cost reducer', 'board-count scaler', 'token maker']);
   const pairs = [
     ['blink', 'ETB payoff', 'can blink', 'to retrigger its enters ability'],
     ['untap/doubler', 'mana engine', 'can support', 'by reusing or doubling mana production'],
     ['draw engine', 'cost reducer', 'supports', 'by supplying cards to cast at lower cost'],
   ];
-  window.valueSynergy = (names, catalog, tags, metadata, comboCount) => {
+  const tokenTypes = new Map([
+    ...['artifact', 'treasure', 'clue', 'food', 'blood', 'map', 'powerstone'].map(name => [name, ['artifact']]),
+    ['construct', ['artifact', 'creature']],
+    ...['creature', 'soldier', 'goblin', 'elf', 'zombie', 'spirit'].map(name => [name, ['creature']]),
+  ]);
+  window.valueSynergy = (names, catalog, tags, metadata, comboCount, tokens = '') => {
     const cards = [], counts = new Map(), scalers = new Map(), links = [];
+    for (const entry of tokens.split(';')) {
+      const match = /^\s*([a-z]+)\s+(\d{1,4})\s*$/i.exec(entry);
+      const types = match && tokenTypes.get(match[1].toLowerCase());
+      if (types) for (const type of [...types, 'permanent']) counts.set(type, (counts.get(type) || 0) + Number(match[2]));
+    }
     const round = (number, places) => Number(number.toFixed(places));
     for (const name of names) {
       const card = catalog.get(name);
@@ -18,12 +28,14 @@
       const combos = 25 * Math.min(1, Math.log1p(comboCount(name)) / Math.log1p(500));
       const role = 25 * Math.min(1, new Set(badges.filter(tag => roles.has(tag))).size / 3);
       const mana = card.mana_value != null && !types.includes('land') ? 15 / (1 + card.mana_value / 3) : 0;
-      cards.push({name, badges, raw: rank + combos + role + mana});
+      cards.push({name, badges, rank, combos, role, mana, raw: rank + combos + role + mana});
       for (const type of scale) scalers.set(JSON.stringify([name, type]), [name, type]);
     }
     const unique = [...new Set(cards.map(card => card.name))];
     for (const [source, target, verb, reason] of pairs) for (const left of unique) for (const right of unique) {
-      if (left !== right && tags(left).includes(source) && tags(right).includes(target))
+      const type = metadata[left]?.[2]?.[source];
+      if (left !== right && tags(left).includes(source) && tags(right).includes(target)
+          && (!type || metadata[right]?.[0].includes(type)))
         links.push(`${left} ${verb} ${right} ${reason}.`);
     }
     let scaleCount = 0;

@@ -69,11 +69,24 @@ def test_local_preview_displays_saved_frame_and_handles_keys(monkeypatch):
     window = PreviewWindow()
     try:
         fixture = np.zeros((48, 80, 3), dtype=np.uint8)
-        assert window.show(fixture, cv2) == ""
+        assert window.show(fixture) == ""
         for key in ("c", "r", "a"):
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, unicode=key))
-            assert window.show(fixture, cv2) == key
+            assert window.show(fixture) == key
         pygame.event.post(pygame.event.Event(pygame.QUIT))
-        assert window.show(fixture, cv2) == "q"
+        assert window.show(fixture) == "q"
     finally:
         window.close()
+
+
+def test_tracking_invalidates_name_when_card_changes_at_same_location():
+    from live_scan import track_boxes
+
+    position = (50, 40, 85, 115)
+    tracks = track_boxes([], [position], [bytes([25] * 64)])
+    tracks[0]["name"] = "Old card"
+    same = track_boxes(tracks, [position], [bytes([27] * 64)])
+    assert same[0]["name"] == "Old card"
+    replaced = track_boxes(same, [position], [bytes([140] * 64)])
+    assert replaced[0]["stable"] == 1
+    assert not replaced[0]["name"]

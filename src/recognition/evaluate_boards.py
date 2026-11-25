@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from art_match import LOCAL, ROOT
+from art_match import ROOT
 from detect_cards import detect_cards
 from recognize import HASH_DB, identify_image, rank_image
 
@@ -58,19 +58,20 @@ def assigned(expected, found, compare, threshold=0):
     return [(expected[i], found[j]) for j, i in matched.items()]
 
 
-def synthetic(prints, width, seed):
+def synthetic(prints, width, seed, wide=False):
     rng = np.random.default_rng(seed)
-    canvas_w, canvas_h = width * 4, width * 3
+    canvas_w, canvas_h = (960, 540) if wide else (width * 4, width * 3)
+    offset = np.array([(canvas_w - width * 4) / 2, (canvas_h - width * 3) / 2])
     base = np.array([(38, 60, 54), (170, 153, 120), (42, 42, 82)][seed % 3])
     noise = rng.normal(0, 5, (canvas_h, canvas_w, 1))
     pixels = np.clip(base + noise, 0, 255).astype("uint8")
     expected = []
     height = int(width * 1.4)
     overlap = rng.uniform(.15, .30)
-    for i, (id_, name, _) in enumerate(prints):
+    for i, (id_, name, *_) in enumerate(prints):
         path = ROOT / "data/card-images" / f"{id_}.jpg"
         rgb = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
-        center = np.array([width * (1.3 + i * (1 - overlap)), height * (.92 + .18 * i)])
+        center = np.array([width * (1.3 + i * (1 - overlap)), height * (.92 + .18 * i)]) + offset
         theta = rng.uniform(-.16, .16)
         rotate = np.array([[math.cos(theta), -math.sin(theta)], [math.sin(theta), math.cos(theta)]])
         quad = np.array([[-width/2, -height/2], [width/2, -height/2], [width/2, height/2], [-width/2, height/2]])
@@ -83,20 +84,18 @@ def synthetic(prints, width, seed):
         x, y, w, h = cv2.boundingRect(quad)
         expected.append(([x/canvas_w, y/canvas_h, w/canvas_w, h/canvas_h], name))
     glow = np.zeros((canvas_h, canvas_w), dtype=np.float32)
-    cv2.ellipse(glow, (int(width * 1.55), int(width * .8)), (int(width * .48), int(width * .15)), 20, 0, 360, .65, -1)
+    cv2.ellipse(glow, (int(width * 1.55 + offset[0]), int(width * .8 + offset[1])), (int(width * .48), int(width * .15)), 20, 0, 360, .65, -1)
     glow = cv2.GaussianBlur(glow, (0, 0), width * .09)[..., None]
     pixels = (pixels * (1-glow) + 255 * glow).astype(np.uint8)
     return Image.fromarray(cv2.GaussianBlur(pixels, (3, 3), .55)), expected
 
 
-def synthetic_report(split, legacy=False):
-    rows = json.loads(LOCAL.read_text(encoding="utf-8"))
-    grouped = {}
-    for row in sorted(rows):
-        grouped.setdefault(row[1], []).append(row)
-    fixtures = [grouped[name] for name in sorted(grouped) if len(grouped[name]) >= 2]
+def synthetic_report(split, legacy=False, wide=False, seed_only=True):
+    split_file = ROOT / "tests/synthetic_board_split.json"
+    frozen = json.loads(split_file.read_text(encoding="utf-8"))
     offset = 0 if split == "dev" else 12
-    excluded = {row[0] for group in fixtures for row in group[:2]}
+    excluded = set(frozen["exclude_reference_ids"])
+    fixtures = frozen[split]
     references = None
     if legacy:
         references = [row for row in json.loads(HASH_DB.read_text(encoding="utf-8"))
@@ -106,9 +105,9 @@ def synthetic_report(split, legacy=False):
         start = time.perf_counter()
         total = detected = top1 = top5 = proposed = 0
         for i in range(0, 12, 2):
-            prints = [group[0 if split == "dev" else 1] for group in fixtures[offset+i:offset+i+2]]
-            frame, expected = synthetic(prints, width, 1743 + offset + i)
-            found = recognize_board(frame, excluded, seed_only=True, legacy_references=references)
+            prints = fixtures[i:i+2]
+            frame, expected = synthetic(prints, width, 1743 + offset + i, wide)
+            found = recognize_board(frame, excluded, seed_only=seed_only, legacy_references=references)
             pairs = assigned(expected, found, lambda truth, hit: iou(truth[0], hit[0]), .40)
             total += len(expected)
             proposed += len(found)
@@ -139,6 +138,8 @@ def main():
     parser.add_argument("--split", choices=("dev", "final"))
     parser.add_argument("--version", default="art-v1")
     parser.add_argument("--image", type=Path)
+    parser.add_argument("--wide-frame", action="store_true", help="Place the same sized cards in a fixed 960x540 frame")
+    parser.add_argument("--full-reference", action="store_true", help="Use the completed artwork snapshot on synthetic boards")
     parser.add_argument("--legacy", action="store_true", help="Use the old OCR-first matching path on synthetic boards")
     parser.add_argument("--seed-only", action="store_true", help="Use the frozen local seed index for a real-photo comparison")
     parser.add_argument("--cards", help="Pipe-separated ground-truth names")
@@ -146,9 +147,13 @@ def main():
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.version):
         parser.error("Use a safe model version name")
     if args.split:
+        if args.full_reference:
+            from art_index_status import summary
+            if not summary()["complete"]:
+                parser.error("--full-reference requires the verified completed artwork snapshot")
         report = ROOT / "results" / f"synthetic-board-{args.version}-{args.split}.json"
         with report.open("x" if args.split == "final" else "w", encoding="utf-8") as output:
-            json.dump(synthetic_report(args.split, args.legacy), output, indent=2)
+            json.dump(synthetic_report(args.split, args.legacy, args.wide_frame, seed_only=not args.full_reference), output, indent=2)
     elif args.image:
         path = args.image.resolve()
         path.relative_to(ROOT)

@@ -26,3 +26,19 @@ def test_unwinding_clock_and_mana_rocks():
     tags = {names[0]: ["untap/doubler"], names[1]: ["mana engine"], names[2]: ["mana engine"]}
     assert value_synergy(names, cards, tags, {}, {})["breakdown"]["links"] == 16.67
     assert value_synergy([], cards, tags, {}, {})["percent"] == 0
+
+
+def test_clock_targets_artifact_mana_and_tokens_count_for_urza():
+    from value_synergy import token_counts
+
+    clock, elf, rock, urza = ("Unwinding Clock", "Llanowar Elves", "Sol Ring", "Urza, Lord High Artificer")
+    names = [clock, elf, rock, urza]
+    metadata = {clock: [["artifact"], [], {"untap/doubler": "artifact"}],
+                elf: [["creature"], []], rock: [["artifact"], []],
+                urza: [["creature"], ["artifact"]]}
+    tags = {clock: ["untap/doubler"], elf: ["mana engine"], rock: ["mana engine"]}
+    score = value_synergy(names, {name: {} for name in names}, tags, metadata, {}, "Treasure 2; Construct 1")
+    assert any("5 artifact" in line for line in score["explanation"])
+    assert any("Sol Ring" in line for line in score["explanation"])
+    assert all("Llanowar Elves" not in line for line in score["explanation"])
+    assert token_counts("Treasure 2; Construct 1; Soldier 3") == {"artifact": 3, "creature": 4, "permanent": 6}

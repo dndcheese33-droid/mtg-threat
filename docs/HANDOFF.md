@@ -57,3 +57,13 @@ Board percent adds 65% of mean known-card value, up to 25 points for three disti
 ## Camera fixture controls
 
 Run `..venv312Scriptspython.exe tests/check_web_replay.py` with Playwright and Edge for the web fixture replay. The replay supplies frames from a saved-image canvas and verifies live overlays, capture, correction inputs, resume, stax and synergy. To exercise the desktop UI without physical hardware, use `..venv312Scriptspython.exe src/live_scan.py --replay .cache/iteration-replay.jpg` after the browser replay. The desktop preview uses pygame for display and OpenCV for detection. Fixture tests cover SDL keys, replay frames and box tracking. Physical camera inputs, phone frame rate and deployed behavior remain untested.
+
+Known type constraints guard the role links. In particular, Unwinding Clock links to artifact mana sources and Deadeye Navigator targets a creature. Enter token counts as Treasure 2; Soldier 3 to include supported token types in board scalers. Role and value metadata can be exported separately from the stable combo shards.
+ 
+## Iteration asset sizes
+
+The tested on-disk browser snapshot contains 1,067,171 bytes in five artwork shards plus the manifest, with a 264,059-byte largest artwork shard. Role metadata is 629,899 bytes and value/type metadata is 1,015,520 bytes. The existing combo shards were not regenerated. The ignored local manifest is 39,387,242 bytes, and the local JSONL grows as the crawl runs. The completed run will replace the partial artwork export.
+
+The crawler now places uncovered names first on resume. Where an older legal Oracle name has no row in the Unique Artwork snapshot, it can use a local Oracle image URL for that name. Crawl and descriptor tests exclude photos, models and logs from the public export. The current background run continues through the original Unique Artwork queue. Run the resumable coverage check for Oracle-only entries once that process exits.
+
+For a completed corpus check, use src/recognition/art_index_status.py --require-full. The synthetic evaluator's --full-reference option requires that check and still removes every excluded query printing. Allocate a new version name for the completed-reference final report.
