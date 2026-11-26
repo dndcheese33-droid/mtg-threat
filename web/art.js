@@ -101,22 +101,32 @@
   window.matchCard = async (image, catalog, ocr = true) => {
     const artwork = await window.matchCardArtwork(image);
     let titles = [];
+    let timer;
     if (ocr && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
-      try { titles = await window.scanCardTitle(image, catalog); } catch (_) { /* Artwork remains available. */ }
+      try {
+        titles = await Promise.race([
+          window.scanCardTitle(image, catalog),
+          new Promise(resolve => { timer = setTimeout(() => resolve([]), 8000); }),
+        ]);
+      } catch (_) { /* Artwork remains available. */ }
+      finally { clearTimeout(timer); }
     }
     if (!artwork.length && !titles.length) throw new Error('Recognition unavailable');
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(({name, score}) => [name, score]));
     const names = new Set([...artScores.keys(), ...titleScores.keys()]);
+    const corroborated = titles[0]?.score >= .90 && (artScores.get(titles[0].name) || 0) >= .70;
+    const exactTitle = titles[0]?.score === 1 && titles[0]?.ocrConfidence >= 80 && (titles[1]?.score || 0) < .91;
     const candidates = [...names].map(name => {
       const art = artScores.get(name) || 0;
       const title = titleScores.get(name) || 0;
-      const score = title >= .65 ? .74 * (art || .60) + .26 * title : art;
+      let score = title >= .65 ? .74 * (art || .60) + .26 * title : art;
+      if (name === titles[0]?.name && (corroborated || exactTitle)) score = Math.max(score, .90);
       return {name, score, art, title};
     }).sort((a, b) => b.score - a.score).slice(0, 5);
     const [first, second] = candidates;
     const lead = (first?.score || 0) - (second?.score || 0);
-    const name = first && ((first.art >= .80 && lead >= .025) || (first.title >= .92 && lead >= .012)) ? first.name : '';
+    const name = first && (((corroborated || exactTitle) && first.name === titles[0].name) || (first.art >= .80 && lead >= .025) || (first.title >= .92 && lead >= .012)) ? first.name : '';
     return {name, candidates};
   };
 })();

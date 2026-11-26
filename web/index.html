@@ -23,13 +23,13 @@
     #overlay { position: absolute; inset: 0; height: 100%; max-height: none; background: transparent; pointer-events: none; margin: 0; }
     #video { margin: 0; }
     #suggestions button { margin: .2rem .35rem .2rem 0; }
+    #card-values { padding-left: 1.2rem; }
+    #card-values li { margin: .55rem 0; }
+    .badge { display: inline-block; margin: .2rem; padding: .1rem .4rem; border: 1px solid #55756a; border-radius: 9px; font-size: .83rem; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .7rem; }
     .fields label { display: grid; gap: .25rem; }
     #cards { min-height: 5rem; width: 100%; }
     #status, #results { white-space: pre-wrap; }
-    #card-values { padding-left: 1.2rem; }
-    #card-values li { margin: .55rem 0; }
-    .badge { display: inline-block; margin: .2rem; padding: .1rem .4rem; border: 1px solid #55756a; border-radius: 9px; font-size: .83rem; }
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { padding: 1.5rem; } }
     @media (max-width: 520px) {
@@ -44,22 +44,22 @@
   </style>
 </head>
 <body>
-  <header><h1>Table Threat</h1><p>Scan a card, edit the board, and check known Commander combos.</p></header>
+  <header><h1>Table Threat</h1><p>Scan cards, edit the board, and check Commander combos.</p></header>
   <section aria-labelledby="scan-title">
     <h2 id="scan-title">Card recognition</h2>
     <div class="row">
       <button id="camera">Start live scan</button>
       <button id="capture" disabled>Capture</button>
       <button id="resume" disabled>Resume</button>
-      <label>Upload a photo <input id="upload" type="file" accept="image/*" capture="environment"></label>
+      <label>Upload a photo <input id="upload" type="file" accept="image/*"></label>
     </div>
     <div class="preview"><video id="video" playsinline autoplay muted hidden></video>
-    <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
-    <p>Experimental recognition. Hold the board steady for a live scan. For a photo, fill the image with one upright card.</p>
-    <button id="scan" disabled>Scan card title</button>
+      <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
+    <p>Experimental recognition. For photo upload, use a close-up of one card.</p>
+    <button id="scan" disabled>Scan again</button>
     <div id="suggestions" aria-live="polite"></div>
     <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
-    <p id="status" role="status">Choose a photo or open the camera.</p>
+    <p id="status" role="status">Choose a photo or start a live scan.</p>
   </section>
   <section>
     <h2>Board details</h2>
@@ -75,7 +75,9 @@
     <p>API key <input id="api-key" type="password" autocomplete="off" placeholder="Optional; sent only to the API base above"></p>
     <button id="analyze">Analyze board</button>
   </section>
-  <section aria-live="polite"><h2>Results</h2><div id="results">Enter cards to analyze the board.</div><ul id="card-values"></ul><div id="combo-details" style="white-space: pre-wrap;"></div><p>Value/Synergy is a heuristic. Board points come from average card value (65 max), role links (25 max) and board-count scaling (10 max).</p><details><summary>How card value is calculated</summary><p>Card value adds 35 ? max(0, 1 ? ln(1 + EDHREC rank) / ln(32644)), 25 ? min(1, ln(1 + combo participation count) / ln(501)), engine role tags (25, capped at three), and lower mana value (15 / (1 + mana value / 3), zero for lands). Role links cap at three. Scaler counts cap at seven. Board tokens such as Treasure 2 or Soldier 3 count toward scaling. Separate token entries with a semicolon.</p></details></section>
+  <section aria-live="polite"><h2>Results</h2><div id="results">Enter cards to analyze the board.</div>
+    <ul id="card-values"></ul><div id="combo-details" style="white-space: pre-wrap;"></div>
+    <details><summary>How Value/Synergy is calculated</summary><p>The heuristic adds 65% of average card value, up to 25 points for three role links, and up to 10 points for seven board counts. Card value adds 35 times max(0, 1 minus ln(1 + EDHREC rank) / ln(32644)), 25 times min(1, ln(1 + combo participation) / ln(501)), 25 times min(1, engine role count / 3), and 15 / (1 + mana value / 3) for nonlands. Enter tokens like Treasure 2; Soldier 3.</p></details></section>
   <section>
     <h2>Card lookup</h2>
     <label for="lookup">Search by card name</label>
@@ -98,7 +100,7 @@
   (() => {
     const $ = id => document.getElementById(id);
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
-    let stream = null, photo = null, photoVersion = 0, scanning = false;
+    let stream = null, photo = null, photoVersion = 0, scanning = false, photoLoaded = false;
     let live = false, generation = 0, recognitionBusy = false;
     const overlay = $('overlay'), tracker = window.createCardTracker();
     const signatureCanvas = document.createElement('canvas');
@@ -106,8 +108,7 @@
     const signatureContext = signatureCanvas.getContext('2d', {willReadFrequently: true});
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
-    const apiBase = window.API_BASE || '';
-    $('api-base').value = apiBase;
+    $('api-base').value = window.API_BASE || '';
     const nameIds = new Map((index?.names || []).map((name, id) => [name, id]));
     const roleIndex = window.MTG_CARD_ROLES || {};
     const rolesFor = name => Object.hasOwn(roleIndex, name) ? roleIndex[name] : [];
@@ -132,14 +133,8 @@
       return shardLoads.get(bucket);
     };
 
-    function photoReady(message) {
-      photoVersion++;
-      $('suggestions').replaceChildren();
-      $('scan').disabled = scanning;
-      $('status').textContent = message;
-    }
-    $('scan').onclick = async () => {
-      if (scanning) return;
+    async function scanPhoto() {
+      if (scanning || !photoLoaded) return;
       const version = photoVersion;
       scanning = true;
       $('scan').disabled = true;
@@ -147,7 +142,26 @@
       $('suggestions').replaceChildren();
       $('status').textContent = 'Reading card title...';
       try {
-        const {candidates: suggestions} = await window.matchCard(canvas, catalog);
+        const input = document.createElement('canvas');
+        input.width = canvas.width;
+        input.height = canvas.height;
+        input.getContext('2d').drawImage(canvas, 0, 0);
+        let result = input.width < input.height ? await window.matchCard(input, catalog) : null;
+        if (version !== photoVersion) return;
+        if (!result?.name) {
+          try {
+            const boxes = await window.detectCardBoxes(input);
+            if (version !== photoVersion) return;
+            if (boxes.length === 1) {
+              const cropped = await window.recognizeCardBox(input, boxes[0], catalog, true);
+              if (cropped.name || (!result?.candidates.length && cropped.candidates.length)) result = cropped;
+            } else if (boxes.length > 1 && !result) {
+              $('status').textContent = 'Several cards found. Upload an upright close-up of one card or use live capture.';
+              return;
+            }
+          } catch (_) { /* Whole-image recognition still works without the detector. */ }
+        }
+        const suggestions = result?.candidates ?? (await window.matchCard(input, catalog)).candidates;
         if (version !== photoVersion) return;
         $('status').textContent = suggestions.length ? 'Confirm a card name or use search.' :
           'No confident match. Use search.';
@@ -166,9 +180,11 @@
       } finally {
         scanning = false;
         $('camera').disabled = false;
-        $('scan').disabled = false;
+        $('scan').disabled = !photoLoaded;
+        if (photoLoaded && version !== photoVersion) void scanPhoto();
       }
-    };
+    }
+    $('scan').onclick = scanPhoto;
 
     const sampleFrame = (maxSize = Infinity) => {
       const frame = document.createElement('canvas');
@@ -228,6 +244,7 @@
       liveFrame(++generation);
     }
     $('camera').onclick = async () => {
+      photoVersion++;
       $('camera').disabled = true;
       $('upload').disabled = true;
       $('scan').disabled = true;
@@ -270,6 +287,7 @@
       ctx.drawImage(frame, 0, 0);
       canvas.style.display = 'block';
       photo = null;
+      photoLoaded = false;
       $('suggestions').replaceChildren();
       $('status').textContent = 'Analyzing captured cards...';
       try {
@@ -325,13 +343,33 @@
       context.setLineDash([]);
     }
     $('upload').onchange = event => {
-      const file = event.target.files[0]; if (!file) return;
-      photo = file; const image = new Image(); image.src = URL.createObjectURL(file);
+      const file = event.target.files[0];
+      if (!file) return;
+      const version = ++photoVersion;
+      photo = null;
+      photoLoaded = false;
+      $('scan').disabled = true;
+      $('suggestions').replaceChildren();
+      canvas.style.display = 'none';
+      $('status').textContent = 'Loading photo...';
+      const image = new Image();
+      const url = URL.createObjectURL(file);
       image.onload = () => {
-        canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
-        ctx.drawImage(image, 0, 0); canvas.style.display = 'block';
-        URL.revokeObjectURL(image.src); photoReady('Photo ready. Scan the card title or use search.');
+        URL.revokeObjectURL(url);
+        if (version !== photoVersion) return;
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        ctx.drawImage(image, 0, 0);
+        canvas.style.display = 'block';
+        photo = file;
+        photoLoaded = true;
+        void scanPhoto();
       };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (version === photoVersion) $('status').textContent = 'Could not open this photo. Try a JPEG or PNG.';
+      };
+      image.src = url;
     };
     const analyze = async names => {
       if (!index) return {complete: [], near: [], roles: [], warnings: [], note: 'Precomputed combo index is unavailable.'};

@@ -28,7 +28,8 @@ with sync_playwright() as p:
     page.on("pageerror", lambda error: print("PAGE",error,flush=True))
     page.goto((root/"web/index.html").as_uri())
     page.locator("#upload").set_input_files(fixture)
-    page.wait_for_function("document.querySelector('#status').textContent.startsWith('Photo ready')")
+    page.wait_for_function("document.querySelector('#frozen').width === 1050")
+    page.wait_for_function("!document.querySelector('#camera').disabled")
     replay=page.evaluate("""async () => {
         const c = document.querySelector('#frozen'), tc = document.createElement('canvas');
         tc.width = c.width; tc.height = c.height;
@@ -68,4 +69,26 @@ with sync_playwright() as p:
         for word in words:
             page.wait_for_function("(text) => document.querySelector('#results').textContent.includes(text)",arg=word,timeout=35000)
         print(page.locator("#results").inner_text().split("Value/Synergy:")[-1][:400],flush=True)
+    # A second upload made during a scan must discard the first result.
+    upload_page = edge.new_page()
+    upload_page.goto((root / "web/index.html").as_uri())
+    upload_page.evaluate("""() => {
+      window.started = 0;
+      window.matchCard = async () => {
+        const request = ++window.started;
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const name = request === 1 ? 'Sol Ring' : 'Command Tower';
+        return {name, candidates: [{name, score: .95}]};
+      };
+    }""")
+    uploads = []
+    for i in range(2):
+        file = fixture.parent / f"ocr-replay-{i}.png"
+        Image.new("RGB", (200, 280), "white").save(file)
+        uploads.append(file)
+    upload_page.locator("#upload").set_input_files(uploads[0])
+    upload_page.wait_for_function("window.started === 1")
+    upload_page.locator("#upload").set_input_files(uploads[1])
+    upload_page.get_by_role("button", name="Command Tower (95% similarity)").click(timeout=10000)
+    assert upload_page.locator("#cards").input_value() == "Command Tower"
     edge.close()

@@ -38,7 +38,7 @@
     return workerPromise;
   };
 
-  window.scanCardTitle = async (photo, catalog) => {
+  async function readTitles(photo, catalog) {
     // The card should fill the image, with the title along the top edge.
     const strip = document.createElement('canvas');
     strip.width = 1000;
@@ -49,15 +49,25 @@
     const {data} = await worker.recognize(strip);
     const query = normalize(data.text);
     if (query.length < 3) return [];
+    if (data.confidence < 35) return [];
     const ranked = catalog.map(({name}) => {
       const variants = [name, ...name.split(' // ')];
       const score = Math.max(...variants.map(variant => {
         const key = normalize(variant);
         return 1 - distance(query, key) / Math.max(query.length, key.length);
       }));
-      return {name, score};
+      return {name, score, ocrConfidence: data.confidence};
     });
     ranked.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
     return ranked.filter(({score}) => score >= 0.48).slice(0, 3);
+  }
+
+  // Tesseract shares one worker. Queue requests so a timed-out caller cannot
+  // overlap a later recognition job on the same worker.
+  let pending = Promise.resolve();
+  window.scanCardTitle = (photo, catalog) => {
+    const result = pending.then(() => readTitles(photo, catalog));
+    pending = result.catch(() => {});
+    return result;
   };
 })();
