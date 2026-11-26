@@ -1,1 +1,1 @@
-Close iteration with verified full artwork index, scoring and replay results
+Detect small sleeved cards and enable board photo scans with per-card suggestions

@@ -38,18 +38,38 @@
     return workerPromise;
   };
 
-  async function readTitles(photo, catalog) {
+  async function readTitles(photo, catalog, sleeveCrop) {
     // The card should fill the image, with the title along the top edge.
     const strip = document.createElement('canvas');
-    strip.width = 1000;
-    strip.height = Math.max(25, Math.round(photo.height * 0.10 * 1000 / photo.width));
-    strip.getContext('2d').drawImage(photo, photo.width * 0.035, photo.height * 0.025,
-      photo.width * 0.84, photo.height * 0.10, 0, 0, strip.width, strip.height);
+    const [x, y, width, height] = sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
+    strip.width = 720;
+    strip.height = Math.max(25, Math.round(photo.height * height * strip.width / (photo.width * width)));
+    const ctx = strip.getContext('2d', {willReadFrequently: sleeveCrop});
+    ctx.drawImage(photo, photo.width*x, photo.height*y, photo.width*width, photo.height*height, 0, 0, strip.width, strip.height);
+    if (sleeveCrop) {
+      const pixels = ctx.getImageData(0, 0, strip.width, strip.height);
+      const histogram = new Uint32Array(256);
+      const gray = new Uint8Array(pixels.data.length / 4);
+      for (let i = 0; i < gray.length; i++) {
+        gray[i] = .299*pixels.data[4*i] + .587*pixels.data[4*i+1] + .114*pixels.data[4*i+2];
+        histogram[gray[i]]++;
+      }
+      let lo = 0, hi = 255, count = 0;
+      while (lo < 255 && (count += histogram[lo]) < gray.length * .05) lo++;
+      count = 0;
+      while (hi > lo && (count += histogram[hi]) < gray.length * .05) hi--;
+      if (hi > lo + 10) {
+        for (let i = 0; i < gray.length; i++) {
+          const value = 255 * (gray[i] - lo) / (hi - lo);
+          pixels.data[4*i] = pixels.data[4*i+1] = pixels.data[4*i+2] = value;
+        }
+        ctx.putImageData(pixels, 0, 0);
+      }
+    }
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip);
     const query = normalize(data.text);
     if (query.length < 3) return [];
-    if (data.confidence < 35) return [];
     const ranked = catalog.map(({name}) => {
       const variants = [name, ...name.split(' // ')];
       const score = Math.max(...variants.map(variant => {
@@ -65,8 +85,8 @@
   // Tesseract shares one worker. Queue requests so a timed-out caller cannot
   // overlap a later recognition job on the same worker.
   let pending = Promise.resolve();
-  window.scanCardTitle = (photo, catalog) => {
-    const result = pending.then(() => readTitles(photo, catalog));
+  window.scanCardTitle = (photo, catalog, sleeveCrop = false) => {
+    const result = pending.then(() => readTitles(photo, catalog, sleeveCrop));
     pending = result.catch(() => {});
     return result;
   };

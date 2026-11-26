@@ -69,3 +69,7 @@ The crawler now places uncovered names first on resume. Where an older legal Ora
 For a completed corpus check, use src/recognition/art_index_status.py --require-full. The synthetic evaluator's --full-reference option requires that check and still removes every excluded query printing. Allocate a new version name for the completed-reference final report.
 
 The completed reference, all 29 tests, and the Edge fixture replay passed. Full-reference final top-one/top-five at 80, 120 and 200 px were 2/12–2/12, 1/12–1/12 and 2/12–3/12. At the same sizes, detection found 5/12, 7/12 and 8/12. The saved NexiGo frame scored 7/10 top five and 2/10 confident top one with the full corpus. The numbers reflect one approximate real-photo label set and a small synthetic set.
+
+Uploaded close-ups now scan automatically after decoding. Use Scan again to repeat the matching pass. In Edge, the close-up check scored 13/13 on local print fixtures, and the two-card live replay confirmed both after capture. These checks used saved images. Published and physical-camera behavior remains unverified.
+
+Landscape board uploads now show boxes and per-card suggestions. Use Scan as board for portrait board photos. Retrying analyzes the original photo pixels. The saved real-board replay produced nine boxes, one automatically accepted name and five verified names among suggestions. Actual camera, phone speed and the published site remain untested.

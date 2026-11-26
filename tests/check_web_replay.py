@@ -1,5 +1,6 @@
 """Run the browser UI on a still fixture supplied by a canvas stream."""
 import argparse
+import base64
 import json
 from pathlib import Path
 
@@ -30,8 +31,17 @@ with sync_playwright() as p:
     page.locator("#upload").set_input_files(fixture)
     page.wait_for_function("document.querySelector('#frozen').width === 1050")
     page.wait_for_function("!document.querySelector('#camera').disabled")
-    replay=page.evaluate("""async () => {
-        const c = document.querySelector('#frozen'), tc = document.createElement('canvas');
+    assert page.locator("#suggestions input").count() == 2
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    page.locator("#scan-board").click()
+    page.wait_for_function("!document.querySelector('#scan-board').disabled")
+    assert page.locator("#suggestions input").count() == 2
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    replay=page.evaluate("""async source => {
+        const c = new Image();
+        c.src = source;
+        await c.decode();
+        const tc = document.createElement('canvas');
         tc.width = c.width; tc.height = c.height;
         const ctx = tc.getContext('2d');
         ctx.drawImage(c,0,0);
@@ -43,9 +53,9 @@ with sync_playwright() as p:
         };
         const detected=await detectCardBoxes(tc);
         return {boxes:detected.length, names:await Promise.all(detected.map(box=>recognizeCardBox(tc,box,window.MTG_CARD_CATALOG,false)))};
-    }""")
+    }""", "data:image/jpeg;base64," + base64.b64encode(fixture.read_bytes()).decode("ascii"))
     assert replay["boxes"] == 2
-    assert {result["name"] for result in replay["names"]} == {"Sol Ring", "Command Tower"}
+    assert {result["name"] for result in replay["names"]} == {"Sol Ring", "Command Tower"}, replay
     print("artwork",[(entry["name"],entry["candidates"][0]) for entry in replay["names"]],flush=True)
     page.get_by_role("button",name="Start live scan").click()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')",timeout=15000)
@@ -69,6 +79,24 @@ with sync_playwright() as p:
         for word in words:
             page.wait_for_function("(text) => document.querySelector('#results').textContent.includes(text)",arg=word,timeout=35000)
         print(page.locator("#results").inner_text().split("Value/Synergy:")[-1][:400],flush=True)
+    closeup = edge.new_page()
+    closeup.goto((root / "web/index.html").as_uri())
+    command_tower = min(root / "data/card-images" / (row["scryfall_id"] + ".jpg")
+                        for row in entries if row["name"] == "Command Tower"
+                        and (root / "data/card-images" / (row["scryfall_id"] + ".jpg")).exists())
+    closeup.locator("#upload").set_input_files(command_tower)
+    closeup.get_by_role("button", name="Command Tower", exact=False).click(timeout=20000)
+    assert closeup.locator("#cards").input_value() == "Command Tower"
+
+    saved_board = root / ".cache/live_scan/nexigo_highres.png"
+    if saved_board.is_file():
+        real = edge.new_page()
+        real.goto((root / "web/index.html").as_uri())
+        real.locator("#upload").set_input_files(saved_board)
+        real.wait_for_function("document.querySelectorAll('#suggestions input').length >= 8", timeout=45000)
+        real.get_by_role("button", name="Clock of Omens", exact=True).click()
+        assert "Clock of Omens" in real.locator("#cards").input_value().splitlines()
+
     # A second upload made during a scan must discard the first result.
     upload_page = edge.new_page()
     upload_page.goto((root / "web/index.html").as_uri())

@@ -579,3 +579,11 @@ The full-reference final run used the same frozen query IDs, exclusions and geom
 The same saved NexiGo frame with the full reference gave 7/10 top five and 2/10 confident correct names across 10 detected regions. These are manually inferred labels on one previously examined frame. The smaller, prioritized snapshot had 8/10 top five. The full corpus is retained for name coverage. Physical camera accuracy and phone performance are unverified.
 
 A final full-corpus 120 px development probe compared alternative descriptor weights. A more art-heavy mix plus shifts gave 2 correct confident predictions versus 0 for the default art-only mix on this dev set, with unchanged top five (3/12). A more histogram-heavy mix gave 3 correct and one incorrect confident prediction. The tested production mix stays in place because the sample is small and this probe did not establish a reliable gain in top five.
+
+## Browser recognition follow-up
+
+Reproduced a stale-image race when replacing the selected photo. Upload now starts recognition automatically after decode and ignores older work. Agreement between the leading artwork candidate and a close title fit can confirm a match. OCR timeouts fall back to art, and stable live boxes can use OCR when artwork alone abstains. Edge correctly ranked and named 13/13 upright close-up fixtures on this small diagnostic sample. The two-card replay confirmed both names on capture. An injected slow first scan verified that only the replacement photo result is shown.
+
+## Browser board detection follow-up
+
+The same saved NexiGo frame produced two regions and zero confidently named cards in Edge before the change. Preserving more image detail and adding a sleeve-mask detector produced nine regions. Five visually verified names appeared among the candidates. Firdoch Core was automatically accepted, and Edge verified that selecting Clock of Omens added it to the board. The two-card synthetic replay still identified both cards on upload and capture, and re-scanning kept the same results. This diagnostic frame informed the changes. No broad board accuracy claim follows.

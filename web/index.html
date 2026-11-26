@@ -55,8 +55,9 @@
     </div>
     <div class="preview"><video id="video" playsinline autoplay muted hidden></video>
       <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
-    <p>Experimental recognition. For photo upload, use a close-up of one card.</p>
+    <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <button id="scan" disabled>Scan again</button>
+    <button id="scan-board" disabled>Scan as board</button>
     <div id="suggestions" aria-live="polite"></div>
     <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
@@ -100,7 +101,7 @@
   (() => {
     const $ = id => document.getElementById(id);
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
-    let stream = null, photo = null, photoVersion = 0, scanning = false, photoLoaded = false;
+    let stream = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null;
     let live = false, generation = 0, recognitionBusy = false;
     const overlay = $('overlay'), tracker = window.createCardTracker();
     const signatureCanvas = document.createElement('canvas');
@@ -133,30 +134,34 @@
       return shardLoads.get(bucket);
     };
 
-    async function scanPhoto() {
-      if (scanning || !photoLoaded) return;
+    async function scanPhoto(asBoard = false) {
+      if (scanning || !photoFrame) return;
       const version = photoVersion;
       scanning = true;
       $('scan').disabled = true;
+      $('scan-board').disabled = true;
       $('camera').disabled = true;
       $('suggestions').replaceChildren();
       $('status').textContent = 'Reading card title...';
       try {
-        const input = document.createElement('canvas');
-        input.width = canvas.width;
-        input.height = canvas.height;
-        input.getContext('2d').drawImage(canvas, 0, 0);
-        let result = input.width < input.height ? await window.matchCard(input, catalog) : null;
+        const input = photoFrame;
+        ctx.drawImage(input, 0, 0);
+        let result = !asBoard && input.width < input.height ? await window.matchCard(input, catalog).catch(() => null) : null;
         if (version !== photoVersion) return;
         if (!result?.name) {
           try {
             const boxes = await window.detectCardBoxes(input);
             if (version !== photoVersion) return;
+            if (boxes.length && (asBoard || (boxes.length > 1 && input.width >= input.height))) {
+              ctx.drawImage(input, 0, 0);
+              await showBoardMatches(input, boxes, () => version === photoVersion);
+              return;
+            }
             if (boxes.length === 1) {
               const cropped = await window.recognizeCardBox(input, boxes[0], catalog, true);
               if (cropped.name || (!result?.candidates.length && cropped.candidates.length)) result = cropped;
-            } else if (boxes.length > 1 && !result) {
-              $('status').textContent = 'Several cards found. Upload an upright close-up of one card or use live capture.';
+            } else if (asBoard) {
+              $('status').textContent = 'No card boxes found. Use card search to enter names.';
               return;
             }
           } catch (_) { /* Whole-image recognition still works without the detector. */ }
@@ -180,11 +185,13 @@
       } finally {
         scanning = false;
         $('camera').disabled = false;
-        $('scan').disabled = !photoLoaded;
-        if (photoLoaded && version !== photoVersion) void scanPhoto();
+        $('scan').disabled = !photoFrame;
+        $('scan-board').disabled = !photoFrame;
+        if (photoFrame && version !== photoVersion) void scanPhoto();
       }
     }
-    $('scan').onclick = scanPhoto;
+    $('scan').onclick = () => scanPhoto();
+    $('scan-board').onclick = () => scanPhoto(true);
 
     const sampleFrame = (maxSize = Infinity) => {
       const frame = document.createElement('canvas');
@@ -202,7 +209,7 @@
     async function liveFrame(version) {
       if (!live || version !== generation) return;
       try {
-        const frame = sampleFrame(720);
+        const frame = sampleFrame(1600);
         const boxes = await window.detectCardBoxes(frame);
         if (!live || version !== generation) return;
         const tracks = tracker.update(boxes, ([x, y, width, height]) => {
@@ -215,13 +222,16 @@
         const overlayContext = overlay.getContext('2d');
         tracks.forEach(card => drawBox(overlayContext, card.bbox, card.name));
         countStatus(tracks);
-        const pending = tracks.find(card => card.stable >= 3 && !card.name && performance.now() - card.attempted > 1200) ||
+        const pending = tracks.find(card => card.stable >= 3 && !card.name && performance.now() - card.attempted > 4000) ||
           tracks.find(card => card.stable === 3 && !card.attempted);
         if (pending && !recognitionBusy) {
           pending.attempted = performance.now();
           const attempt = pending.attempted;
           recognitionBusy = true;
           window.recognizeCardBox(frame, pending.bbox, catalog, false).then(result => {
+            if (result.name || version !== generation || attempt !== pending.attempted) return result;
+            return window.recognizeCardBox(frame, pending.bbox, catalog, true);
+          }).then(result => {
             if (version === generation && attempt === pending.attempted) pending.name = result.name;
           }).catch(() => {}).finally(() => { recognitionBusy = false; });
         }
@@ -248,6 +258,7 @@
       $('camera').disabled = true;
       $('upload').disabled = true;
       $('scan').disabled = true;
+      $('scan-board').disabled = true;
       $('status').textContent = 'Opening camera...';
       try {
         stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
@@ -261,6 +272,7 @@
         $('camera').disabled = false;
         $('upload').disabled = false;
         $('scan').disabled = !photo;
+        $('scan-board').disabled = !photo;
         $('status').textContent = 'Camera unavailable. Choose a photo instead.';
       }
     };
@@ -287,45 +299,66 @@
       ctx.drawImage(frame, 0, 0);
       canvas.style.display = 'block';
       photo = null;
-      photoLoaded = false;
+      photoFrame = null;
       $('suggestions').replaceChildren();
       $('status').textContent = 'Analyzing captured cards...';
       try {
         const boxes = await window.detectCardBoxes(frame);
-        const cards = [];
-        for (const bbox of boxes) {
-          if (version !== generation) return;
-          const card = await window.recognizeCardBox(frame, bbox, catalog, true);
-          cards.push(card);
-          if (version !== generation) return;
-          drawBox(ctx, bbox, card.name);
-        }
-        if (version !== generation) return;
-        $('cards').value = cards.map(card => card.name).filter(Boolean).join('\n');
-        countStatus(cards, '. Correct card names and board details, then analyze.');
-        cards.forEach((card, i) => {
-          const group = document.createElement('label');
-          group.textContent = `Card ${i+1} `;
-          const input = document.createElement('input');
-          input.setAttribute('list', 'card-names');
-          input.placeholder = 'Search the card catalog';
-          if (card.candidates.length) {
-            input.title = card.candidates.map(({name, score}) => `${name} (${Math.round(score*100)}%)`).join(', ');
-          }
-          input.value = card.name;
-          input.oninput = () => suggestNames(input.value);
-          input.onchange = () => {
-            const selected = catalogByName.get(input.value.trim());
-            card.name = selected?.name || '';
-            $('cards').value = cards.map(item => item.name).filter(Boolean).join('\n');
-          };
-          group.append(input);
-          $('suggestions').append(group);
-        });
+        await showBoardMatches(frame, boxes, () => version === generation);
       } catch (_) {
         if (version === generation) $('status').textContent = 'Captured frame. Detection unavailable. Add cards with search.';
       }
     };
+    async function showBoardMatches(frame, boxes, current) {
+      if (!boxes.length) {
+        $('status').textContent = 'No card boxes found. Use card search to enter names.';
+        return;
+      }
+      const cards = [];
+      for (const bbox of boxes) drawBox(ctx, bbox, '');
+      $('status').textContent = `${boxes.length} card regions found. Reading names...`;
+      for (const bbox of boxes) {
+        if (!current()) return;
+        cards.push(await window.recognizeCardBox(frame, bbox, catalog, true));
+      }
+      if (!current()) return;
+      ctx.drawImage(frame, 0, 0);
+      cards.forEach((card, i) => drawBox(ctx, boxes[i], card.name));
+      const syncNames = () => {
+        $('cards').value = cards.map(card => card.name).filter(Boolean).join('\n');
+      };
+      syncNames();
+      countStatus(cards, '. Confirm suggestions or correct names, then analyze.');
+      cards.forEach((card, i) => {
+        const group = document.createElement('div');
+        const label = document.createElement('label');
+        label.textContent = `Card ${i + 1} `;
+        const input = document.createElement('input');
+        input.setAttribute('list', 'card-names');
+        input.placeholder = 'Search the card catalog';
+        input.value = card.name;
+        input.oninput = () => suggestNames(input.value);
+        input.onchange = () => {
+          card.name = catalogByName.get(input.value.trim())?.name || '';
+          syncNames();
+        };
+        label.append(input);
+        group.append(label);
+        if (!card.name) for (const {name} of card.candidates.slice(0, 5)) {
+          const button = document.createElement('button');
+          button.textContent = name;
+          button.onclick = () => {
+            input.value = card.name = name;
+            syncNames();
+            ctx.drawImage(frame, 0, 0);
+            cards.forEach((item, index) => drawBox(ctx, boxes[index], item.name));
+            countStatus(cards);
+          };
+          group.append(button);
+        }
+        $('suggestions').append(group);
+      });
+    }
     function drawBox(context, [x, y, width, height], name) {
       const surface = context.canvas;
       const left = x * surface.width, top = y * surface.height;
@@ -347,8 +380,9 @@
       if (!file) return;
       const version = ++photoVersion;
       photo = null;
-      photoLoaded = false;
+      photoFrame = null;
       $('scan').disabled = true;
+      $('scan-board').disabled = true;
       $('suggestions').replaceChildren();
       canvas.style.display = 'none';
       $('status').textContent = 'Loading photo...';
@@ -362,7 +396,10 @@
         ctx.drawImage(image, 0, 0);
         canvas.style.display = 'block';
         photo = file;
-        photoLoaded = true;
+        photoFrame = document.createElement('canvas');
+        photoFrame.width = canvas.width;
+        photoFrame.height = canvas.height;
+        photoFrame.getContext('2d').drawImage(image, 0, 0);
         void scanPhoto();
       };
       image.onerror = () => {

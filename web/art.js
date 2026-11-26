@@ -98,14 +98,14 @@
     }
     return best.map(([name, score]) => ({name, score}));
   };
-  window.matchCard = async (image, catalog, ocr = true) => {
+  window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false) => {
     const artwork = await window.matchCardArtwork(image);
     let titles = [];
     let timer;
     if (ocr && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
       try {
         titles = await Promise.race([
-          window.scanCardTitle(image, catalog),
+          window.scanCardTitle(image, catalog, sleeveCrop),
           new Promise(resolve => { timer = setTimeout(() => resolve([]), 8000); }),
         ]);
       } catch (_) { /* Artwork remains available. */ }
@@ -115,7 +115,8 @@
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(({name, score}) => [name, score]));
     const names = new Set([...artScores.keys(), ...titleScores.keys()]);
-    const corroborated = titles[0]?.score >= .90 && (artScores.get(titles[0].name) || 0) >= .70;
+    const corroborated = titles[0]?.score >= .90 && artwork[0]?.name === titles[0].name &&
+      artwork[0].score >= .70 && artwork[0].score - (artwork[1]?.score || 0) >= .035;
     const exactTitle = titles[0]?.score === 1 && titles[0]?.ocrConfidence >= 80 && (titles[1]?.score || 0) < .91;
     const candidates = [...names].map(name => {
       const art = artScores.get(name) || 0;
