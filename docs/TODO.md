@@ -36,7 +36,7 @@ Checked items have implementation/data artifacts in place. Runtime validation li
 
 - [x] Stax restriction patterns, completed Spellbook lock scoring and agent-labeled sample.
 - [x] Art-first recognizer in Python and web, synthetic and real-photo evaluator, and separate embedding experiment.
-- [ ] Finish full Unique Artwork crawl and verify the completed browser export. Resume with --export if the flagged process exits with pending rows.
+- [x] Finish full Unique Artwork crawl and verify the completed browser export.
 - [x] Per-card value, board synergy and explanatory role links in Python and web.
 - [x] Live camera capture/resume controls and fixture replay in web and local preview.
 - [x] Verify assets stay within per-file limits and preserve existing combo shards.

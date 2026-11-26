@@ -563,3 +563,19 @@ Compared the initial broad links with type-restricted links. Unwinding Clock con
 A development-only stronger OCR blend with the full title pool kept top-one counts unchanged at 80, 120 and 200 px, while 200 px top five fell from 8/12 to 6/12. The existing image-first weighting was retained.
 
 The larger fixed 960 by 540 scene introduced an additional small-card development check. At 80 px, v5 geometry found 7/12 and art ranking returned 6/12 top five. Direct single-line OCR failed to improve the 80 or 120 px dev metrics. A heavier histogram weight and shifted crop probes helped 80 px wide-frame final top five from 3/12 to 5/12 but left confident top one at zero. It reduced wide-frame top five by one each at 120 and 200 px. The product retains the tested v5 descriptor weights. Frozen split printing IDs and exclusions are in tests/synthetic_board_split.json.
+
+## Completed artwork reference
+
+Scryfall Unique Artwork yielded 49,924 usable rows. Four fallback rows from the local Scryfall Oracle snapshot brought coverage to 49,928 rows and 32,723 legal names with zero missing rows. The browser export merges the seed and contains 50,281 vectors in 25 shards, 6,471,548 bytes including the manifest. Its largest shard is 264,228 bytes. Full reference coverage, browser fixture replay and 29 tests passed. No combo shards were regenerated.
+
+The full-reference final run used the same frozen query IDs, exclusions and geometry as art-v5. Expanding the index adds more look-alike candidates. It reduced top-five accuracy on these 12-card-per-width samples.
+
+| Width | Detection recall | Confident top one | Top five | Mean board latency |
+|---:|---:|---:|---:|---:|
+| 80 px | 5/12 | 2/12 | 2/12 | 4,499.0 ms |
+| 120 px | 7/12 | 1/12 | 1/12 | 3,078.5 ms |
+| 200 px | 8/12 | 2/12 | 3/12 | 2,833.6 ms |
+
+The same saved NexiGo frame with the full reference gave 7/10 top five and 2/10 confident correct names across 10 detected regions. These are manually inferred labels on one previously examined frame. The smaller, prioritized snapshot had 8/10 top five. The full corpus is retained for name coverage. Physical camera accuracy and phone performance are unverified.
+
+A final full-corpus 120 px development probe compared alternative descriptor weights. A more art-heavy mix plus shifts gave 2 correct confident predictions versus 0 for the default art-only mix on this dev set, with unchanged top five (3/12). A more histogram-heavy mix gave 3 correct and one incorrect confident prediction. The tested production mix stays in place because the sample is small and this probe did not establish a reliable gain in top five.

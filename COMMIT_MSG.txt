@@ -1,1 +1,1 @@
-Invalidate cached live names when the card image changes
+Close iteration with verified full artwork index, scoring and replay results

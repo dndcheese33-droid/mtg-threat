@@ -335,3 +335,27 @@ The user found Karn, the Great Creator + Mycosynth Lattice absent from the web s
 - Artwork index: 42,525 descriptors saved.
 
 - Artwork index: 43,549 descriptors saved.
+
+- Artwork index: 44,573 descriptors saved.
+
+- Artwork index: 45,597 descriptors saved.
+
+- Artwork index: 46,621 descriptors saved.
+
+- Artwork index: 47,645 descriptors saved.
+
+- Artwork index: 48,669 descriptors saved.
+
+- Artwork index: 49,693 descriptors saved.
+
+- Artwork index: Run ended with 49,924 descriptors saved and 0 still pending.
+
+- Artwork index: Full artwork index exported to web/data/art.
+
+- Artwork index: 49,924 cached, 4 pending; scheduled 4.
+
+- Artwork index: Run ended with 49,928 descriptors saved and 0 still pending.
+
+- Artwork index: Full artwork index exported to web/data/art.
+
+- Iteration completed. Verified 49,928 local artwork rows across 32,723 legal names and a 25-shard web index. Completed frozen full-reference evaluation, saved-photo scoring, 29 tests and Edge fixture replay.

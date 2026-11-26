@@ -25,7 +25,7 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 
 ## Current iteration limits
 
-- The artwork crawl is running with partial coverage. Interrupted image requests remain pending and are retried. The browser has a tested partial snapshot until full export.
-- The downloaded unique-art manifest has 32,719 Commander-legal names with images. Four names in the earlier 32,643-name local Oracle snapshot have no row in this unique-art manifest. The snapshots are not identical.
+- The artwork crawl completed. The verified corpus has no missing artwork rows under the two local source snapshots.
+- The downloaded unique-art manifest has 32,719 Commander-legal names with images. Four names in the earlier 32,643-name local Oracle snapshot have no row in this unique-art manifest. The exporter uses the Oracle snapshot for those four names.
 - The local interpreter has headless OpenCV and an incomplete Tcl runtime. The desktop preview now uses SDL via pygame, exercised with fixture frames and keyboard events. No camera was opened.
 - The configured notification topic file is absent from the workspace. An ntfy POST needs that file. Its contents are never included in logs.
