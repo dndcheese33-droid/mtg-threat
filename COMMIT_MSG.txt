@@ -1,1 +1,1 @@
-Detect small sleeved cards and enable board photo scans with per-card suggestions
+Prefill uncertain card guesses and index Magda and Cavern paper printings

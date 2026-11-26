@@ -119,4 +119,20 @@ with sync_playwright() as p:
     upload_page.locator("#upload").set_input_files(uploads[1])
     upload_page.get_by_role("button", name="Command Tower (95% similarity)").click(timeout=10000)
     assert upload_page.locator("#cards").input_value() == "Command Tower"
+    guess_page = edge.new_page()
+    guess_page.goto((root / "web/index.html").as_uri())
+    guess_page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.1,.1,.2,.5], [.5,.1,.2,.5]];
+      window.recognizeCardBox = async (_, box) => box[0] < .3
+        ? {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]}
+        : {name:'Command Tower', candidates:[]};
+    }""")
+    guess_page.locator("#upload").set_input_files(fixture)
+    inputs = guess_page.locator("#suggestions input")
+    inputs.first.wait_for()
+    assert inputs.first.input_value() == "Sol Ring"
+    assert "1 best guess" in guess_page.locator("#status").inner_text()
+    guess_page.get_by_role("button", name="Arcane Signet", exact=True).click()
+    assert inputs.first.input_value() == "Arcane Signet"
+    assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Command Tower"]
     edge.close()

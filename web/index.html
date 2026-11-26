@@ -25,6 +25,7 @@
     #suggestions button { margin: .2rem .35rem .2rem 0; }
     #card-values { padding-left: 1.2rem; }
     #card-values li { margin: .55rem 0; }
+    .badge[hidden] { display: none; }
     .badge { display: inline-block; margin: .2rem; padding: .1rem .4rem; border: 1px solid #55756a; border-radius: 9px; font-size: .83rem; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .7rem; }
     .fields label { display: grid; gap: .25rem; }
@@ -170,9 +171,10 @@
         if (version !== photoVersion) return;
         $('status').textContent = suggestions.length ? 'Confirm a card name or use search.' :
           'No confident match. Use search.';
-        for (const {name, score} of suggestions) {
+        for (const [i, {name, score}] of suggestions.entries()) {
           const button = document.createElement('button');
-          button.textContent = `${name} (${Math.round(score * 100)}% similarity)`;
+          const prefix = i === 0 && !result?.name && score >= .65 ? 'Best guess: ' : '';
+          button.textContent = `${prefix}${name} (${Math.round(score * 100)}% similarity)`;
           button.onclick = () => {
             addCard(name);
             $('suggestions').replaceChildren();
@@ -201,9 +203,11 @@
       frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
       return frame;
     };
+    const bestGuess = result => result.candidates[0]?.score >= .65 ? result.candidates[0].name : '';
     const countStatus = (cards, suffix = '') => {
       const count = cards.filter(card => card.name).length;
-      const status = `${cards.length} cards found, ${count} identified${suffix}`;
+      const guesses = cards.filter(card => !card.name && card.guess).length;
+      const status = `${cards.length} cards found, ${count} identified${guesses ? `, ${guesses} best ${guesses === 1 ? "guess" : "guesses"}` : ''}${suffix}`;
       if ($('status').textContent !== status) $('status').textContent = status;
     };
     async function liveFrame(version) {
@@ -220,7 +224,7 @@
         overlay.width = frame.width;
         overlay.height = frame.height;
         const overlayContext = overlay.getContext('2d');
-        tracks.forEach(card => drawBox(overlayContext, card.bbox, card.name));
+        tracks.forEach(card => drawBox(overlayContext, card.bbox, card.name, card.guess));
         countStatus(tracks);
         const pending = tracks.find(card => card.stable >= 3 && !card.name && performance.now() - card.attempted > 4000) ||
           tracks.find(card => card.stable === 3 && !card.attempted);
@@ -232,7 +236,10 @@
             if (result.name || version !== generation || attempt !== pending.attempted) return result;
             return window.recognizeCardBox(frame, pending.bbox, catalog, true);
           }).then(result => {
-            if (version === generation && attempt === pending.attempted) pending.name = result.name;
+            if (version === generation && attempt === pending.attempted) {
+              pending.name = result.name;
+              pending.guess = result.name ? '' : bestGuess(result);
+            }
           }).catch(() => {}).finally(() => { recognitionBusy = false; });
         }
       } catch (_) {
@@ -319,16 +326,19 @@
       $('status').textContent = `${boxes.length} card regions found. Reading names...`;
       for (const bbox of boxes) {
         if (!current()) return;
-        cards.push(await window.recognizeCardBox(frame, bbox, catalog, true));
+        const card = await window.recognizeCardBox(frame, bbox, catalog, true);
+        card.guess = card.name ? '' : bestGuess(card);
+        cards.push(card);
       }
       if (!current()) return;
       ctx.drawImage(frame, 0, 0);
-      cards.forEach((card, i) => drawBox(ctx, boxes[i], card.name));
       const syncNames = () => {
-        $('cards').value = cards.map(card => card.name).filter(Boolean).join('\n');
+        $('cards').value = cards.map(card => card.name || card.guess).filter(Boolean).join('\n');
+        ctx.drawImage(frame, 0, 0);
+        cards.forEach((card, i) => drawBox(ctx, boxes[i], card.name, card.guess));
+        countStatus(cards, '. Review best guesses before analyzing.');
       };
       syncNames();
-      countStatus(cards, '. Confirm suggestions or correct names, then analyze.');
       cards.forEach((card, i) => {
         const group = document.createElement('div');
         const label = document.createElement('label');
@@ -336,33 +346,38 @@
         const input = document.createElement('input');
         input.setAttribute('list', 'card-names');
         input.placeholder = 'Search the card catalog';
-        input.value = card.name;
+        input.value = card.name || card.guess;
         input.oninput = () => suggestNames(input.value);
         input.onchange = () => {
           card.name = catalogByName.get(input.value.trim())?.name || '';
+          card.guess = '';
+          guessNote.hidden = true;
           syncNames();
         };
         label.append(input);
-        group.append(label);
+        const guessNote = document.createElement('span');
+        guessNote.textContent = ' Best guess';
+        guessNote.className = 'badge';
+        guessNote.hidden = !card.guess;
+        group.append(label, guessNote);
         if (!card.name) for (const {name} of card.candidates.slice(0, 5)) {
           const button = document.createElement('button');
           button.textContent = name;
           button.onclick = () => {
             input.value = card.name = name;
+            card.guess = '';
+            guessNote.hidden = true;
             syncNames();
-            ctx.drawImage(frame, 0, 0);
-            cards.forEach((item, index) => drawBox(ctx, boxes[index], item.name));
-            countStatus(cards);
           };
           group.append(button);
         }
         $('suggestions').append(group);
       });
     }
-    function drawBox(context, [x, y, width, height], name) {
+    function drawBox(context, [x, y, width, height], name, guess) {
       const surface = context.canvas;
       const left = x * surface.width, top = y * surface.height;
-      const label = name || 'Unrecognized';
+      const label = name || (guess ? `Best guess: ${guess}` : 'Unrecognized');
       const fontSize = Math.max(14, Math.round(surface.width / 70));
       context.strokeStyle = name ? '#00e58a' : '#ffbf60';
       context.setLineDash(name ? [] : [6, 4]);

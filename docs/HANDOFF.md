@@ -73,3 +73,5 @@ The completed reference, all 29 tests, and the Edge fixture replay passed. Full-
 Uploaded close-ups now scan automatically after decoding. Use Scan again to repeat the matching pass. In Edge, the close-up check scored 13/13 on local print fixtures, and the two-card live replay confirmed both after capture. These checks used saved images. Published and physical-camera behavior remains unverified.
 
 Landscape board uploads now show boxes and per-card suggestions. Use Scan as board for portrait board photos. Retrying analyzes the original photo pixels. The saved real-board replay produced nine boxes, one automatically accepted name and five verified names among suggestions. Actual camera, phone speed and the published site remain untested.
+
+Uncertain boxes can show a provisional Best guess. It is prefilled in the board, and selecting another suggestion immediately changes the board entry. Review these guesses before analysis. The artwork index includes all Scryfall-listed English paper printings of Magda, Brazen Outlaw and Cavern of Souls.

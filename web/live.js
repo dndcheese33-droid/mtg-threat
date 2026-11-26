@@ -117,7 +117,7 @@
             if (similarity >= best) [closest, best] = [track, similarity];
           }
           const seen = appearance(bbox);
-          if (!closest) return {bbox, appearance: seen, stable: 1, name: '', attempted: 0};
+          if (!closest) return {bbox, appearance: seen, stable: 1, name: '', guess: '', attempted: 0};
           unmatched.delete(closest);
           closest.bbox = bbox;
           const changed = closest.appearance && seen && seen.reduce((sum, sample, i) =>
@@ -125,7 +125,7 @@
           closest.appearance = seen;
           const stable = best >= .76 && !changed;
           closest.stable = stable ? closest.stable + 1 : 1;
-          if (!stable) Object.assign(closest, {name: '', attempted: 0});
+          if (!stable) Object.assign(closest, {name: '', guess: '', attempted: 0});
           return closest;
         });
         previous = tracks;

@@ -587,3 +587,7 @@ Reproduced a stale-image race when replacing the selected photo. Upload now star
 ## Browser board detection follow-up
 
 The same saved NexiGo frame produced two regions and zero confidently named cards in Edge before the change. Preserving more image detail and adding a sleeve-mask detector produced nine regions. Five visually verified names appeared among the candidates. Firdoch Core was automatically accepted, and Edge verified that selecting Clock of Omens added it to the board. The two-card synthetic replay still identified both cards on upload and capture, and re-scanning kept the same results. This diagnostic frame informed the changes. No broad board accuracy claim follows.
+
+## Alternate printings and provisional board names
+
+The reference set previously had three Magda, Brazen Outlaw vectors and 13 Cavern of Souls vectors in the local art index. Refreshed all six listed English paper printings of Magda and all 22 of Cavern from normal-resolution Scryfall scans, keeping descriptors only. The browser export now contains 50,293 vectors in 25 shards (6,472,812 shard bytes). Edge ranked the correct name first for KHM 312, SLD 1688, 2X2 402 and LCI 410a on 140 px JPEGs made from the indexed printings. Two of four were confident. The same-print check measures reference coverage. Uncertain board results now prefill their best guess and keep alternatives visible. A fixture test replaces a provisional Sol Ring with Arcane Signet and verifies the updated board list.
