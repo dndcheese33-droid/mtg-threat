@@ -167,6 +167,7 @@
       Math.atan2(b[1]-center[1], b[0]-center[0]));
     const edge = i => Math.hypot(points[i][0] - points[(i+1)%4][0], points[i][1] - points[(i+1)%4][1]);
     let first = edge(0) + edge(2) <= edge(1) + edge(3) ? 0 : 1;
+    if (bbox.partial) first = 1 - first;
     if (points[first][1] + points[(first+1)%4][1] > points[(first+2)%4][1] + points[(first+3)%4][1]) first += 2;
     return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
   };
@@ -183,7 +184,10 @@
     const quad = window.cardOutline(bbox, image.width, image.height)
       .map(([px, py]) => [px - x*image.width, py - y*image.height]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
-    const width = highDetail ? 360 : 160, height = Math.round(width * 1.4);
+    const width = highDetail ? 360 : 160;
+    const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const height = bbox.partial ? Math.max(22, Math.round(width * edge(quad[0],quad[3]) /
+      Math.max(1, edge(quad[0],quad[1])))) : Math.round(width * 1.4);
     const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width-1, 0, width-1, height-1, 0, height-1]);
     const source = cv.imread(crop), dest = new cv.Mat();
     const transform = cv.getPerspectiveTransform(from, to);
@@ -200,6 +204,57 @@
   window.cardReviewCrop = async (result, frame, bbox) =>
     reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
 
+  window.splitVisibleCards = async (frame, box) => {
+    if (!box.quad || box.partial) return [box];
+    const quad = window.cardOutline(box, frame.width, frame.height);
+    const distance = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const ratio = (distance(quad[0],quad[1]) + distance(quad[2],quad[3])) /
+      (distance(quad[1],quad[2]) + distance(quad[3],quad[0]));
+    const exposed = 1 - ratio / .715;
+    if (exposed < .16 || exposed > .46) return [box];
+    const crop = await canonicalCrop(frame, box, true);
+    const rgba = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height).data;
+    const whiteness = [];
+    const lo = Math.round(crop.width * .18), hi = Math.round(crop.width * .82);
+    for (let y = 0; y < crop.height; y++) {
+      let white = 0;
+      for (let x = lo; x < hi; x++) {
+        const i = 4*(y*crop.width+x);
+        const top = Math.max(rgba[i],rgba[i+1],rgba[i+2]);
+        const low = Math.min(rgba[i],rgba[i+1],rgba[i+2]);
+        white += Number(low >= 145 && top-low <= 80);
+      }
+      whiteness.push(white / (hi-lo));
+    }
+    function seams(lower, upper) {
+      const rows = [];
+      for (let y = Math.round(lower * crop.height); y <= Math.round(upper * crop.height); y++) {
+        if (whiteness[y] >= .58 && whiteness[y] - (whiteness[y-5] || 0) >= .30 &&
+            (whiteness[y+8] || 0) < whiteness[y] - .15 &&
+            (!rows.length || y/crop.height - rows.at(-1) >= .065)) rows.push(y/crop.height);
+      }
+      return rows;
+    }
+    const top = seams(.055, Math.min(.43, exposed + .065));
+    const bottom = top.length < 2 ? seams(Math.max(.67, 1-exposed-.055), .93) : [];
+    const bands = top.length >= 2 ? [0, ...top.slice(0,3), 1] :
+      bottom.length && Math.abs(bottom[0] - (1-exposed)) <= .08 ? [0, bottom[0], 1] : [];
+    if (!bands.length) return [box];
+    const lerp = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+    return bands.slice(0,-1).map((start,i) => {
+      const end = bands[i+1];
+      const corners = [lerp(quad[0],quad[3],start), lerp(quad[1],quad[2],start),
+        lerp(quad[1],quad[2],end), lerp(quad[0],quad[3],end)]
+        .map(([x,y]) => [x/frame.width, y/frame.height]);
+      const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      const region = [x, y, Math.max(...xs)-x, Math.max(...ys)-y];
+      region.quad = corners;
+      if (end-start < .55) region.partial = top.length >= 2 ? 'visible-title' : 'visible-rules';
+      return region;
+    });
+  };
+
   window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
     const withCrop = (result, crop) => {
       if (ocr) reviewCrops.set(result, crop);
@@ -207,6 +262,14 @@
     };
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
+      if (bbox.partial) {
+        const titleOnly = bbox.partial === 'visible-title';
+        const candidates = (await window.cardTextCandidates(crop, catalog, bbox.partial, true))
+          .filter(candidate => candidate.score >= .72);
+        const first = candidates[0];
+        return withCrop({name: titleOnly && first?.score === 1 && first.ocrConfidence >= 75 ? first.name : '',
+          candidates}, crop);
+      }
       let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
       if (primary.name || !ocr) return withCrop(primary, crop);
 

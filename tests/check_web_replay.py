@@ -33,8 +33,8 @@ with sync_playwright() as p:
     page.wait_for_function("!document.querySelector('#camera').disabled")
     assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
-    page.locator("#scan-board").click()
-    page.wait_for_function("!document.querySelector('#scan-board').disabled")
+    page.locator("#scan").click()
+    page.wait_for_function("!document.querySelector('#scan').disabled")
     assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     replay=page.evaluate("""async source => {
@@ -91,7 +91,9 @@ with sync_playwright() as p:
                         for row in entries if row["name"] == "Command Tower"
                         and (root / "data/card-images" / (row["scryfall_id"] + ".jpg")).exists())
     closeup.locator("#upload").set_input_files(command_tower)
-    closeup.get_by_role("button", name="Command Tower", exact=False).click(timeout=20000)
+    closeup.wait_for_function("!document.querySelector('#scan').disabled", timeout=45000)
+    if not closeup.get_by_role("button", name="Edit Command Tower", exact=True).count():
+        closeup.get_by_role("button", name="Command Tower", exact=True).click(timeout=20000)
     assert closeup.locator("#cards").input_value() == "Command Tower"
 
     saved_board = root / ".cache/live_scan/nexigo_highres.png"
@@ -134,7 +136,7 @@ with sync_playwright() as p:
     upload_page.locator("#upload").set_input_files(uploads[0])
     upload_page.wait_for_function("window.started === 1")
     upload_page.locator("#upload").set_input_files(uploads[1])
-    upload_page.get_by_role("button", name="Command Tower (95% similarity)").click(timeout=10000)
+    upload_page.get_by_role("button", name="Edit Command Tower", exact=True).wait_for(timeout=15000)
     assert upload_page.locator("#cards").input_value() == "Command Tower"
     guess_page = edge.new_page(viewport={"width": 390, "height": 844})
     guess_page.goto((root / "web/index.html").as_uri())
@@ -178,4 +180,9 @@ with sync_playwright() as p:
     guess_page.locator("#cards").fill("Sol Ring")
     guess_page.get_by_role("button", name="Export list to board scan").click()
     assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
+    guess_page.get_by_role("button", name="Edit Island", exact=True).click()
+    guess_page.get_by_role("heading", name="Edit Island").wait_for()
+    guess_page.get_by_role("button", name="Remove Arcane Signet", exact=True).click()
+    assert guess_page.locator("#cards").input_value() == "Island"
+    assert guess_page.locator("#reviewed-list li").count() == 1
     edge.close()

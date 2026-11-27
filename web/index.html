@@ -33,6 +33,7 @@
     .choices .card-choice:not(:has(img)) { color: #d7e3db; text-decoration: underline; }
     .choices img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 5px; }
     #reviewed-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
+    #reviewed-list li { display: flex; }
     #reviewed-list button { padding: .3rem .55rem; }
     .near-combo-list { max-height: 18rem; overflow: auto; padding-left: 1.4rem; }
     .near-combo-list a { color: #a9e5ce; }
@@ -73,8 +74,7 @@
     <div class="preview"><video id="video" playsinline autoplay muted hidden></video>
       <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
-    <button id="scan" disabled>Scan again</button>
-    <button id="scan-board" disabled>Detect cards in photo</button>
+    <button id="scan" disabled>Scan Image</button>
     <div id="suggestions" aria-live="polite"></div>
     <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
@@ -94,6 +94,9 @@
     </div>
     <p>API base <input id="api-base" autocomplete="url" placeholder="Optional local service address"></p>
     <p>API key <input id="api-key" type="password" autocomplete="off" placeholder="Optional; sent only to the API base above"></p>
+    <label for="commander">Commander (optional)</label>
+    <input id="commander" list="commander-options" placeholder="Enter a commander or use board inference">
+    <datalist id="commander-options"></datalist>
     <button id="analyze">Analyze board</button>
   </section>
   <section aria-live="polite"><h2>Results</h2><div id="results">Enter cards to analyze the board.</div>
@@ -110,6 +113,9 @@
   <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card metadata: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No card images or prices are included.</p></footer>
   <script src="data/board_index.js"></script>
   <script src="data/roles.js"></script>
+  <script src="data/commanders.js"></script>
+  <script src="data/rules_text.js"></script>
+  <script src="data/popular_combos.js"></script>
   <script src="data/value_cards.js"></script>
   <script src="value.js"></script>
   <script src="data/card_catalog.js"></script>
@@ -137,6 +143,13 @@
     const roleIndex = window.MTG_CARD_ROLES || {};
     const rolesFor = name => Object.hasOwn(roleIndex, name) ? roleIndex[name] : [];
     const catalogByName = new Map(catalog.map(card => [card.name, card]));
+    const commanders = new Map(Object.entries(window.MTG_COMMANDERS || {}));
+    const commanderNames = new Map([...commanders.keys()].map(name => [name.toLowerCase(), name]));
+    $('commander').oninput = () => {
+      const query = $('commander').value.trim().toLowerCase();
+      $('commander-options').replaceChildren(...[...commanderNames].filter(([name]) => query && name.includes(query))
+        .slice(0, 18).map(([, name]) => new Option(name, name)));
+    };
     const catalogSearch = catalog.map(card => [card.name.toLocaleLowerCase(), card]);
     const shardLoads = new Map();
     window.MTG_COMBO_SHARDS = [];
@@ -157,75 +170,33 @@
       return shardLoads.get(bucket);
     };
 
-    async function scanPhoto(asBoard = false) {
+    async function scanPhoto() {
       if (scanning || !photoFrame) return;
       const version = photoVersion;
+      const current = () => version === photoVersion;
+      const input = photoFrame;
       scanning = true;
       $('scan').disabled = true;
-      $('scan-board').disabled = true;
       $('camera').disabled = true;
       clearReview();
-      $('status').textContent = 'Reading card title...';
+      $('status').textContent = 'Detecting cards in photo?';
       try {
-        const input = photoFrame;
         ctx.drawImage(input, 0, 0);
-        let result = !asBoard && input.width < input.height ? await window.matchCard(input, catalog).catch(() => null) : null;
-        if (version !== photoVersion) return;
-        if (!result?.name) {
-          try {
-            const boxes = await window.detectCardBoxes(input);
-            if (version !== photoVersion) return;
-            if (boxes.length && (asBoard || (boxes.length > 1 && input.width >= input.height))) {
-              ctx.drawImage(input, 0, 0);
-              await showBoardMatches(input, boxes, () => version === photoVersion);
-              return;
-            }
-            if (boxes.length === 1) {
-              const cropped = await window.recognizeCardBox(input, boxes[0], catalog, true);
-              if (cropped.name || (!result?.candidates.length && cropped.candidates.length)) result = cropped;
-            } else if (asBoard) {
-              $('status').textContent = 'No card boxes found. Use card search to enter names.';
-              return;
-            }
-          } catch (_) { /* Whole-image recognition still works without the detector. */ }
-        }
-        const suggestions = result?.candidates ?? (await window.matchCard(input, catalog)).candidates;
-        if (version !== photoVersion) return;
-        $('status').textContent = suggestions.length ? 'Confirm a card name or use search.' :
-          'No confident match. Use search.';
-        const choices = document.createElement('div');
-        choices.className = 'choices';
-        for (const [i, {name, score}] of suggestions.entries()) {
-          const prefix = i === 0 && !result?.name && score >= .65 ? 'Best guess: ' : '';
-          const button = artworkChoice(name, `${prefix}${name} (${Math.round(score * 100)}% similarity)`);
-          button.onclick = () => {
-            addCard(name);
-            clearReview();
-            const item = document.createElement('li');
-            item.textContent = name;
-            $('reviewed-list').append(item);
-            $('reviewed').hidden = false;
-            $('status').textContent = `Added ${name}.`;
-          };
-          choices.append(button);
-        }
-        if (suggestions.length) {
-          const fallback = [0, 0, 1, 1];
-          const crop = result ? window.cardReviewCrop(result, input, fallback) : Promise.resolve(input);
-          $('suggestions').append(compareCards(crop, choices));
-        }
+        const boxes = await window.detectCardBoxes(input).catch(() => []);
+        if (!current()) return;
+        if (!boxes.length && input.width / input.height >= .5 && input.width / input.height <= .84)
+          boxes.push([0, 0, 1, 1]);
+        await showBoardMatches(input, boxes, current);
       } catch (_) {
-        if (version === photoVersion) $('status').textContent = 'Automatic recognition unavailable; use search.';
+        if (current()) $('status').textContent = 'Automatic recognition unavailable. Use search to add cards.';
       } finally {
         scanning = false;
         $('camera').disabled = false;
         $('scan').disabled = !photoFrame;
-        $('scan-board').disabled = !photoFrame;
-        if (photoFrame && version !== photoVersion) void scanPhoto();
+        if (photoFrame && !current()) void scanPhoto();
       }
     }
-    $('scan').onclick = () => scanPhoto();
-    $('scan-board').onclick = () => scanPhoto(true);
+    $('scan').onclick = scanPhoto;
 
     const sampleFrame = (maxSize = Infinity) => {
       const frame = document.createElement('canvas');
@@ -241,13 +212,13 @@
       $('reviewed').hidden = true;
     }
     $('export-reviewed').onclick = () => {
-      const names = [...$('reviewed-list').children].map(item => item.textContent.trim()).filter(Boolean);
+      const names = [...$('reviewed-list').children].map(item => item.dataset.name).filter(Boolean);
       if (!names.length) return;
       $('cards').value = names.join('\n');
       $('cards').focus();
       $('status').textContent = `Exported ${names.length} reviewed ${names.length === 1 ? 'card' : 'cards'} to the board.`;
     };
-    function artworkChoice(name, label = name) {
+    function artworkChoice(name, label = name, printId) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-choice';
@@ -255,14 +226,17 @@
       const title = document.createElement('span');
       title.textContent = label;
       const previews = window.MTG_CARD_PREVIEWS || {};
-      if (Object.hasOwn(previews, name)) {
+      const fallback = Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
+      const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(printId || '');
+      if (fallback || printing) {
         const image = document.createElement('img');
-        image.src = `https://cards.scryfall.io/normal/${previews[name]}`;
+        image.src = printing ? `https://cards.scryfall.io/normal/front/${printId[0]}/${printId[1]}/${printId}.jpg` : fallback;
         image.alt = '';
         image.loading = 'lazy';
         image.referrerPolicy = 'no-referrer';
         title.hidden = true;
         image.onerror = () => {
+          if (fallback && image.src !== fallback) { image.src = fallback; return; }
           image.remove();
           title.hidden = false;
         };
@@ -353,7 +327,6 @@
       $('camera').disabled = true;
       $('upload').disabled = true;
       $('scan').disabled = true;
-      $('scan-board').disabled = true;
       $('status').textContent = 'Opening camera...';
       try {
         stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
@@ -367,7 +340,6 @@
         $('camera').disabled = false;
         $('upload').disabled = false;
         $('scan').disabled = !photo;
-        $('scan-board').disabled = !photo;
         $('status').textContent = 'Camera unavailable. Choose a photo instead.';
       }
     };
@@ -405,6 +377,8 @@
       }
     };
     async function showBoardMatches(frame, boxes, current) {
+      boxes = (await Promise.all(boxes.map(box => window.splitVisibleCards(frame, box).catch(() => [box])))).flat();
+      if (!current()) return;
       if (!boxes.length) {
         $('status').textContent = 'No card boxes found. Use card search to enter names.';
         return;
@@ -435,11 +409,24 @@
         cards.forEach((card, index) => {
           if (!card.name) return;
           const item = document.createElement('li');
+          item.dataset.name = card.name;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '?';
+          remove.setAttribute('aria-label', `Remove ${card.name}`);
+          remove.onclick = () => {
+            card.name = card.guess = '';
+            card.skipped = true;
+            if (selected === index) selected = cards.findIndex(item => !item.name && !item.skipped);
+            syncNames();
+            renderReview();
+          };
           const button = document.createElement('button');
+          button.type = 'button';
           button.textContent = card.name;
           button.setAttribute('aria-label', `Edit ${card.name}`);
           button.onclick = () => { selected = index; renderReview(); };
-          item.append(button);
+          item.append(remove, button);
           reviewed.append(item);
         });
         $('reviewed').hidden = !reviewed.children.length;
@@ -462,7 +449,7 @@
         };
         const options = new Set([card.name || card.guess, ...card.candidates.map(candidate => candidate.name)].filter(Boolean));
         for (const name of [...options].slice(0, 5)) {
-          const button = artworkChoice(name);
+          const button = artworkChoice(name, name, card.candidates.find(item => item.name === name)?.printId);
           button.onclick = () => finish(name);
           choices.append(button);
         }
@@ -532,7 +519,6 @@
       photo = null;
       photoFrame = null;
       $('scan').disabled = true;
-      $('scan-board').disabled = true;
       clearReview();
       canvas.style.display = 'none';
       $('status').textContent = 'Loading photo...';
@@ -567,9 +553,9 @@
       await Promise.all([...buckets].map(loadShard));
       const complete = [], near = [];
       ids.forEach(id => {
-        const [spellbookId, pieces, steps, results] =
+        const [spellbookId, pieces, steps, results, , , , identity] =
           window.MTG_COMBO_SHARDS[id % index.shard_count][Math.floor(id / index.shard_count)];
-        const combo = {id: spellbookId, steps, results,
+        const combo = {id: spellbookId, steps, results, identity,
           cards: Object.fromEntries(pieces.map(([name, quantity]) => [index.names[name], quantity]))};
         const missing = {}; let total = 0;
         Object.entries(combo.cards).forEach(([name, quantity]) => {
@@ -584,17 +570,30 @@
       return {complete, near, roles, warnings};
     };
     $('analyze').onclick = async () => {
-      const names = $('cards').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
-      let combo;
-      $('analyze').disabled = true;
+      const button = $('analyze');
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = 'Analyzing…';
+      $('results').textContent = 'Analyzing board…';
       try {
-        combo = await analyze(names);
+        await analyzeBoard();
       } catch (error) {
         $('results').textContent = error.message;
-        return;
       } finally {
-        $('analyze').disabled = false;
+        button.disabled = false;
+        button.textContent = 'Analyze board';
       }
+    };
+    async function analyzeBoard() {
+      const names = $('cards').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+      const typed = $('commander').value.trim();
+      const manual = commanderNames.get(typed.toLowerCase());
+      if (typed && !manual) throw new Error('Choose an eligible commander from the autocomplete list.');
+      const combo = await analyze(names);
+      const fits = (cards, identity) => [...cards].every(color => color === 'C' || identity.includes(color));
+      const boardColors = new Set(names.flatMap(name => catalogByName.get(name)?.color_identity || []));
+      const onBoard = [...new Set(names)].filter(name => commanders.has(name) && fits(boardColors, commanders.get(name)));
+      const commander = manual || (onBoard.length === 1 ? onBoard[0] : '');
       const lockResult = /\b(?:soft |hard )?lock(?:out)?\b|\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b/i;
       const locks = combo.complete.filter(item => item.results.some(result => lockResult.test(result.name.replaceAll('’', "'"))));
       const restrictions = [...new Set(names)].filter(name => rolesFor(name).includes('stax lock'));
@@ -612,6 +611,11 @@
         ...(latticeLock ? ['Artifact mana lock: Mycosynth Lattice makes lands artifacts. The artifact-ability restriction shuts off their activated mana abilities for the affected players.'] : []),
         ...combo.warnings.map(warning => `Interaction warning: ${warning}`),
       ];
+      if (commander) {
+        lines.push(`Commander: ${commander}${manual ? '' : ' (inferred from visible cards)'}`);
+        if (!fits(boardColors, commanders.get(commander))) lines.push(
+          'Some visible cards are outside this commander’s color identity. They may be controlled through a game effect.');
+      } else if (onBoard.length > 1) lines.push(`Possible commanders: ${onBoard.join(', ')}. Select one to group combos.`);
       const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
         name => index?.by_card[nameIds.get(name)]?.length || 0, $('tokens').value);
       lines.push(`Value/Synergy: ${value.percent.toFixed(1)}% (heuristic)`,
@@ -630,27 +634,64 @@
         return item;
       }));
       const detailsPanel = $('combo-details');
-      detailsPanel.textContent = combo.complete.slice(0, 30)
-        .map(c => `${c.id}: ${c.steps.join(' ')} Results: ${c.results.map(result => result.name).join(', ')}`)
-        .join('\n');
-      if (combo.near.length) {
-        const heading = document.createElement('h3');
-        heading.textContent = 'Missing combo pieces';
+      detailsPanel.replaceChildren();
+      function heading(text, level = 'h3') {
+        const node = document.createElement(level);
+        node.textContent = text;
+        detailsPanel.append(node);
+      }
+      function comboLinks(rows) {
+        if (!rows.length) return;
         const list = document.createElement('ul');
         list.className = 'near-combo-list';
-        for (const nearCombo of combo.near) {
+        for (const {id, label} of rows) {
           const item = document.createElement('li');
           const link = document.createElement('a');
-          link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(nearCombo.id)}/`;
+          link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(id)}/`;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
-          link.textContent = Object.entries(nearCombo.missing)
-            .map(([name, count]) => count === 1 ? name : `${count} × ${name}`)
-            .join(' + ');
+          link.textContent = label;
           item.append(link);
           list.append(item);
         }
-        detailsPanel.append(heading, list);
+        detailsPanel.append(list);
+      }
+      function boardCombos(allowed) {
+        const complete = combo.complete.filter(allowed);
+        if (complete.length) {
+          heading('Complete combos', 'h4');
+          comboLinks(complete.map(c => ({id: c.id, label: Object.keys(c.cards).join(' + ')})));
+        }
+        const near = combo.near.filter(allowed);
+        if (near.length) {
+          heading('Missing combo pieces', 'h4');
+          comboLinks(near.map(c => ({id: c.id, label: Object.entries(c.missing)
+            .map(([name, count]) => count === 1 ? name : `${count} × ${name}`).join(' + ')})));
+        }
+      }
+      if (commander) {
+        const identity = commanders.get(commander);
+        const allowed = c => fits(c.identity || '', identity);
+        heading('Combos in this deck');
+        const note = document.createElement('p');
+        note.textContent = 'Legal color-identity matches. Deck contents are inferred from the visible board.';
+        detailsPanel.append(note);
+        boardCombos(allowed);
+        heading('Popular combos in these colors', 'h4');
+        const already = new Set([...combo.complete, ...combo.near].map(c => c.id));
+        const popular = Object.entries(window.MTG_POPULAR_COMBOS || {})
+          .filter(([colors]) => fits(colors, identity)).flatMap(([, rows]) => rows)
+          .filter(([, id]) => !already.has(id));
+        const includesCommander = row => Number(row[2].includes(commander));
+        popular.sort((a, b) => includesCommander(b) - includesCommander(a) || b[0] - a[0]);
+        comboLinks(popular.slice(0, 12).map(([, id, names]) => ({id, label: names.join(' + ')})));
+        const outside = c => !allowed(c);
+        if ([...combo.complete, ...combo.near].some(outside)) {
+          heading('Other combos with these cards');
+          boardCombos(outside);
+        }
+      } else {
+        boardCombos(() => true);
       }
       const details = ['life', 'hand', 'tokens', 'counters'].map(id => [id, $(id).value.trim()])
         .filter(([, value]) => value);
@@ -684,7 +725,7 @@
         } catch (error) { lines.unshift(`Identification unavailable: ${error.message}`); }
       }
       $('results').textContent = lines.join('\n');
-    };
+    }
     function suggestNames(value) {
       const term = value.trim().toLocaleLowerCase();
       const matches = term ? catalogSearch.filter(([name]) => name.includes(term)) : [];

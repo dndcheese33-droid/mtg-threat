@@ -34,9 +34,19 @@
     const unique = [...new Set(cards.map(card => card.name))];
     for (const [source, target, verb, reason] of pairs) for (const left of unique) for (const right of unique) {
       const type = metadata[left]?.[2]?.[source];
+      if (source === 'untap/doubler' && !type) continue;
+      const targetTypes = metadata[right]?.[0] || [];
+      const artifact = type === 'artifact' && targetTypes.length && names.includes('Mycosynth Lattice');
       if (left !== right && tags(left).includes(source) && tags(right).includes(target)
-          && (!type || metadata[right]?.[0].includes(type)))
+          && (!type || targetTypes.includes(type) || artifact))
         links.push(`${left} ${verb} ${right} ${reason}.`);
+    }
+    if (unique.includes('Magda, Brazen Outlaw')) {
+      if (unique.includes('Roaming Throne')) links.push(
+        'Roaming Throne doubles Magda’s Treasure trigger if you chose Dwarf.');
+      for (const name of unique.filter(card => tags(card).includes('creature tap outlet'))) {
+        links.push(`${name} can tap an untapped Dwarf to crew it, triggering Magda if you control both.`);
+      }
     }
     let scaleCount = 0;
     const explanations = [...links];

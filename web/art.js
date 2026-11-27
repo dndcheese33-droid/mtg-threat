@@ -58,8 +58,8 @@
   }
   const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
   const indexes = new Map();
-  const decode = ([name, hex, penalty = 0]) =>
-    [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty];
+  const decode = ([name, hex, penalty = 0, printId]) =>
+    [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty, printId];
   function loadIndex(expanded) {
     const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
     const shards = expanded ? window.MTG_AUG_SHARDS : window.MTG_ART_SHARDS;
@@ -90,25 +90,25 @@
     if (!entries.length) return [];
     const query = descriptor(image, fullBleed);
     const names = new Map();
-    for (const [name, ref, penalty] of entries) {
+    for (const [name, ref, penalty, printId] of entries) {
       let art = 0, whole = 0, hist = 0;
       for (let i = 0; i < 32; i++) art += pop[ref[i] ^ query[i]];
       for (let i = 32; i < 40; i++) whole += pop[ref[i] ^ query[i]];
       for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
       const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530 - penalty;
-      if (score > (names.get(name) || 0)) names.set(name, score);
+      if (score > (names.get(name)?.score || 0)) names.set(name, {name, score, printId});
     }
     const best = [];
-    for (const entry of names) {
-      const score = entry[1];
-      if (best.length < 15 || score > best[best.length - 1][1]) {
-        const position = best.findIndex(([, current]) => score > current);
+    for (const entry of names.values()) {
+      const {score} = entry;
+      if (best.length < 15 || score > best[best.length - 1].score) {
+        const position = best.findIndex(item => score > item.score);
         if (position < 0) best.push(entry);
         else best.splice(position, 0, entry);
         if (best.length > 15) best.pop();
       }
     }
-    return best.map(([name, score]) => ({name, score}));
+    return best;
   }
   let basicLandIndex;
   function fullArtLand(image, artwork) {
@@ -118,9 +118,23 @@
     const matchingArt = artwork.slice(0, 5).find(item => item.name === lead.name);
     if (lead.score < (matchingArt ? .81 : .88)) return null;
     const score = Math.min(.91, lead.score - .012);
-    return score > (artwork[0]?.score || 0) ? {name: lead.name, score} : null;
+    return score > (artwork[0]?.score || 0) ? {...lead, score} : null;
   }
   let ocrRetryAfter = 0;
+  window.cardTextCandidates = async (image, catalog, region = '', sleeveCrop = false) => {
+    if (Date.now() < ocrRetryAfter) return [];
+    let timer;
+    try {
+      return await Promise.race([
+        window.scanCardTitle(image, catalog, sleeveCrop, region),
+        new Promise(resolve => { timer = setTimeout(() => {
+          ocrRetryAfter = Date.now() + 60000;
+          resolve([]);
+        }, 6500); }),
+      ]);
+    } catch (_) { return []; }
+    finally { clearTimeout(timer); }
+  };
   window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
     let artwork = await window.matchCardArtwork(image);
     if (ocr && (artwork[0]?.score || 0) < .87 && window.MTG_BASIC_LAND_ART?.length) {
@@ -136,33 +150,27 @@
       }
       artwork = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 15);
     }
-    let titles = [];
-    let timer;
+    let titles = [], rules = [];
     if (ocr && Date.now() >= ocrRetryAfter && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
-      try {
-        titles = await Promise.race([
-          window.scanCardTitle(image, catalog, sleeveCrop),
-          new Promise(resolve => { timer = setTimeout(() => {
-            ocrRetryAfter = Date.now() + 60000;
-            resolve([]);
-          }, 6500); }),
-        ]);
-      } catch (_) { /* Artwork remains available. */ }
-      finally { clearTimeout(timer); }
+      titles = await window.cardTextCandidates(image, catalog, '', sleeveCrop);
+      if (expanded && (titles[0]?.score || 0) < .88 && (artwork[0]?.score || 0) < .76)
+        rules = await window.cardTextCandidates(image, catalog, 'rules');
     }
     if (!artwork.length && !titles.length) throw new Error('Recognition unavailable');
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
-    const artScores = new Map(artwork.map(({name, score}) => [name, score]));
-    const names = new Set([...artScores.keys(), ...titleScores.keys()]);
+    const artScores = new Map(artwork.map(item => [item.name, item]));
+    const ruleScores = new Map(rules.map(item => [item.name, item.score]));
+    const names = new Set([...artScores.keys(), ...titleScores.keys(), ...ruleScores.keys()]);
     const corroborated = titles[0]?.score >= .90 && artwork[0]?.name === titles[0].name &&
       artwork[0].score >= .70 && artwork[0].score - (artwork[1]?.score || 0) >= .035;
     const exactTitle = titles[0]?.score === 1 && titles[0]?.ocrConfidence >= 80 && (titles[1]?.score || 0) < .91;
     const candidates = [...names].map(name => {
-      const art = artScores.get(name) || 0;
+      const art = artScores.get(name)?.score || 0;
       const title = titleScores.get(name) || 0;
       let score = title >= .65 ? .74 * (art || .60) + .26 * title : art;
+      if (ruleScores.has(name)) score = Math.max(score, Math.min(.79, .68 * ruleScores.get(name) + .32 * (art || .60)));
       if (name === titles[0]?.name && (corroborated || exactTitle)) score = Math.max(score, .90);
-      return {name, score, art, title};
+      return {name, score, art, title, printId: artScores.get(name)?.printId};
     }).sort((a, b) => b.score - a.score).slice(0, 5);
     const [first, second] = candidates;
     const lead = (first?.score || 0) - (second?.score || 0);

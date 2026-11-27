@@ -23,7 +23,7 @@ def seed():
 def export(rows):
     output = ROOT / "web/data/art"
     output.mkdir(exist_ok=True)
-    rows = list({r[0]: [r[1], r[2]] for r in rows}.values())
+    rows = list({r[0]: [r[1], r[2], 0, r[0].split(":")[0]] for r in rows}.values())
     size = 2048
     names = []
     total = 0
@@ -45,7 +45,7 @@ def export_augmented(rows):
     files = []
     for start in range(0, len(rows), 4096):
         name = f"{start // 4096:03d}.js"
-        data = [[label, vector, .012 if key.endswith(":clean") else .035 if key.endswith(":extreme") else .022]
+        data = [[label, vector, .012 if key.endswith(":clean") else .035 if key.endswith(":extreme") else .022, key.split(":")[0]]
                 for key, label, vector in rows[start:start + 4096]]
         payload = "window.MTG_AUG_ROWS.push(..." + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ");\n"
         encoded = payload.encode("utf-8")
