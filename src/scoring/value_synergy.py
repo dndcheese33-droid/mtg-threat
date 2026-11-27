@@ -79,13 +79,16 @@ def value_synergy(names, cards, roles, metadata, postings, tokens=""):
                 artifact = required_type == "artifact" and target_types and "Mycosynth Lattice" in names
                 if (left != right and source in roles.get(left, ()) and target in roles.get(right, ())
                         and (not required_type or required_type in target_types or artifact)):
-                    links.append(f"{left} {verb} {right} {reason}.")
+                    if left == "Clock of Omens" and source == "untap/doubler":
+                        links.append(f"Clock of Omens can untap {right} by tapping two untapped artifacts you control.")
+                    else:
+                        links.append(f"{left} {verb} {right} {reason}.")
     if "Magda, Brazen Outlaw" in unique:
         if "Roaming Throne" in unique:
             links.append("Roaming Throne doubles Magda’s Treasure trigger if you chose Dwarf.")
         for name in unique:
             if "creature tap outlet" in roles.get(name, ()):
-                links.append(f"{name} can tap an untapped Dwarf to crew it, triggering Magda if you control both.")
+                links.append(f"{name} can tap an untapped Dwarf as part of its crew cost, triggering Magda if you control both.")
     scale_hits = [(name, kind, counts[kind]) for name, kind in dict.fromkeys(scalers) if counts[kind]]
     base = sum(sum(row["breakdown"].values()) for row in board) / max(1, len(board))
     breakdown = dict(base=round(.65 * base, 2), links=round(25 * min(1, len(links) / 3), 2),

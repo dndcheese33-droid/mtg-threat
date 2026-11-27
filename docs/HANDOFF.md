@@ -91,3 +91,12 @@ Stax assigns Null Rod 4/10 alone, Mycosynth Lattice 0/10 alone, and 10/10 togeth
 The one-card review shows the perspective-corrected crop beside full-card guess images. The active crop stays in the browser. Candidate previews use representative Scryfall card scans and the reviewed list stays compact.
 
 Near-combo entries show only the missing quantities and card names. Each row opens the corresponding Commander Spellbook variant. Export list to board scan copies the reviewed cards into Board details. Guess tiles show just the full-card image when it loads. The full-bleed basic-land reference adds 577 artwork descriptors, including 114 Mountains, and leaves the existing combo data unchanged.
+
+
+## Table boards and structured results
+
+Uploads and captures now scan automatically. Not a card discards false regions. The reviewed entry opens editing, while the X on its right removes that entry. Photo review uses the best matching printing ID when available. The saved Mountain stack now splits into two exposed title regions and one foreground Cavern of Souls. Partial cards may still need typed names.
+
+Manual commander selection overrides the color-compatible visible-card inference. Known Spellbook combinations can suggest candidates if none is visible. A selected commander groups complete and near combos by color identity. Near rows show Has and Needs. Popular legal combos use the snapshot's overall Spellbook counts, with variants containing the commander first. EDHREC per-commander deck membership is not included. The bracket estimate uses visible Game Changers and complete mass-land-denial findings, with competitive builds described as a clue rather than a classification.
+
+Use Add another board to open a separate scanner, review list, and set of board fields for each player. The table summary ranks analyzed boards by visible combo and lock evidence and proposes interaction using explicitly entered hand cards. It accounts for ward, indestructible, and targeting restrictions, while costs, timing, optional triggers and complete deck contents still need human judgment.

@@ -39,13 +39,15 @@
       const artifact = type === 'artifact' && targetTypes.length && names.includes('Mycosynth Lattice');
       if (left !== right && tags(left).includes(source) && tags(right).includes(target)
           && (!type || targetTypes.includes(type) || artifact))
-        links.push(`${left} ${verb} ${right} ${reason}.`);
+        links.push(left === 'Clock of Omens' && source === 'untap/doubler'
+          ? `Clock of Omens can untap ${right} by tapping two untapped artifacts you control.`
+          : `${left} ${verb} ${right} ${reason}.`);
     }
     if (unique.includes('Magda, Brazen Outlaw')) {
       if (unique.includes('Roaming Throne')) links.push(
         'Roaming Throne doubles Magda’s Treasure trigger if you chose Dwarf.');
       for (const name of unique.filter(card => tags(card).includes('creature tap outlet'))) {
-        links.push(`${name} can tap an untapped Dwarf to crew it, triggering Magda if you control both.`);
+        links.push(`${name} can tap an untapped Dwarf as part of its crew cost, triggering Magda if you control both.`);
       }
     }
     let scaleCount = 0;

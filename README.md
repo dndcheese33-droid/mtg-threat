@@ -94,3 +94,5 @@ SqueezeNet 1.1 opset 7 ONNX is a 4,956,208-byte pretrained ImageNet model from t
 Two cards reported as missed, Magda, Brazen Outlaw and Cavern of Souls, have targeted English paper print coverage via src/recognition/index_paper_prints.py. It streams Scryfall scans and retains only their descriptors. No card images are exported.
 
 The browser detector includes the pinned TechStark OpenCV.js 4.10.0-release.1 package, with its license in web/vendor/opencv-LICENSE.txt. Artwork choices use Scryfall-hosted art crop URLs. [OpenCV.js package source](https://github.com/TechStark/opencv-js) · [OpenCV license](https://opencv.org/license/) · [Scryfall artwork data](https://scryfall.com/docs/api/images)
+
+Bracket context follows the published Wizards framework and the Game Changer field in the local Scryfall snapshot. The web app uses EDHREC links for card references and the local Spellbook snapshot for variation links and popularity. [Commander brackets](https://www.magic.wizards.com/en/formats/commander) [Commander Spellbook search syntax](https://commanderspellbook.com/syntax-guide/) [Magda EDHREC profile](https://edhrec.com/commanders/magda-brazen-outlaw)

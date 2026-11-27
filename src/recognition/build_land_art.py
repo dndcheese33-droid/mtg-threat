@@ -20,7 +20,7 @@ def fetch_land(job):
 
 def export(rows):
     payload = "window.MTG_BASIC_LAND_ART = " + json.dumps(
-        [[name, art] for _, name, art in rows], separators=(",", ":")
+        [[name, art, 0, print_id] for print_id, name, art in rows], separators=(",", ":")
     ) + ";\n"
     encoded = payload.encode("utf-8")
     if len(encoded) >= 20_000_000:

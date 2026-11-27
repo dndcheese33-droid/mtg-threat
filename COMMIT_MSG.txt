@@ -1,1 +1,1 @@
-Link missing combos, simplify guess tiles, export reviewed cards and improve full-art lands
+Add print-aware review, commander combo sections and multiplayer threat summaries

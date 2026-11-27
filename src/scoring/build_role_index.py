@@ -71,6 +71,8 @@ def main():
             roles.setdefault(name, []).append("creature tap outlet")
         types = metadata.get(name, [])
         scalers = sorted({kind.lower().removesuffix("s") for kind in SCALER.findall(text)})
+        if not scalers and "Tap any number of creatures" in text and "board-count scaler" in tags:
+            tags.remove("board-count scaler")
         restrictions = {}
         if re.search(r"\buntap (?:all artifacts you control|target artifact)\b", text, re.I):
             restrictions["untap/doubler"] = "artifact"

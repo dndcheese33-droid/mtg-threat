@@ -183,4 +183,20 @@ with sync_playwright() as p:
     assert guess_page.locator("#reviewed-list li").count() == 1
     assert guess_page.locator("#reviewed-list li button").last.inner_text() == "\u00d7"
     assert not guess_page.locator("#scan").count()
+    table = edge.new_page()
+    table.goto((root / "web/index.html").as_uri())
+    table.get_by_role("heading", name="Player 1's Board", exact=True).wait_for()
+    table.locator("#cards").fill("Rhystic Study")
+    table.locator("#known-hand").fill("Path to Exile")
+    table.locator("#analyze").click()
+    table.get_by_text("Bracket estimate: 3 to 5 (visible signals)", exact=True).wait_for()
+    assert table.locator('#card-values a').first.get_attribute('href').startswith('https://edhrec.com/')
+    table.get_by_role("button", name="Add another board", exact=True).click()
+    player_two = table.frame_locator("#other-boards iframe")
+    player_two.get_by_role("heading", name="Player 2's Board", exact=True).wait_for()
+    player_two.locator("#cards").fill("Roaming Throne")
+    player_two.locator("#analyze").click()
+    table.wait_for_function("document.querySelector('#table-results').textContent.includes('Path to Exile (pay ward)')")
+    assert table.locator("#cards").input_value() == "Rhystic Study"
+    assert player_two.locator("#cards").input_value() == "Roaming Throne"
     edge.close()

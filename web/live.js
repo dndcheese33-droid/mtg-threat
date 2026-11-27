@@ -235,7 +235,7 @@
       }
       return rows;
     }
-    const top = seams(.055, Math.min(.43, exposed + .065));
+    const top = seams(.085, Math.min(.43, exposed + .065));
     const bottom = top.length < 2 ? seams(Math.max(.67, 1-exposed-.055), .93) : [];
     const bands = top.length >= 2 ? [0, ...top.slice(0,3), 1] :
       bottom.length && Math.abs(bottom[0] - (1-exposed)) <= .08 ? [0, bottom[0], 1] : [];

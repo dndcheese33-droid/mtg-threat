@@ -105,7 +105,13 @@
   }
 
   if (embedded) {
-    const resize = () => window.parent.postMessage({type:'mtg-board-size', height: document.body.scrollHeight}, '*');
+    let lastHeight;
+    const resize = () => {
+      const height = Math.ceil(document.body.getBoundingClientRect().height);
+      if (height === lastHeight) return;
+      lastHeight = height;
+      window.parent.postMessage({type:'mtg-board-size', height}, '*');
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(document.body);
     resize();

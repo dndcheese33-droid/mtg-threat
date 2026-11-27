@@ -86,11 +86,12 @@
     const entries = await loadIndex(expanded);
     return artworkRanks(image, entries);
   };
-  function artworkRanks(image, entries, fullBleed = false) {
+  function artworkRanks(image, entries, fullBleed = false, shortlist) {
     if (!entries.length) return [];
     const query = descriptor(image, fullBleed);
     const names = new Map();
     for (const [name, ref, penalty, printId] of entries) {
+      if (shortlist && !shortlist.has(name)) continue;
       let art = 0, whole = 0, hist = 0;
       for (let i = 0; i < 32; i++) art += pop[ref[i] ^ query[i]];
       for (let i = 32; i < 40; i++) whole += pop[ref[i] ^ query[i]];
@@ -113,7 +114,16 @@
   let basicLandIndex;
   function fullArtLand(image, artwork) {
     basicLandIndex ??= (window.MTG_BASIC_LAND_ART || []).map(decode);
-    const [lead, second] = artworkRanks(image, basicLandIndex, true);
+    const inset = document.createElement('canvas');
+    inset.width = image.width;
+    inset.height = image.height;
+    inset.getContext('2d').drawImage(image, image.width * .027, image.height * .024,
+      image.width * .946, image.height * .952, 0, 0, inset.width, inset.height);
+    const best = new Map();
+    for (const view of [image, inset]) for (const candidate of artworkRanks(view, basicLandIndex, true)) {
+      if (candidate.score > (best.get(candidate.name)?.score || 0)) best.set(candidate.name, candidate);
+    }
+    const [lead, second] = [...best.values()].sort((a,b) => b.score - a.score);
     if (!lead || lead.score - (second?.score || 0) < .045) return null;
     const matchingArt = artwork.slice(0, 5).find(item => item.name === lead.name);
     if (lead.score < (matchingArt ? .81 : .88)) return null;
@@ -146,7 +156,8 @@
     if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {
       const merged = new Map(artwork.map(item => [item.name, item]));
       for (const item of await window.matchCardArtwork(image, true)) {
-        if (!merged.has(item.name) || merged.get(item.name).score < item.score) merged.set(item.name, item);
+        const prior = merged.get(item.name);
+        if (!prior || prior.score < item.score) merged.set(item.name, {...item, printId: item.printId || prior?.printId});
       }
       artwork = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 15);
     }
@@ -156,9 +167,19 @@
       if (expanded && (titles[0]?.score || 0) < .88 && (artwork[0]?.score || 0) < .76)
         rules = await window.cardTextCandidates(image, catalog, 'rules');
     }
-    if (!artwork.length && !titles.length) throw new Error('Recognition unavailable');
+    if (!artwork.length && !titles.length && !rules.length) throw new Error('Recognition unavailable');
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(item => [item.name, item]));
+    const shortlist = new Set([...titles, ...rules].filter(item => item.score >= .68 && !artScores.get(item.name)?.printId)
+      .map(item => item.name));
+    for (const item of artwork.slice(0, 5)) if (!item.printId) shortlist.add(item.name);
+    if (shortlist.size) {
+      for (const item of artworkRanks(image, await loadIndex(false), false, shortlist)) {
+        const prior = artScores.get(item.name);
+        if (!prior || item.score >= prior.score) artScores.set(item.name, item);
+        else if (!prior.printId) artScores.set(item.name, {...prior, printId: item.printId});
+      }
+    }
     const ruleScores = new Map(rules.map(item => [item.name, item.score]));
     const names = new Set([...artScores.keys(), ...titleScores.keys(), ...ruleScores.keys()]);
     const corroborated = titles[0]?.score >= .90 && artwork[0]?.name === titles[0].name &&

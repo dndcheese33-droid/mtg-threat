@@ -636,7 +636,7 @@
         combo.results.some(result => /\binfinite\b/i.test(result.name)));
       if (infinite.length) signals.push('The board shows a two-card infinite line. Its earliest turn is unknown.');
       if (commanderProfiles.has(commander)) signals.push(`${commander} has documented competitive builds. Deck construction and intent determine whether this is cEDH.`);
-      return {estimate: lower ? `${lower}?5 (visible signals)` : 'Insufficient evidence', signals};
+      return {estimate: lower ? `${lower} to 5 (visible signals)` : 'Insufficient evidence', signals};
     }
 
     async function analyzeBoard() {
@@ -670,13 +670,26 @@
       if (commander && !fits(boardColors, commanders.get(commander))) notes.push(
         'Some visible cards are outside this commander?s color identity. They may be controlled through a game effect.');
       if (!commander && onBoard.length > 1) notes.push(`Possible commanders: ${onBoard.join(', ')}. Select one to group combos.`);
+      if (!commander && !onBoard.length && names.length >= 2) {
+        const hints = new Map();
+        for (const c of [...combo.complete, ...combo.near]) {
+          const visible = Object.keys(c.cards).filter(name => names.includes(name)).length;
+          if (visible < 2) continue;
+          for (const name of Object.keys(c.cards)) {
+            if (commanders.has(name) && fits(boardColors, commanders.get(name)))
+              hints.set(name, (hints.get(name) || 0) + visible);
+          }
+        }
+        const candidates = [...hints].sort((a,b) => b[1] - a[1]).slice(0,3).map(([name]) => name);
+        if (candidates.length) notes.push(`Commander possibilities from shared combo pieces: ${candidates.join(', ')}. Select one to group combos.`);
+      }
       const bracket = boardBracket(names, commander, combo.complete);
       lines.push(`Bracket estimate: ${bracket.estimate}`);
       notes.push(...bracket.signals);
       const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
         name => index?.by_card[nameIds.get(name)]?.length || 0, $('tokens').value);
       lines.push(`Value/Synergy: ${value.percent.toFixed(1)}% (heuristic)`,
-        `Value breakdown: card value ${value.base}/65 ? role links ${value.pairPoints}/25 ? board scalers ${value.scalePoints}/10`);
+        `Value breakdown: card value ${value.base}/65 | role links ${value.pairPoints}/25 | board scalers ${value.scalePoints}/10`);
       notes.push(...value.explanations);
       $('card-values').replaceChildren(...value.cards.map(card => {
         const item = document.createElement('li');
@@ -710,7 +723,7 @@
       }
       const countsOnBoard = new Map();
       for (const name of names) countsOnBoard.set(name, (countsOnBoard.get(name) || 0) + 1);
-      const withQuantity = (name, count) => count === 1 ? name : `${count} ? ${name}`;
+      const withQuantity = (name, count) => count === 1 ? name : `${count} ${String.fromCharCode(215)} ${name}`;
       function boardCombos(allowed) {
         const complete = combo.complete.filter(allowed);
         const near = combo.near.filter(allowed);
@@ -756,6 +769,9 @@
         detailsPanel.append(note);
         boardCombos(allowed);
         heading('Popular combos in these colors', 'h4');
+        const sourceNote = document.createElement('p');
+        sourceNote.textContent = 'Sorted by commander participation, then overall Spellbook popularity.';
+        detailsPanel.append(sourceNote);
         const already = new Set([...combo.complete, ...combo.near].map(c => c.id));
         const popular = Object.entries(window.MTG_POPULAR_COMBOS || {})
           .filter(([colors]) => fits(colors, identity)).flatMap(([, rows]) => rows)
@@ -829,7 +845,8 @@
       }
       $('results').replaceChildren(scoreGrid, list);
       const hand = $('known-hand').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
-      window.publishTableBoard({names, commander, hand, complete: combo.complete, near: combo.near,
+      const publicCombos = rows => rows.map(({cards, missing, results}) => ({cards, missing, results}));
+      window.publishTableBoard({names, commander, hand, complete: publicCombos(combo.complete), near: publicCombos(combo.near),
         stax: staxScore, value: value.percent});
     }
     function suggestNames(value) {
