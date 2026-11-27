@@ -44,15 +44,17 @@ def test_static_web_assets_are_bounded_and_consistent():
     parser = ElementIdParser()
     parser.feed(html_path.read_text(encoding="utf-8"))
     assert len(parser.ids) == len(set(parser.ids))
-    assert {"camera", "upload", "cards", "life", "hand", "tokens", "counters", "analyze"} <= set(parser.ids)
-    assert "freeze" not in parser.ids
+    assert {"camera", "camera-view", "shutter", "frozen-boxes", "upload", "cards", "life", "hand", "tokens",
+            "counters", "analyze"} <= set(parser.ids)
+    assert not {"freeze", "capture", "resume"} & set(parser.ids)
     assert "data/board_index.js" in parser.scripts
     assert "data/card_catalog.js" in parser.scripts
+    assert "board-orientation.js" in parser.scripts
 
     html = html_path.read_text(encoding="utf-8")
     assert "getUserMedia" in html and 'accept="image/*"' in html
     assert "@media (max-width: 520px)" in html
-    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in html
+    assert "100dvh" in html and "viewport-fit=cover" in html
     assert ".fields { grid-template-columns: 1fr; }" in html
     assert "http://localhost:8000" not in html
     assert "board-notes" in html

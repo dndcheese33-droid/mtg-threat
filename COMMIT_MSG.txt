@@ -1,1 +1,1 @@
-Fix Battle for Zendikar basic recognition and add card rotation in review
+Add mobile camera capture, scan-box editing and basic-land pile counts

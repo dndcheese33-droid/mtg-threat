@@ -626,3 +626,15 @@ Edge ran the artwork matcher with OCR disabled. The 25 Battle for Zendikar full-
 Edge ranked no Battle for Zendikar reference first on the 118 other-print controls. The saved NexiGo board upload identified Mountain and showed the #268 preview. These checks used a local image fixture in place of the remote preview response. A fresh physical-camera capture is still pending. Top-five accuracy was not measured in this diagnostic.
 
 An Edge check started with the #268 reference image rendered upside down at 140 × 196. The first manual rematch produced a 196 × 140 crop. The second identified Mountain and ranked #268 first with OCR disabled. This same-print check uses an indexed image and does not measure upside-down recognition accuracy across the catalog.
+
+## Scan box editing and board quantities
+
+Edge replay checked clicks inside a tilted box and a height-limited image, a click outside the tilted outline, and keyboard activation. It verified that editing a quantity and adding Energy, Time and Flying counters survived switching cards. The quantities carried into export and the analysis card total. Entering two copies of Dragon's Approach as a single quantity or on two lines gave the same scores and completed Spellbook combo 1054-1538-1735. Reducing the quantity to one moved that combo to the missing-pieces list.
+
+## Mobile camera orientation and partial piles
+
+The Edge camera replay at 390 × 844 and 844 × 390 covered the viewport-sized view, dismissal, stream release after capture, and recognition from a canvas stream. A replay with varying detection counts verified the burst passed the highest-count frame's pixels and boxes to review. The real phone camera was not used.
+
+The orientation diagnostic used 24 three-card boards assembled from local prints. All 24 upright boards stayed unchanged. The two quarter-turn directions yielded 43 corrected and five unchanged cases out of 48, with no wrong turns in the diagnostic. The orientation step averaged 7.5 ms in Edge, excluding detection.
+
+With jsDelivr blocked, the saved 1920 × 1080 NexiGo board yielded both Mountain title guesses and a separate Cavern of Souls face guess, both upright and inverted. The checks took 3.56 s and 2.68 s respectively. Six simulated basic-land piles at three exposed-title heights matched their exposed Mountain and suggested both strips. The tightest-overlap check found all three regions and matched the face while leaving the strips unresolved. These development fixtures do not measure recognition across a general board corpus.

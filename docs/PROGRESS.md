@@ -365,3 +365,13 @@ The user found Karn, the Great Creator + Mycosynth Lattice absent from the web s
 The browser recognized the Mountain in the saved NexiGo board photo and opened the Battle for Zendikar #268 printing in review. The 33-test unit suite passed. The Edge diagnostic results and their scope are recorded in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md).
 
 Card review now has a Rotate and rematch button for uploaded photos and captured camera frames. Each click turns the selected crop 90° clockwise and refreshes its matches.
+
+### Scan box editing and card counts
+
+The outlines on a captured frame now open the existing card editor. Pointer and keyboard targets follow the card polygon at the displayed image scale. The editor stores a quantity and named counters for each detected region. Quantities carry into the editable board list, export, combo requirements and Value/Synergy counts. Card counters appear in the analysis notes.
+
+### Full-screen mobile capture and land piles
+
+Start live scan now opens a viewport-sized camera with a shutter and Photo and Best of 3s modes. The burst compares detected region counts and sends the highest-count frame to recognition. Uploads and captures use the same orientation check before review.
+
+The stack splitter follows exposed sleeve edges and normalizes inverted stacks before recognition. If the exposed face matches a basic land, the editor estimates its quantity from the exposed titles and offers plus and minus controls. It keeps a separately identified conflicting title as a separate card.

@@ -122,42 +122,6 @@
     return distinct;
   };
 
-  function overlap(a, b) {
-    const w = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
-    const h = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-    return w * h / (a[2]*a[3] + b[2]*b[3] - w*h);
-  }
-
-  window.createCardTracker = () => {
-    let previous = [];
-    return {
-      reset() { previous = []; },
-      update(boxes, appearance = () => null) {
-        const unmatched = new Set(previous);
-        const tracks = boxes.map(bbox => {
-          let closest, best = .50;
-          for (const track of unmatched) {
-            const similarity = overlap(bbox, track.bbox);
-            if (similarity >= best) [closest, best] = [track, similarity];
-          }
-          const seen = appearance(bbox);
-          if (!closest) return {bbox, appearance: seen, stable: 1, name: '', guess: '', attempted: 0};
-          unmatched.delete(closest);
-          closest.bbox = bbox;
-          const changed = closest.appearance && seen && seen.reduce((sum, sample, i) =>
-            sum + Math.abs(sample - closest.appearance[i]), 0) / seen.length > 14;
-          closest.appearance = seen;
-          const stable = best >= .76 && !changed;
-          closest.stable = stable ? closest.stable + 1 : 1;
-          if (!stable) Object.assign(closest, {name: '', guess: '', attempted: 0});
-          return closest;
-        });
-        previous = tracks;
-        return tracks;
-      },
-    };
-  };
-
   window.cardOutline = (bbox, width, height) => {
     const [x, y, w, h] = bbox;
     const points = (bbox.quad || [[x,y], [x+w,y], [x+w,y+h], [x,y+h]])
@@ -184,10 +148,10 @@
     const quad = window.cardOutline(bbox, image.width, image.height)
       .map(([px, py]) => [px - x*image.width, py - y*image.height]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
-    const width = highDetail ? 360 : 160;
+    const width = bbox.partial === 'visible-title' ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
-    const height = bbox.partial ? Math.max(22, Math.round(width * edge(quad[0],quad[3]) /
-      Math.max(1, edge(quad[0],quad[1])))) : Math.round(width * 1.4);
+    const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
+      Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
     const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width-1, 0, width-1, height-1, 0, height-1]);
     const source = cv.imread(crop), dest = new cv.Mat();
     const transform = cv.getPerspectiveTransform(from, to);
@@ -197,7 +161,7 @@
     } finally {
       for (const mat of [from, to, source, dest, transform]) mat.delete();
     }
-    return crop;
+    return bbox.stackInverted ? rotatedCrop(crop, 2) : crop;
   }
 
   const reviewCrops = new WeakMap();
@@ -219,8 +183,14 @@
   async function matchPartialCard(crop, catalog, region) {
     const candidates = (await window.cardTextCandidates(crop, catalog, region, true))
       .filter(candidate => candidate.score >= .72);
-    const first = candidates[0];
-    const name = region === 'visible-title' && first?.score === 1 && first.ocrConfidence >= 75 ? first.name : '';
+    const [first, second] = candidates;
+    const name = region === 'visible-title' && first?.score === 1 && second?.score !== 1 &&
+      first.ocrConfidence >= 75 ? first.name : '';
+    if (region === 'visible-title' && !name && (!first || first.score < .88)) {
+      const {cv} = await loadDetector();
+      const basic = window.matchBasicTitle(cv, crop, catalog);
+      if (basic) return {name: '', candidates: [basic, ...candidates.filter(item => item.name !== basic.name)]};
+    }
     return {name, candidates};
   }
 
@@ -239,49 +209,114 @@
     const ratio = (distance(quad[0],quad[1]) + distance(quad[2],quad[3])) /
       (distance(quad[1],quad[2]) + distance(quad[3],quad[0]));
     const exposed = 1 - ratio / .715;
-    if (exposed < .16 || exposed > .46) return [box];
+    if (exposed < .045 || exposed > .46) return [box];
     const crop = await canonicalCrop(frame, box, true);
     const rgba = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height).data;
-    const whiteness = [];
+    const whiteness = [], bright = [], dark = [];
     const lo = Math.round(crop.width * .18), hi = Math.round(crop.width * .82);
     for (let y = 0; y < crop.height; y++) {
-      let white = 0;
+      let white = 0, lightBorder = 0, darkBorder = 0;
       for (let x = lo; x < hi; x++) {
         const i = 4*(y*crop.width+x);
         const top = Math.max(rgba[i],rgba[i+1],rgba[i+2]);
         const low = Math.min(rgba[i],rgba[i+1],rgba[i+2]);
         white += Number(low >= 145 && top-low <= 80);
+        lightBorder += Number(low >= 165 && top-low <= 52);
+        darkBorder += Number(top <= 120);
       }
       whiteness.push(white / (hi-lo));
+      bright.push(lightBorder / (hi-lo));
+      dark.push(darkBorder / (hi-lo));
     }
-    function seams(lower, upper) {
-      const rows = [];
-      for (let y = Math.round(lower * crop.height); y <= Math.round(upper * crop.height); y++) {
-        if (whiteness[y] >= .58 && whiteness[y] - (whiteness[y-5] || 0) >= .30 &&
-            (whiteness[y+8] || 0) < whiteness[y] - .15 &&
-            (!rows.length || y/crop.height - rows.at(-1) >= .065)) rows.push(y/crop.height);
+    // A sleeve lip is a sustained bright band bordered by the dark edges of
+    // adjacent cards. Short highlights in the title plate are easy to confuse
+    // with a seam when looking at just one bright row.
+    function titleSeams(lightRows, darkRows) {
+      const candidates = [];
+      const upper = Math.round(Math.min(.46, exposed + .065) * crop.height);
+      for (let y = Math.round(.045 * crop.height); y <= upper; y++) {
+        if (lightRows[y] < .55) continue;
+        const start = y;
+        while (lightRows[y + 1] >= .55) y++;
+        if (y - start < 5 || y - start > 23 ||
+            Math.max(...darkRows.slice(y + 1, y + 9)) < .60) continue;
+        const row = start / crop.height;
+        if (!candidates.length || row - candidates.at(-1).row >= .048) {
+          const edgeAbove = Math.max(...darkRows.slice(start - 7, start)) >= .60;
+          candidates.push({row, edgeAbove});
+        }
       }
-      return rows;
+      // An adjacent title plate can run all the way up to a lip. Accept
+      // the missing edge only when several sleeve lips repeat at that spacing.
+      const spacing = candidates[0]?.row;
+      const repeated = candidates.length >= 2 && candidates.every(({row}, i) =>
+        Math.abs(row - (i + 1) * spacing) <= .032);
+      const seams = candidates.filter(({edgeAbove}) => edgeAbove || repeated).map(({row}) => row);
+      return seams.length <= 3 && Math.abs(seams.at(-1) - exposed) <= .065 ? seams : [];
     }
-    const top = seams(.085, Math.min(.43, exposed + .065));
-    const bottom = top.length < 2 ? seams(Math.max(.67, 1-exposed-.055), .93) : [];
-    const bands = top.length >= 2 ? [0, ...top.slice(0,3), 1] :
-      bottom.length && Math.abs(bottom[0] - (1-exposed)) <= .08 ? [0, bottom[0], 1] : [];
+    const top = titleSeams(bright, dark);
+    const bottom = titleSeams(bright.slice().reverse(), dark.slice().reverse());
+    const inverted = bottom.length && (!top.length ||
+      Math.abs(bottom.at(-1) - exposed) < Math.abs(top.at(-1) - exposed));
+    const titles = inverted ? bottom : top;
+    let bands = [];
+    if (titles.length) {
+      bands = [0, ...titles, 1];
+    } else if (exposed >= .16) {
+      for (let y = Math.round(Math.max(.67, 1-exposed-.055) * crop.height); y <= Math.round(.93 * crop.height); y++) {
+        if (whiteness[y] >= .58 && whiteness[y] - whiteness[y-5] >= .30 &&
+            whiteness[y+8] < whiteness[y] - .15) {
+          if (Math.abs(y / crop.height - (1-exposed)) <= .08) bands = [0, y / crop.height, 1];
+          break;
+        }
+      }
+    }
     if (!bands.length) return [box];
-    const lerp = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+    const {cv} = await loadDetector();
+    const source = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, 1, 0, 1, 1, 0, 1]);
+    const target = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
+    const projection = cv.getPerspectiveTransform(source, target);
+    const [a,b,c,d,e,f,g,h] = projection.data64F;
+    for (const mat of [source, target, projection]) mat.delete();
+    const project = (x, y) => {
+      const w = g*x + h*y + 1;
+      return [(a*x + b*y + c) / w / frame.width, (d*x + e*y + f) / w / frame.height];
+    };
     return bands.slice(0,-1).map((start,i) => {
       const end = bands[i+1];
-      const corners = [lerp(quad[0],quad[3],start), lerp(quad[1],quad[2],start),
-        lerp(quad[1],quad[2],end), lerp(quad[0],quad[3],end)]
-        .map(([x,y]) => [x/frame.width, y/frame.height]);
+      const low = inverted ? 1 - end : start;
+      const high = inverted ? 1 - start : end;
+      const corners = [project(0,low), project(1,low), project(1,high), project(0,high)];
       const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
       const x = Math.min(...xs), y = Math.min(...ys);
       const region = [x, y, Math.max(...xs)-x, Math.max(...ys)-y];
       region.quad = corners;
-      if (end-start < .55) region.partial = top.length >= 2 ? 'visible-title' : 'visible-rules';
+      if (titles.length) {
+        region.stackInverted = Boolean(inverted);
+        if (i < bands.length - 2) region.partial = 'visible-title';
+        else region.stackFace = true;
+      } else if (end-start < .55) {
+        region.partial = 'visible-rules';
+      }
       return region;
     });
   };
+
+  async function corroborateStackFace(crop, catalog, result) {
+    const title = document.createElement('canvas');
+    title.width = 480;
+    title.height = Math.round(title.width * .18);
+    title.getContext('2d').drawImage(crop, 0, 0, crop.width, title.height * crop.width / title.width,
+      0, 0, title.width, title.height);
+    const {cv} = await loadDetector();
+    const land = window.matchBasicTitle(cv, title, catalog);
+    const art = result.candidates.find(item => item.name === land?.name);
+    if (!land || !art || art.art < .70 || art.score < (result.candidates[0]?.score || 0) - .025) return result;
+    // The exposed face's own title and art must agree before a land is preferred.
+    // Nearby strips never supply its identity.
+    return {name: '', stackLand: land.name, candidates: [{...art, score: Math.max(.76, art.score)},
+      ...result.candidates.filter(item => item.name !== land.name)].slice(0, 5)};
+  }
 
   window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
     const withCrop = (result, crop) => {
@@ -291,14 +326,15 @@
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (bbox.partial) {
-        return withCrop(await matchPartialCard(crop, catalog, bbox.partial), crop);
+        const result = ocr ? await matchPartialCard(crop, catalog, bbox.partial) : {name: '', candidates: []};
+        return withCrop(result, crop);
       }
       let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
       if (primary.name || !ocr) return withCrop(primary, crop);
 
       let oriented = crop;
       const inverted = rotatedCrop(crop, 2);
-      const rotated = await window.matchCardArtwork(inverted);
+      const rotated = await window.matchCardArtwork(inverted, false, Boolean(bbox.stackFace));
       if (rotated[0]?.score >= .71 && rotated[0].score > (primary.candidates[0]?.score || 0) + .02) {
         const result = await window.matchCard(inverted, catalog, true, false, expanded);
         if (result.name) return withCrop(result, inverted);
@@ -327,7 +363,9 @@
       for (const item of [...primary.candidates, ...alternate.candidates]) {
         if (!candidates.has(item.name) || candidates.get(item.name).score < item.score) candidates.set(item.name, item);
       }
-      return withCrop({name: confirmed ? lead.name : '', candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)}, oriented);
+      const merged = {name: confirmed ? lead.name : '',
+        candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+      return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented);
     } catch (_) { return {name: '', candidates: []}; }
   };
 })();

@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -34,6 +35,13 @@ with sync_playwright() as p:
     page.wait_for_function("!document.querySelector('#camera').disabled")
     assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    for degrees, transpose in [(90, Image.Transpose.ROTATE_90), (270, Image.Transpose.ROTATE_270)]:
+        sideways = root / f".cache/iteration-replay-{degrees}.jpg"
+        board.transpose(transpose).save(sideways)
+        page.locator("#upload").set_input_files(sideways)
+        page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
+        assert page.locator("#frozen").evaluate("canvas => [canvas.width, canvas.height]") == list(board.size)
+        assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     replay=page.evaluate("""async source => {
         const c = new Image();
         c.src = source;
@@ -45,7 +53,19 @@ with sync_playwright() as p:
         const snapshot=ctx.getImageData(0,0,tc.width,tc.height);
         navigator.mediaDevices.getUserMedia = async () => {
           const stream=tc.captureStream(10);
-          setInterval(()=>ctx.putImageData(snapshot,0,0),100);
+          const [track] = stream.getVideoTracks();
+          window.replayTrack = track;
+          let tick = 0;
+          const refresh = setInterval(() => {
+            if (track.readyState === 'ended') {
+              clearInterval(refresh);
+              return;
+            }
+            ctx.putImageData(snapshot,0,0);
+            const shade = 4 * (++tick % 64);
+            ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+            ctx.fillRect(tc.width / 2 - 8, tc.height / 2 - 8, 16, 16);
+          }, 100);
           return stream;
         };
         const detected=await detectCardBoxes(tc);
@@ -54,24 +74,76 @@ with sync_playwright() as p:
     assert replay["boxes"] == 2
     assert {result["name"] for result in replay["names"]} == {"Sol Ring", "Command Tower"}, replay
     print("artwork",[(entry["name"],entry["candidates"][0]) for entry in replay["names"]],flush=True)
-    page.get_by_role("button",name="Start live scan").click()
-    page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')",timeout=15000)
-    page.wait_for_timeout(2000)
-    print("live:",page.locator("#status").inner_text(),flush=True)
-    page.locator("#capture").click()
-    page.wait_for_function("document.querySelectorAll('#reviewed-list li').length === 2",timeout=45000)
-    assert page.locator("#video").is_hidden()
+    start_camera = page.get_by_role("button", name="Start live scan", exact=True)
+    camera = page.get_by_role("dialog", name="Live camera", exact=True)
+    take_photo = camera.get_by_role("button", name="Take photo", exact=True)
+    start_camera.click()
+    take_photo.wait_for()
+    portrait = page.viewport_size
+    landscape = {"width": portrait["height"], "height": portrait["width"]}
+    for view in [portrait, landscape]:
+        page.set_viewport_size(view)
+        for surface in [camera, page.locator("#video")]:
+            assert surface.bounding_box() == {"x": 0, "y": 0, **view}
+    page.set_viewport_size(portrait)
+    assert camera.get_by_role("radio", name="Photo", exact=True).is_checked()
+    camera.get_by_role("button", name="Close camera", exact=True).click()
+    camera.wait_for(state="hidden")
+    page.wait_for_function("window.replayTrack?.readyState === 'ended'")
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+
+    page.evaluate("""() => {
+      const detect = window.detectCardBoxes;
+      window.photoDetections = 0;
+      window.detectCardBoxes = image => {
+        window.photoDetections++;
+        return detect(image);
+      };
+    }""")
+    start_camera.click()
+    take_photo.click()
+    camera.wait_for(state="hidden")
+    page.wait_for_function("window.replayTrack?.readyState === 'ended'")
+    page.wait_for_function("window.photoDetections > 0")
+    page.wait_for_function("document.querySelectorAll('#reviewed-list li').length === 2", timeout=45000)
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     print("capture:",page.locator("#status").inner_text(),flush=True)
-    page.locator("#resume").click()
-    page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')")
-    page.locator("#video").wait_for(state="visible")
+
+    start_camera.click()
+    page.evaluate("""() => {
+      const marker = image => image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data[0];
+      window.burstSamples = [];
+      window.burstReview = [];
+      window.detectCardBoxes = async image => {
+        const count = window.burstSamples.length === 1 ? 2 : 1;
+        window.burstSamples.push({count, marker: marker(image)});
+        return [[.08, .12, .26, .70], [.54, .12, .26, .70]].slice(0, count);
+      };
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async (image, box) => {
+        window.burstReview.push(marker(image));
+        const name = box[0] < .3 ? 'Arcane Signet' : 'Command Tower';
+        return {name, candidates: [{name, score: .95}]};
+      };
+    }""")
+    camera.get_by_text("Best of 3s", exact=True).click()
+    assert camera.get_by_role("radio", name="Best of 3s", exact=True).is_checked()
+    camera.get_by_role("button", name="Scan for 3 seconds", exact=True).click()
+    camera.wait_for(state="hidden")
+    page.wait_for_function("window.replayTrack?.readyState === 'ended'")
+    page.get_by_role("button", name="Edit Arcane Signet", exact=True).wait_for(timeout=45000)
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Arcane Signet", "Command Tower"}
+    samples, reviewed_markers = page.evaluate("[window.burstSamples, window.burstReview]")
+    assert [sample["count"] for sample in samples[:3]] == [1, 2, 1], samples
+    assert samples[1]["marker"] != samples[-1]["marker"], samples
+    assert reviewed_markers == [samples[1]["marker"]] * 2, (samples, reviewed_markers)
     for cards, words in [
       ("Null Rod", ["Stax score: 4/10"]),
       ("Null Rod\nMycosynth Lattice", ["Stax score: 10/10", "makes lands artifacts"]),
       ("Karn, the Great Creator\nMycosynth Lattice", ["Stax score: 10/10", "1 complete lock combos"]),
       ("Urza, Lord High Artificer\nDeadeye Navigator\nSol Ring\nArcane Signet", ["Deadeye Navigator can blink Urza","2 artifact","Value/Synergy"]),
       ("Unwinding Clock\nSol Ring\nArcane Signet", ["Unwinding Clock can support Sol Ring","Unwinding Clock can support Arcane Signet"]),
+      ("Urza, Lord High Artificer\n3 × Sol Ring", ["Cards: 4", "3 artifact"]),
     ]:
         page.locator("#cards").fill(cards)
         page.locator("#analyze").click()
@@ -175,7 +247,27 @@ with sync_playwright() as p:
     }""")
     guess_page.locator("#upload").set_input_files(fixture)
     guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
-    assert guess_page.locator("#suggestions input").count() == 1
+
+    def click_frozen_region(page, x, y):
+        frozen = page.locator("#frozen")
+        frozen.scroll_into_view_if_needed()
+        frame = frozen.bounding_box()
+        width, height = frozen.evaluate("canvas => [canvas.width, canvas.height]")
+        scale = min(frame["width"] / width, frame["height"] / height)
+        image_width, image_height = width * scale, height * scale
+        image_left = frame["x"] + (frame["width"] - image_width) / 2
+        image_top = frame["y"] + (frame["height"] - image_height) / 2
+        page.mouse.click(image_left + x * image_width, image_top + y * image_height)
+
+    click_frozen_region(guess_page, .6, .35)
+    guess_page.get_by_role("heading", name="Best guess: Command Tower").wait_for()
+    # This point is inside the first card's bounding rectangle but outside its tilted polygon.
+    click_frozen_region(guess_page, .11, .12)
+    assert guess_page.get_by_role("heading", name="Best guess: Command Tower").is_visible()
+    guess_page.get_by_role("button", name="Review possible Sol Ring from scan", exact=True).press("Enter")
+    guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
+    manual_name = guess_page.get_by_role("combobox", name="Enter another card name")
+    assert manual_name.count() == 1
     assert guess_page.locator("#suggestions img").count() == 2
     assert not guess_page.locator(".choices button span").first.is_visible()
     assert guess_page.locator(".choices button").first.evaluate(
@@ -203,23 +295,91 @@ with sync_playwright() as p:
     assert guess_page.evaluate("window.rematched") == [[504, 360, True], [360, 504, True]]
     guess_page.get_by_role("button", name="Arcane Signet", exact=True).click()
     guess_page.get_by_role("heading", name="Best guess: Command Tower").wait_for()
-    guess_page.get_by_role("combobox", name="Enter another card name").fill("Island")
+    manual_name.fill("Island")
     guess_page.get_by_role("button", name="Use typed name", exact=True).click()
-    assert guess_page.locator("#suggestions input").count() == 0
+    assert manual_name.count() == 0
     assert guess_page.locator("#reviewed-list li").count() == 2
     assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
+    signet_box = guess_page.get_by_role("button", name="Open Arcane Signet from scan", exact=True)
+    guess_page.set_viewport_size({"width": 700, "height": 270})
+    click_frozen_region(guess_page, .2, .35)
+    guess_page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    guess_page.set_viewport_size({"width": 390, "height": 844})
+    quantity = guess_page.get_by_label("Quantity", exact=True)
+    assert quantity.input_value() == "1"
+    quantity.fill("3")
+    counter_type = guess_page.get_by_label("Counter type", exact=True)
+    counter_count = guess_page.get_by_label("Counter count", exact=True)
+    add_counter = guess_page.get_by_role("button", name="Add counter", exact=True)
+    for kind, count in [("Energy", "1"), ("Energy", "1"), ("Time", "3"), ("Flying", "1")]:
+        counter_type.fill(kind)
+        counter_count.fill(count)
+        add_counter.click()
+    guess_page.get_by_role("button", name="Open Island from scan", exact=True).click()
+    guess_page.get_by_role("heading", name="Edit Island", exact=True).wait_for()
+    assert quantity.input_value() == "1"
+    assert guess_page.get_by_label("Energy counter count", exact=True).count() == 0
+    guess_page.get_by_role("button", name="Edit Arcane Signet", exact=True).click()
+    guess_page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    assert quantity.input_value() == "3"
+    assert guess_page.get_by_label("Energy counter count", exact=True).input_value() == "2"
+    assert guess_page.get_by_label("Time counter count", exact=True).input_value() == "3"
+    assert guess_page.get_by_label("Flying counter count", exact=True).input_value() == "1"
     guess_page.locator("#cards").fill("Sol Ring")
     guess_page.get_by_role("button", name="Export list to board scan").click()
-    assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
+    assert guess_page.locator("#cards").input_value().splitlines() == ["3 × Arcane Signet", "Island"]
+    guess_page.locator("#analyze").click()
+    guess_page.get_by_text("Cards: 4", exact=True).wait_for(timeout=35000)
+    counter_note = guess_page.locator(".board-notes li").filter(
+        has_text=re.compile(r"Counters on Arcane Signet.*Energy 2"))
+    counter_note.wait_for()
+    assert "Time 3" in counter_note.inner_text()
+    assert "Flying 1" in counter_note.inner_text()
     guess_page.get_by_role("button", name="Edit Island", exact=True).click()
     guess_page.get_by_role("heading", name="Edit Island").wait_for()
     guess_page.get_by_role("button", name="Remove Arcane Signet", exact=True).click()
     assert guess_page.locator("#cards").input_value() == "Island"
     assert guess_page.locator("#reviewed-list li").count() == 1
+    assert signet_box.count() == 0
     assert guess_page.locator("#reviewed-list li button").last.inner_text() == "\u00d7"
     assert not guess_page.locator("#scan").count()
     guess_page.close()
-    table = edge.new_page()
+
+    pile = edge.new_page(viewport={"width": 390, "height": 844})
+    pile.goto((root / "web/index.html").as_uri())
+    pile.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
+    pile.evaluate("""() => {
+      const visibleTitle = box => Object.assign(box, {partial: 'visible-title'});
+      window.detectCardBoxes = async () => [[.1, .10, .28, .80]];
+      window.splitVisibleCards = async () => [
+        visibleTitle([.1, .10, .28, .075]),
+        visibleTitle([.1, .18, .28, .075]),
+        Object.assign([.1, .26, .28, .64], {stackFace: true}),
+      ];
+      window.recognizeCardBox = async (_, box) => {
+        const name = box.stackFace ? 'Mountain' : box[1] < .15 ? '' : 'Plains';
+        return {name, candidates: name ? [{name, score: .96}] : []};
+      };
+    }""")
+    pile.locator("#upload").set_input_files(fixture)
+    mountain = pile.get_by_role("button", name="Edit Mountain", exact=True)
+    mountain.wait_for()
+    assert pile.get_by_role("button", name="Edit Plains", exact=True).count() == 1
+    assert pile.locator("#reviewed-list li").count() == 2
+    assert set(pile.locator("#cards").input_value().splitlines()) == {"2 × Mountain", "Plains"}
+    click_frozen_region(pile, .2, .13)
+    pile.get_by_role("heading", name="Edit Mountain", exact=True).wait_for()
+    mountain_quantity = pile.get_by_label("Quantity", exact=True)
+    assert mountain_quantity.input_value() == "2"
+    pile.get_by_role("button", name="Increase quantity", exact=True).click()
+    assert mountain_quantity.input_value() == "3"
+    assert set(pile.locator("#cards").input_value().splitlines()) == {"3 × Mountain", "Plains"}
+    pile.get_by_role("button", name="Decrease quantity", exact=True).click()
+    assert mountain_quantity.input_value() == "2"
+    assert set(pile.locator("#cards").input_value().splitlines()) == {"2 × Mountain", "Plains"}
+    pile.close()
+
+    table = edge.new_page(viewport={"width": 390, "height": 844})
     table.goto((root / "web/index.html").as_uri())
     table.get_by_role("heading", name="Player 1's Board", exact=True).wait_for()
     table.locator("#cards").fill("Rhystic Study")
@@ -235,4 +395,27 @@ with sync_playwright() as p:
     table.wait_for_function("document.querySelector('#table-results').textContent.includes('Path to Exile (pay ward)')")
     assert table.locator("#cards").input_value() == "Rhystic Study"
     assert player_two.locator("#cards").input_value() == "Roaming Throne"
+    player_two.locator("body").evaluate("""() => {
+      Object.defineProperty(navigator, 'mediaDevices', {value: {
+        getUserMedia: async () => {
+          const frame = document.createElement('canvas');
+          const ctx = frame.getContext('2d');
+          const stream = frame.captureStream(10);
+          const [track] = stream.getVideoTracks();
+          const refresh = setInterval(() => {
+            if (track.readyState === 'ended') clearInterval(refresh);
+            else ctx.fillRect(0, 0, frame.width, frame.height);
+          }, 100);
+          return stream;
+        }
+      }});
+    }""")
+    player_two.get_by_role("button", name="Start live scan", exact=True).click()
+    embedded_camera = player_two.get_by_role("dialog", name="Live camera", exact=True)
+    embedded_camera.wait_for()
+    expanded = table.locator("#other-boards iframe.camera-frame")
+    expanded.wait_for()
+    assert expanded.bounding_box() == {"x": 0, "y": 0, **table.viewport_size}
+    embedded_camera.get_by_role("button", name="Close camera", exact=True).click()
+    expanded.wait_for(state="detached")
     edge.close()

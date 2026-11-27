@@ -10,8 +10,9 @@
     ['construct', ['artifact', 'creature']],
     ...['creature', 'soldier', 'goblin', 'elf', 'zombie', 'spirit'].map(name => [name, ['creature']]),
   ]);
-  window.valueSynergy = (names, catalog, tags, metadata, comboCount, tokens = '') => {
+  window.valueSynergy = (names, catalog, tags, metadata, comboCount, tokens = '', quantities = new Map()) => {
     const cards = [], counts = new Map(), scalers = new Map(), links = [];
+    let cardTotal = 0, rawTotal = 0;
     for (const entry of tokens.split(';')) {
       const match = /^\s*([a-z]+)\s+(\d{1,4})\s*$/i.exec(entry);
       const types = match && tokenTypes.get(match[1].toLowerCase());
@@ -22,13 +23,18 @@
       const card = catalog.get(name);
       if (!card) continue;
       const [types, scale] = metadata[name] || [[], []];
-      for (const type of [...types, ...(types.length ? ['permanent'] : [])]) counts.set(type, (counts.get(type) || 0) + 1);
+      const quantity = quantities.get(name) || 1;
+      for (const type of [...types, ...(types.length ? ['permanent'] : [])])
+        counts.set(type, (counts.get(type) || 0) + quantity);
       const badges = tags(name);
       const rank = card.edhrec_rank ? 35 * Math.max(0, 1 - Math.log1p(card.edhrec_rank) / Math.log1p(32643)) : 0;
       const combos = 25 * Math.min(1, Math.log1p(comboCount(name)) / Math.log1p(500));
       const role = 25 * Math.min(1, new Set(badges.filter(tag => roles.has(tag))).size / 3);
       const mana = card.mana_value != null && !types.includes('land') ? 15 / (1 + card.mana_value / 3) : 0;
-      cards.push({name, badges, rank, combos, role, mana, raw: rank + combos + role + mana});
+      const raw = rank + combos + role + mana;
+      cards.push({name, quantity, badges, rank, combos, role, mana, raw});
+      cardTotal += quantity;
+      rawTotal += raw * quantity;
       for (const type of scale) scalers.set(JSON.stringify([name, type]), [name, type]);
     }
     const unique = [...new Set(cards.map(card => card.name))];
@@ -57,7 +63,7 @@
       scaleCount += n;
       explanations.push(`${name} scales with the ${n} ${type} card(s) on this board.`);
     }
-    const base = round(.65 * cards.reduce((sum, card) => sum + card.raw, 0) / Math.max(1, cards.length), 2);
+    const base = round(.65 * rawTotal / Math.max(1, cardTotal), 2);
     const pairPoints = round(25 * Math.min(1, links.length / 3), 2);
     const scalePoints = round(10 * Math.min(1, scaleCount / 7), 2);
     return {percent: round(base + pairPoints + scalePoints, 1), base, pairPoints, scalePoints, explanations, cards};

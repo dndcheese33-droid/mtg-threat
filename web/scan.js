@@ -52,18 +52,171 @@
       .filter(({score}) => score >= .48).slice(0, 3);
   }
 
+  // Isolate ink on a light title plate using the adjacent plate color in each
+  // row. This keeps the sleeve lip and the frame bevel out of the OCR image.
+  function visibleTitleBand(photo) {
+    const margin = Math.round(photo.width * .091);
+    const width = Math.round(photo.width * .82) - margin;
+    const height = Math.min(photo.height, Math.round(photo.width * .18));
+    if (width < 20 || height < 8 || photo.height > photo.width * .7) return null;
+    let context = photo.getContext?.('2d'), leftEdge = margin;
+    if (!context) {
+      const crop = document.createElement('canvas');
+      crop.width = width;
+      crop.height = height;
+      context = crop.getContext('2d');
+      context.drawImage(photo, margin, 0, width, height, 0, 0, width, height);
+      leftEdge = 0;
+    }
+    const pixels = context.getImageData(leftEdge, 0, width, height).data;
+    const ink = new Uint8Array(width * height);
+    const activity = [];
+    const position = fraction => Math.round(photo.width * fraction);
+    for (let y = 0; y < height; y++) {
+      const gray = Array.from({length: width}, (_, x) => {
+        const i = (y * width + x) * 4;
+        return .299 * pixels[i] + .587 * pixels[i+1] + .114 * pixels[i+2];
+      });
+      const background = gray.slice(position(.37), position(.66)).sort((a, b) => a - b);
+      const level = background[Math.floor((background.length - 1) * .7)];
+      const row = gray.map(value => Math.min(90, Math.max(0, level - value - 10)));
+      ink.set(row, y * width);
+      const mean = (start, end) => {
+        const samples = row.slice(position(start), position(end));
+        return samples.reduce((sum, val) => sum + val, 0) / samples.length;
+      };
+      const left = mean(.03, .23), right = mean(.32, .67);
+      activity.push(level > 135 && right < 12 && left - right >= 14 ? left - right : 0);
+    }
+    let band = null, strongest = 0;
+    for (let y = position(.035); y < height; y++) {
+      if (!activity[y]) continue;
+      const start = y;
+      let strength = activity[y];
+      while (activity[y + 1]) strength += activity[++y];
+      const size = y - start + 1;
+      if (size >= position(.014) && size <= position(.06) && strength > strongest) {
+        band = {start, end: y + 1, width, height, ink};
+        strongest = strength;
+      }
+    }
+    return band;
+  }
+
+  const titleTemplates = new Map();
+  function titleTemplate(cv, name) {
+    const font = 'bold 52px Georgia, serif';
+    if (!titleTemplates.has(name)) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = font;
+      const metrics = ctx.measureText(name);
+      canvas.width = Math.ceil(metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight) + 4;
+      canvas.height = Math.ceil(metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) + 4;
+      ctx.font = font;
+      ctx.fillStyle = 'white';
+      ctx.fillText(name, metrics.actualBoundingBoxLeft + 2, metrics.actualBoundingBoxAscent + 2);
+      const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const ink = Uint8Array.from({length: canvas.width * canvas.height}, (_, i) => rgba[4*i+3]);
+      titleTemplates.set(name, {width: canvas.width, height: canvas.height, ink});
+    }
+    const template = titleTemplates.get(name);
+    return cv.matFromArray(template.height, template.width, cv.CV_8UC1, template.ink);
+  }
+
+  window.matchBasicTitle = (cv, photo, catalog) => {
+    const band = visibleTitleBand(photo);
+    if (!band) return null;
+    const {start, end, width, height, ink} = band;
+    const occupied = [];
+    for (let x = 0; x < width; x++) {
+      let total = 0;
+      for (let y = start; y < end; y++) total += ink[y * width + x];
+      if (total > 14 * (end - start)) occupied.push(x);
+    }
+    const left = occupied[0], right = occupied.at(-1);
+    if (!occupied.length || left > photo.width * .055 || right > photo.width * .37 || right - left < photo.width * .06) {
+      return null;
+    }
+    const x = Math.max(0, left - 6), y = Math.max(0, start - 6);
+    const w = Math.min(width, right + 10) - x, h = Math.min(height, end + 6) - y;
+    const cropped = Array.from({length: h * w}, (_, i) => ink[(y + Math.floor(i / w)) * width + x + i % w]);
+    const photoMat = cv.matFromArray(h, w, cv.CV_8UC1, cropped);
+    const resized = new cv.Mat(), softened = new cv.Mat(), response = new cv.Mat();
+    const landNames = new Set((window.MTG_BASIC_LAND_ART || []).map(([name]) => name));
+    const score = name => {
+      const template = titleTemplate(cv, name);
+      let best = 0;
+      try {
+        for (let rows = Math.max(7, end - start - 3); rows < h; rows++) {
+          for (const scale of [.86, .94, 1, 1.08, 1.17]) {
+            const cols = Math.round(scale * rows * template.cols / template.rows);
+            if (cols < right - left - 9 || cols >= w) continue;
+            cv.resize(template, resized, new cv.Size(cols, rows), 0, 0, cv.INTER_AREA);
+            for (const sigma of [1, 1.7, 2.3, 2.8]) {
+              cv.GaussianBlur(resized, softened, new cv.Size(0, 0), sigma);
+              cv.matchTemplate(photoMat, softened, response, cv.TM_CCOEFF_NORMED);
+              best = Math.max(best, cv.minMaxLoc(response).maxVal);
+            }
+          }
+        }
+      } finally {
+        template.delete();
+      }
+      return best;
+    };
+    try {
+      const ranks = [...landNames].map(name => ({name, similarity: score(name)})).sort((a, b) => b.similarity - a.similarity);
+      const [lead, runnerUp] = ranks;
+      if (!lead || lead.similarity < .70 || lead.similarity - (runnerUp?.similarity || 0) < .07) return null;
+      // Compare similar names before offering a basic land. The OCR path also
+      // scans the whole title for longer names and mana-cost symbols.
+      const prefix = lead.name.slice(0, 2).toLowerCase();
+      const confusable = catalog.filter(({name}) => !landNames.has(name) && name.toLowerCase().startsWith(prefix) &&
+        Math.abs(name.length - lead.name.length) <= 3);
+      if (confusable.some(({name}) => score(name) >= lead.similarity - .025)) return null;
+      return {name: lead.name, score: .73};
+    } finally {
+      for (const mat of [photoMat, resized, softened, response]) mat.delete();
+    }
+  };
+
+  function titleWords(data, width) {
+    // Tesseract can treat a mana symbol as a word. Keep an independently
+    // ranked prefix only when there is a large gap before the cost area.
+    const words = (data.words || []).filter(word => word.text.trim());
+    const rank = [{text: data.text, confidence: data.confidence}];
+    for (let i = words.length - 1; i > 0; i--) {
+      const previous = words[i - 1], current = words[i];
+      if (current.bbox.x0 > .72 * width &&
+          current.bbox.x0 - previous.bbox.x1 > 2 * (previous.bbox.y1 - previous.bbox.y0)) {
+        const name = words.slice(0, i);
+        rank.push({text: name.map(word => word.text).join(' '),
+          confidence: name.reduce((sum, word) => sum + word.confidence, 0) / name.length});
+        break;
+      }
+    }
+    return rank;
+  }
+
   async function readTitles(photo, catalog, sleeveCrop, region) {
     // The card should fill the image, with the title along the top edge.
     const strip = document.createElement('canvas');
     const partial = region === 'visible-title' || region === 'visible-rules';
     const rules = region === 'rules' || region === 'visible-rules';
-    const [x, y, width, height] = partial ? [.035, .06, .87, .88] :
+    const band = region === 'visible-title' ? visibleTitleBand(photo) : null;
+    const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
+      partial ? [.035, .06, .87, .88] :
       region === 'rules' ? [.06, .56, .88, .34] :
       sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
-    strip.width = 720;
-    strip.height = Math.max(25, Math.round(photo.height * height * strip.width / (photo.width * width)));
+    const pad = band ? 12 : 0;
+    strip.width = 720 + 2 * pad;
+    strip.height = Math.max(25, Math.round(photo.height * height * 720 / (photo.width * width))) + 2 * pad;
     const ctx = strip.getContext('2d', {willReadFrequently: sleeveCrop});
-    ctx.drawImage(photo, photo.width*x, photo.height*y, photo.width*width, photo.height*height, 0, 0, strip.width, strip.height);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, strip.width, strip.height);
+    ctx.drawImage(photo, photo.width*x, photo.height*y, photo.width*width, photo.height*height,
+      pad, pad, strip.width - 2 * pad, strip.height - 2 * pad);
     if (sleeveCrop) {
       const pixels = ctx.getImageData(0, 0, strip.width, strip.height);
       const histogram = new Uint32Array(256);
@@ -86,7 +239,18 @@
     }
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
-    return rules ? rulesCandidates(data.text) : rankTitle(data.text, data.confidence, catalog);
+    if (rules) return rulesCandidates(data.text);
+    if (region !== 'visible-title') return rankTitle(data.text, data.confidence, catalog);
+    const distinct = new Map();
+    for (const {text, confidence} of titleWords(data, strip.width)) {
+      for (const item of rankTitle(text, confidence, catalog)) {
+        const other = distinct.get(item.name);
+        if (!other || item.score > other.score || item.score === other.score && item.ocrConfidence > other.ocrConfidence) {
+          distinct.set(item.name, item);
+        }
+      }
+    }
+    return [...distinct.values()].sort((a, b) => b.score - a.score || b.ocrConfidence - a.ocrConfidence).slice(0, 3);
   }
 
   const words = text => new Set(text.toLowerCase().match(/[a-z]{4,}/g) || []);

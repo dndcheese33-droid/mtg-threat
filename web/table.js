@@ -120,6 +120,7 @@
       const seat = frames.size + 2;
       const frame = document.createElement('iframe');
       frame.title = `Player ${seat}'s Board`;
+      frame.allow = 'camera';
       const url = new URL(location.href);
       url.searchParams.set('player', String(seat));
       url.hash = '';
@@ -131,7 +132,11 @@
       const source = frames.get(event.source);
       if (!source || !event.data || typeof event.data !== 'object') return;
       if (event.data.type === 'mtg-board-size' && Number.isFinite(event.data.height)) {
-        source.frame.style.height = `${Math.max(400, event.data.height + 12)}px`;
+        source.frame.style.setProperty('--board-height', `${Math.max(400, event.data.height + 12)}px`);
+      }
+      if (event.data.type === 'mtg-board-camera' && typeof event.data.open === 'boolean') {
+        source.frame.classList.toggle('camera-frame', event.data.open);
+        document.documentElement.classList.toggle('player-camera-open', Boolean(document.querySelector('iframe.camera-frame')));
       }
       if (event.data.type === 'mtg-board-result') {
         states.set(source.seat, event.data.board);

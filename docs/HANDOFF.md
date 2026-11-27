@@ -19,7 +19,7 @@ The catalog and web export commands are for data changes. The benchmark commands
 
 Open web/index.html. Search the 32,643 Commander-legal card names, add matching names and select Analyze board. The board supports complete and near combos from all 123,431 records in the local index. It loads required shards on analysis. Search and combo analysis work from a local file. The static site has 261 files and a 3,807,894-byte maximum file size. [Cloudflare Pages asset limits](https://developers.cloudflare.com/pages/platform/limits/) The deployed site URL has yet to be verified.
 
-Upload an upright close-up and select Scan card title. The browser scores artwork first, can consult OCR, and offers up to five ranked suggestions. Start live scan opens a preview with tracked boxes and a found/identified counter. Capture pauses the live preview and recognizes the detected cards from the saved frame. Adjust the autocomplete per card, edit board details, and select Analyze board. Resume returns to live preview. Unrecognized boxes are dashed amber. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
+Upload a photo or select Start live scan. The live camera fills the browser viewport. Use the circular shutter in Photo mode for one frame, or select Best of 3s to keep the sampled frame with the most detected card regions. Tap an outlined card or its reviewed name to correct the match, set quantity, or record counters. Where the exposed card in a pile matches a basic land, the scan estimates copies from the title strips. Select Analyze board to see the resulting counts and notes. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
 
 ## Measurements
 
@@ -56,7 +56,7 @@ Board percent adds 65% of mean known-card value, up to 25 points for three disti
 
 ## Camera fixture controls
 
-Run `..venv312Scriptspython.exe tests/check_web_replay.py` with Playwright and Edge for the web fixture replay. The replay supplies frames from a saved-image canvas and verifies live overlays, capture, correction inputs, resume, stax and synergy. To exercise the desktop UI without physical hardware, use `..venv312Scriptspython.exe src/live_scan.py --replay .cache/iteration-replay.jpg` after the browser replay. The desktop preview uses pygame for display and OpenCV for detection. Fixture tests cover SDL keys, replay frames and box tracking. Physical camera inputs, phone frame rate and deployed behavior remain untested.
+Run `./.venv312/Scripts/python.exe tests/check_web_replay.py` with Playwright and Edge for the web fixture replay. The replay supplies frames from a saved-image canvas and verifies the camera controls, burst selection, sideways uploads, card edits, stax and synergy. Run `./.venv312/Scripts/python.exe tests/check_title_strips.py` for the partial-title replay with the OCR CDN blocked. To exercise the desktop UI without physical hardware, use `./.venv312/Scripts/python.exe src/live_scan.py --replay .cache/iteration-replay.jpg` after the browser replay. The desktop preview uses pygame for display and OpenCV for detection. Physical camera inputs, phone frame rate and deployed behavior remain untested.
 
 Known type constraints guard the role links. In particular, Unwinding Clock links to artifact mana sources and Deadeye Navigator targets a creature. Enter token counts as Treasure 2; Soldier 3 to include supported token types in board scalers. Role and value metadata can be exported separately from the stable combo shards.
  
@@ -70,9 +70,9 @@ For a completed corpus check, use src/recognition/art_index_status.py --require-
 
 The completed reference, all 29 tests, and the Edge fixture replay passed. Full-reference final top-one/top-five at 80, 120 and 200 px were 2/12–2/12, 1/12–1/12 and 2/12–3/12. At the same sizes, detection found 5/12, 7/12 and 8/12. The saved NexiGo frame scored 7/10 top five and 2/10 confident top one with the full corpus. The numbers reflect one approximate real-photo label set and a small synthetic set.
 
-Uploaded close-ups now scan automatically after decoding. Use Scan again to repeat the matching pass. In Edge, the close-up check scored 13/13 on local print fixtures, and the two-card live replay confirmed both after capture. These checks used saved images. Published and physical-camera behavior remains unverified.
+Uploaded close-ups scan automatically after decoding. In Edge, the close-up check scored 13/13 on local print fixtures, and the two-card camera replay confirmed both after capture. These checks used saved images. Published and physical-camera behavior remains unverified.
 
-Landscape board uploads now show boxes and per-card suggestions. Use Scan as board for portrait board photos. Retrying analyzes the original photo pixels. The saved real-board replay produced nine boxes, one automatically accepted name and five verified names among suggestions. Actual camera, phone speed and the published site remain untested.
+Board uploads show boxes and per-card suggestions. The browser can reorient a sideways frame when several cards agree on the direction. The earlier saved real-board replay produced nine boxes, one automatically accepted name and five verified names among suggestions. Actual camera, phone speed and the published site remain untested.
 
 Uncertain boxes can show a provisional Best guess. It is prefilled in the board, and selecting another suggestion immediately changes the board entry. Review these guesses before analysis. The artwork index includes all Scryfall-listed English paper printings of Magda, Brazen Outlaw and Cavern of Souls.
 
