@@ -22,7 +22,23 @@
     .preview { position: relative; }
     #overlay { position: absolute; inset: 0; height: 100%; max-height: none; background: transparent; pointer-events: none; margin: 0; }
     #video { margin: 0; }
+    .comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; align-items: start; }
+    .captured-card { margin: 0; min-width: 0; }
+    .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
+    .captured-card canvas { width: 100%; height: auto; margin: 0; max-height: none; }
+    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
+    .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
+    .choices .card-choice { padding: 0; border: 0; background: transparent; }
+    .choices .card-choice img:hover { filter: brightness(1.12); }
+    .choices .card-choice:not(:has(img)) { color: #d7e3db; text-decoration: underline; }
+    .choices img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 5px; }
+    #reviewed-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
+    #reviewed-list button { padding: .3rem .55rem; }
+    .near-combo-list { max-height: 18rem; overflow: auto; padding-left: 1.4rem; }
+    .near-combo-list a { color: #a9e5ce; }
+    #reviewed[hidden] { display: none; }
     #suggestions button { margin: .2rem .35rem .2rem 0; }
+    #suggestions .choices button { margin: 0; }
     #card-values { padding-left: 1.2rem; }
     #card-values li { margin: .55rem 0; }
     .badge[hidden] { display: none; }
@@ -58,10 +74,13 @@
       <canvas id="overlay" aria-hidden="true" hidden></canvas></div>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <button id="scan" disabled>Scan again</button>
-    <button id="scan-board" disabled>Scan as board</button>
+    <button id="scan-board" disabled>Detect cards in photo</button>
     <div id="suggestions" aria-live="polite"></div>
     <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
+    <div id="reviewed" hidden><h3>Reviewed cards</h3><ul id="reviewed-list"></ul>
+      <button id="export-reviewed" type="button">Export list to board scan</button>
+    </div>
   </section>
   <section>
     <h2>Board details</h2>
@@ -97,6 +116,8 @@
   <script src="scan.js"></script>
   <script src="data/art/manifest.js"></script>
   <script src="data/augmented/manifest.js"></script>
+  <script src="data/art_previews.js"></script>
+  <script src="data/basic_land_art.js"></script>
   <script src="art.js"></script>
   <script src="live.js"></script>
   <script>
@@ -143,7 +164,7 @@
       $('scan').disabled = true;
       $('scan-board').disabled = true;
       $('camera').disabled = true;
-      $('suggestions').replaceChildren();
+      clearReview();
       $('status').textContent = 'Reading card title...';
       try {
         const input = photoFrame;
@@ -172,16 +193,26 @@
         if (version !== photoVersion) return;
         $('status').textContent = suggestions.length ? 'Confirm a card name or use search.' :
           'No confident match. Use search.';
+        const choices = document.createElement('div');
+        choices.className = 'choices';
         for (const [i, {name, score}] of suggestions.entries()) {
-          const button = document.createElement('button');
           const prefix = i === 0 && !result?.name && score >= .65 ? 'Best guess: ' : '';
-          button.textContent = `${prefix}${name} (${Math.round(score * 100)}% similarity)`;
+          const button = artworkChoice(name, `${prefix}${name} (${Math.round(score * 100)}% similarity)`);
           button.onclick = () => {
             addCard(name);
-            $('suggestions').replaceChildren();
+            clearReview();
+            const item = document.createElement('li');
+            item.textContent = name;
+            $('reviewed-list').append(item);
+            $('reviewed').hidden = false;
             $('status').textContent = `Added ${name}.`;
           };
-          $('suggestions').append(button);
+          choices.append(button);
+        }
+        if (suggestions.length) {
+          const fallback = [0, 0, 1, 1];
+          const crop = result ? window.cardReviewCrop(result, input, fallback) : Promise.resolve(input);
+          $('suggestions').append(compareCards(crop, choices));
         }
       } catch (_) {
         if (version === photoVersion) $('status').textContent = 'Automatic recognition unavailable; use search.';
@@ -204,6 +235,62 @@
       frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
       return frame;
     };
+    function clearReview() {
+      $('suggestions').replaceChildren();
+      $('reviewed-list').replaceChildren();
+      $('reviewed').hidden = true;
+    }
+    $('export-reviewed').onclick = () => {
+      const names = [...$('reviewed-list').children].map(item => item.textContent.trim()).filter(Boolean);
+      if (!names.length) return;
+      $('cards').value = names.join('\n');
+      $('cards').focus();
+      $('status').textContent = `Exported ${names.length} reviewed ${names.length === 1 ? 'card' : 'cards'} to the board.`;
+    };
+    function artworkChoice(name, label = name) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'card-choice';
+      button.setAttribute('aria-label', label);
+      const title = document.createElement('span');
+      title.textContent = label;
+      const previews = window.MTG_CARD_PREVIEWS || {};
+      if (Object.hasOwn(previews, name)) {
+        const image = document.createElement('img');
+        image.src = `https://cards.scryfall.io/normal/${previews[name]}`;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        title.hidden = true;
+        image.onerror = () => {
+          image.remove();
+          title.hidden = false;
+        };
+        button.append(image);
+      }
+      button.append(title);
+      return button;
+    }
+    function compareCards(crop, choices) {
+      const comparison = document.createElement('div');
+      comparison.className = 'comparison';
+      const captured = document.createElement('figure');
+      captured.className = 'captured-card';
+      const caption = document.createElement('figcaption');
+      caption.textContent = 'Captured card';
+      captured.append(caption);
+      const guesses = document.createElement('div');
+      const heading = document.createElement('span');
+      heading.className = 'choices-label';
+      heading.textContent = 'Guesses';
+      guesses.append(heading, choices);
+      comparison.append(captured, guesses);
+      crop.then(image => {
+        image.setAttribute('aria-label', 'Captured card preview');
+        captured.append(image);
+      }).catch(() => { caption.textContent = 'Captured card preview unavailable'; });
+      return comparison;
+    }
     const bestGuess = result => result.candidates[0]?.score >= .65 ? result.candidates[0].name : '';
     const countStatus = (cards, suffix = '') => {
       const count = cards.filter(card => card.name).length;
@@ -258,7 +345,7 @@
       overlay.hidden = false;
       $('resume').disabled = true;
       $('capture').disabled = false;
-      $('suggestions').replaceChildren();
+      clearReview();
       liveFrame(++generation);
     }
     $('camera').onclick = async () => {
@@ -308,7 +395,7 @@
       canvas.style.display = 'block';
       photo = null;
       photoFrame = null;
-      $('suggestions').replaceChildren();
+      clearReview();
       $('status').textContent = 'Analyzing captured cards...';
       try {
         const boxes = await window.detectCardBoxes(frame);
@@ -339,57 +426,104 @@
         cards.forEach((card, i) => drawBox(ctx, boxes[i], card.name, card.guess));
         countStatus(cards, '. Review best guesses before analyzing.');
       };
-      syncNames();
-      cards.forEach((card, i) => {
-        const group = document.createElement('div');
-        const label = document.createElement('label');
-        label.textContent = `Card ${i + 1} `;
+      let selected = cards.findIndex(card => !card.name);
+      function renderReview() {
+        ctx.drawImage(frame, 0, 0);
+        cards.forEach((card, i) => drawBox(ctx, boxes[i], card.name, card.guess, i === selected));
+        const reviewed = $('reviewed-list');
+        reviewed.replaceChildren();
+        cards.forEach((card, index) => {
+          if (!card.name) return;
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.textContent = card.name;
+          button.setAttribute('aria-label', `Edit ${card.name}`);
+          button.onclick = () => { selected = index; renderReview(); };
+          item.append(button);
+          reviewed.append(item);
+        });
+        $('reviewed').hidden = !reviewed.children.length;
+        const panel = $('suggestions');
+        panel.replaceChildren();
+        if (selected < 0) return;
+        const card = cards[selected];
+        const heading = document.createElement('h3');
+        heading.textContent = card.name ? `Edit ${card.name}` : card.guess ? `Best guess: ${card.guess}` : 'Choose a card';
+        panel.append(heading);
+        const choices = document.createElement('div');
+        choices.className = 'choices';
+        const finish = name => {
+          card.name = name;
+          card.guess = '';
+          card.skipped = !name;
+          selected = cards.findIndex(item => !item.name && !item.skipped);
+          syncNames();
+          renderReview();
+        };
+        const options = new Set([card.name || card.guess, ...card.candidates.map(candidate => candidate.name)].filter(Boolean));
+        for (const name of [...options].slice(0, 5)) {
+          const button = artworkChoice(name);
+          button.onclick = () => finish(name);
+          choices.append(button);
+        }
+        panel.append(compareCards(window.cardReviewCrop(card, frame, boxes[selected]), choices));
+        const form = document.createElement('form');
         const input = document.createElement('input');
         input.setAttribute('list', 'card-names');
-        input.placeholder = 'Search the card catalog';
-        input.value = card.name || card.guess;
+        input.setAttribute('aria-label', 'Enter another card name');
+        input.placeholder = 'Type another card name';
         input.oninput = () => suggestNames(input.value);
-        input.onchange = () => {
-          card.name = catalogByName.get(input.value.trim())?.name || '';
-          card.guess = '';
-          guessNote.hidden = true;
-          syncNames();
+        const use = document.createElement('button');
+        use.textContent = 'Use typed name';
+        const skip = document.createElement('button');
+        skip.type = 'button';
+        skip.textContent = 'Skip';
+        skip.onclick = () => finish('');
+        form.onsubmit = event => {
+          event.preventDefault();
+          const text = input.value.trim();
+          const typed = catalogByName.get(text) ||
+            catalogSearch.find(([name]) => name === text.toLocaleLowerCase())?.[1];
+          if (typed) finish(typed.name);
+          else {
+            input.setCustomValidity('Choose an exact card name from the catalog.');
+            input.reportValidity();
+          }
         };
-        label.append(input);
-        const guessNote = document.createElement('span');
-        guessNote.textContent = ' Best guess';
-        guessNote.className = 'badge';
-        guessNote.hidden = !card.guess;
-        group.append(label, guessNote);
-        if (!card.name) for (const {name} of card.candidates.slice(0, 5)) {
-          const button = document.createElement('button');
-          button.textContent = name;
-          button.onclick = () => {
-            input.value = card.name = name;
-            card.guess = '';
-            guessNote.hidden = true;
-            syncNames();
-          };
-          group.append(button);
-        }
-        $('suggestions').append(group);
-      });
+        input.addEventListener('input', () => input.setCustomValidity(''));
+        form.append(input, use, skip);
+        panel.append(form);
+      }
+      syncNames();
+      renderReview();
     }
-    function drawBox(context, [x, y, width, height], name, guess) {
+    function drawBox(context, box, name, guess, selected = false) {
       const surface = context.canvas;
-      const left = x * surface.width, top = y * surface.height;
+      const points = window.cardOutline(box, surface.width, surface.height);
       const label = name || (guess ? `Best guess: ${guess}` : 'Unrecognized');
       const fontSize = Math.max(14, Math.round(surface.width / 70));
-      context.strokeStyle = name ? '#00e58a' : '#ffbf60';
+      context.save();
+      context.strokeStyle = selected ? '#ffffff' : name ? '#00e58a' : '#ffbf60';
       context.setLineDash(name ? [] : [6, 4]);
-      context.lineWidth = Math.max(2, surface.width / 350);
-      context.strokeRect(left, top, width * surface.width, height * surface.height);
+      context.lineWidth = Math.max(2, surface.width / 350) * (selected ? 1.7 : 1);
+      context.beginPath();
+      points.forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
+      context.closePath();
+      context.stroke();
+      let [[x, y], [right, bottom]] = points;
+      let angle = Math.atan2(bottom - y, right - x);
+      if (Math.abs(angle) > Math.PI / 2) {
+        [x, y] = points[1];
+        angle += angle > 0 ? -Math.PI : Math.PI;
+      }
+      context.translate(x, y);
+      context.rotate(angle);
       context.font = `${fontSize}px sans-serif`;
       context.fillStyle = '#101815';
-      context.fillRect(left, top, context.measureText(label).width + 12, fontSize + 8);
+      context.fillRect(0, 0, context.measureText(label).width + 12, fontSize + 8);
       context.fillStyle = '#fff';
-      context.fillText(label, left + 6, top + fontSize);
-      context.setLineDash([]);
+      context.fillText(label, 6, fontSize);
+      context.restore();
     }
     $('upload').onchange = event => {
       const file = event.target.files[0];
@@ -399,7 +533,7 @@
       photoFrame = null;
       $('scan').disabled = true;
       $('scan-board').disabled = true;
-      $('suggestions').replaceChildren();
+      clearReview();
       canvas.style.display = 'none';
       $('status').textContent = 'Loading photo...';
       const image = new Image();
@@ -464,13 +598,18 @@
       const lockResult = /\b(?:soft |hard )?lock(?:out)?\b|\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b/i;
       const locks = combo.complete.filter(item => item.results.some(result => lockResult.test(result.name.replaceAll('’', "'"))));
       const restrictions = [...new Set(names)].filter(name => rolesFor(name).includes('stax lock'));
-      const staxScore = Math.min(10, 5 * restrictions.length + 5 * Number(locks.length > 0));
+      const restrictionWeights = new Map([['Null Rod', 4], ['Karn, the Great Creator', 5],
+        ['Stony Silence', 4], ['Collector Ouphe', 4]]);
+      const latticeLock = names.includes('Mycosynth Lattice') && names.some(name => restrictionWeights.has(name));
+      const baseStax = restrictions.reduce((sum, name) => sum + (restrictionWeights.get(name) || 3), 0);
+      const staxScore = latticeLock ? 10 : Math.min(10, baseStax + 5 * Number(locks.length > 0));
       const explanation = combo.complete.length ? `The board contains ${combo.complete.length} documented combo(s).` : combo.near.length ? `The board is one or two cards from ${combo.near.length} documented combo(s).` : (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
       const lines = [
         `Cards: ${names.length}`, `Complete combos: ${combo.complete.length}`,
         `Near-combos: ${combo.near.length}`, `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`,
         `Stax score: ${staxScore}/10 (${restrictions.length} restriction cards, ${locks.length} complete lock combos)`,
         `Roles: ${combo.roles.join(', ') || 'none indexed'}`, `Threat explanation: ${explanation}`,
+        ...(latticeLock ? ['Artifact mana lock: Mycosynth Lattice makes lands artifacts. The artifact-ability restriction shuts off their activated mana abilities for the affected players.'] : []),
         ...combo.warnings.map(warning => `Interaction warning: ${warning}`),
       ];
       const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
@@ -490,11 +629,29 @@
         }
         return item;
       }));
-      const comboLines = [
-        ...combo.complete.slice(0, 30).map(c => `${c.id}: ${c.steps.join(' ')} Results: ${c.results.map(result => result.name).join(', ')}`),
-        ...combo.near.slice(0, 30).map(c => `${c.id}, missing ${JSON.stringify(c.missing)}`),
-      ];
-      $('combo-details').textContent = comboLines.join('\n');
+      const detailsPanel = $('combo-details');
+      detailsPanel.textContent = combo.complete.slice(0, 30)
+        .map(c => `${c.id}: ${c.steps.join(' ')} Results: ${c.results.map(result => result.name).join(', ')}`)
+        .join('\n');
+      if (combo.near.length) {
+        const heading = document.createElement('h3');
+        heading.textContent = 'Missing combo pieces';
+        const list = document.createElement('ul');
+        list.className = 'near-combo-list';
+        for (const nearCombo of combo.near) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(nearCombo.id)}/`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = Object.entries(nearCombo.missing)
+            .map(([name, count]) => count === 1 ? name : `${count} × ${name}`)
+            .join(' + ');
+          item.append(link);
+          list.append(item);
+        }
+        detailsPanel.append(heading, list);
+      }
       const details = ['life', 'hand', 'tokens', 'counters'].map(id => [id, $(id).value.trim()])
         .filter(([, value]) => value);
       if (details.length) lines.push(details.map(([field, value]) => `${field}: ${value}`).join(' | '));

@@ -31,11 +31,11 @@ with sync_playwright() as p:
     page.locator("#upload").set_input_files(fixture)
     page.wait_for_function("document.querySelector('#frozen').width === 1050")
     page.wait_for_function("!document.querySelector('#camera').disabled")
-    assert page.locator("#suggestions input").count() == 2
+    assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     page.locator("#scan-board").click()
     page.wait_for_function("!document.querySelector('#scan-board').disabled")
-    assert page.locator("#suggestions input").count() == 2
+    assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     replay=page.evaluate("""async source => {
         const c = new Image();
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(2000)
     print("live:",page.locator("#status").inner_text(),flush=True)
     page.locator("#capture").click()
-    page.wait_for_function("document.querySelectorAll('#suggestions input').length === 2",timeout=45000)
+    page.wait_for_function("document.querySelectorAll('#reviewed-list li').length === 2",timeout=45000)
     assert page.locator("#video").is_hidden()
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     print("capture:",page.locator("#status").inner_text(),flush=True)
@@ -70,6 +70,8 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('2 cards found')")
     page.locator("#video").wait_for(state="visible")
     for cards, words in [
+      ("Null Rod", ["Stax score: 4/10"]),
+      ("Null Rod\nMycosynth Lattice", ["Stax score: 10/10", "Artifact mana lock"]),
       ("Karn, the Great Creator\nMycosynth Lattice", ["Stax score: 10/10", "1 complete lock combos"]),
       ("Urza, Lord High Artificer\nDeadeye Navigator\nSol Ring\nArcane Signet", ["Deadeye Navigator can blink Urza","2 artifact","Value/Synergy"]),
       ("Unwinding Clock\nSol Ring\nArcane Signet", ["Unwinding Clock can support Sol Ring","Unwinding Clock can support Arcane Signet"]),
@@ -80,6 +82,10 @@ with sync_playwright() as p:
             page.wait_for_function("(text) => document.querySelector('#results').textContent.includes(text)",arg=word,timeout=35000)
         print(page.locator("#results").inner_text().split("Value/Synergy:")[-1][:400],flush=True)
     closeup = edge.new_page()
+    page.locator("#cards").fill("Karn, the Great Creator")
+    page.locator("#analyze").click()
+    missing_lattice = page.locator('#combo-details a[href$="/combo/3263-5089/"]')
+    assert missing_lattice.inner_text(timeout=35000) == "Mycosynth Lattice"
     closeup.goto((root / "web/index.html").as_uri())
     command_tower = min(root / "data/card-images" / (row["scryfall_id"] + ".jpg")
                         for row in entries if row["name"] == "Command Tower"
@@ -93,9 +99,20 @@ with sync_playwright() as p:
         real = edge.new_page()
         real.goto((root / "web/index.html").as_uri())
         real.locator("#upload").set_input_files(saved_board)
-        real.wait_for_function("document.querySelectorAll('#suggestions input').length >= 8", timeout=45000)
-        real.get_by_role("button", name="Clock of Omens", exact=True).click()
-        assert "Clock of Omens" in real.locator("#cards").input_value().splitlines()
+        real.locator("#suggestions h3").wait_for(timeout=80000)
+        assert "cards found" in real.locator("#status").inner_text()
+        for _ in range(20):
+            if real.get_by_role("button", name="Edit Magda, Brazen Outlaw").count():
+                break
+            option = real.get_by_role("button", name="Magda, Brazen Outlaw", exact=True)
+            if option.count():
+                option.click()
+                break
+            skip = real.get_by_role("button", name="Skip", exact=True)
+            if not skip.count():
+                break
+            skip.click()
+        assert "Magda, Brazen Outlaw" in real.locator("#reviewed-list").inner_text()
 
     # A second upload made during a scan must discard the first result.
     upload_page = edge.new_page()
@@ -119,20 +136,46 @@ with sync_playwright() as p:
     upload_page.locator("#upload").set_input_files(uploads[1])
     upload_page.get_by_role("button", name="Command Tower (95% similarity)").click(timeout=10000)
     assert upload_page.locator("#cards").input_value() == "Command Tower"
-    guess_page = edge.new_page()
+    guess_page = edge.new_page(viewport={"width": 390, "height": 844})
     guess_page.goto((root / "web/index.html").as_uri())
+    guess_page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
     guess_page.evaluate("""() => {
-      window.detectCardBoxes = async () => [[.1,.1,.2,.5], [.5,.1,.2,.5]];
+      const valid = [.1,.1,.2,.5];
+      valid.quad = [[.16,.1],[.3,.17],[.25,.6],[.10,.54]];
+      window.detectCardBoxes = async () => [valid, [.5,.1,.2,.5]];
       window.recognizeCardBox = async (_, box) => box[0] < .3
         ? {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]}
-        : {name:'Command Tower', candidates:[]};
+        : {name:'', candidates:[{name:'Command Tower',score:.70}]};
+      const draw = CanvasRenderingContext2D.prototype.rotate;
+      window.angles = [];
+      CanvasRenderingContext2D.prototype.rotate = function(angle) {
+        if (this.canvas.id === 'frozen') window.angles.push(angle);
+        return draw.call(this, angle);
+      };
     }""")
     guess_page.locator("#upload").set_input_files(fixture)
-    inputs = guess_page.locator("#suggestions input")
-    inputs.first.wait_for()
-    assert inputs.first.input_value() == "Sol Ring"
-    assert "1 best guess" in guess_page.locator("#status").inner_text()
+    guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
+    assert guess_page.locator("#suggestions input").count() == 1
+    assert guess_page.locator("#suggestions img").count() == 2
+    assert not guess_page.locator(".choices button span").first.is_visible()
+    assert guess_page.locator(".choices button").first.evaluate(
+        "button => getComputedStyle(button).backgroundColor") == "rgba(0, 0, 0, 0)"
+    crop = guess_page.locator(".captured-card canvas")
+    crop.wait_for()
+    assert crop.get_attribute("width") == "360"
+    assert crop.get_attribute("height") == "504"
+    assert all("/normal/" in url for url in guess_page.locator(".choices img").evaluate_all(
+        "images => images.map(image => image.src)"))
+    assert crop.bounding_box()["x"] < guess_page.locator(".choices").bounding_box()["x"]
+    assert guess_page.evaluate("angles.some(angle => Math.abs(angle) > .05)")
     guess_page.get_by_role("button", name="Arcane Signet", exact=True).click()
-    assert inputs.first.input_value() == "Arcane Signet"
-    assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Command Tower"]
+    guess_page.get_by_role("heading", name="Best guess: Command Tower").wait_for()
+    guess_page.get_by_role("combobox", name="Enter another card name").fill("Island")
+    guess_page.get_by_role("button", name="Use typed name", exact=True).click()
+    assert guess_page.locator("#suggestions input").count() == 0
+    assert guess_page.locator("#reviewed-list li").count() == 2
+    assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
+    guess_page.locator("#cards").fill("Sol Ring")
+    guess_page.get_by_role("button", name="Export list to board scan").click()
+    assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
     edge.close()

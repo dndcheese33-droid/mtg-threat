@@ -41,3 +41,14 @@ def test_agent_labeled_stax_sample():
     tp = sum(label == 1 and "stax lock" in roles.get(name, ()) for name, label in labels.items())
     fp = sum(label == 0 and "stax lock" in roles.get(name, ()) for name, label in labels.items())
     assert tp >= 27 and fp == 0
+
+
+def test_lattice_amplifies_null_rod_but_does_not_score_alone():
+    from roles import role_scores, threat_explanation
+
+    roles = {"Null Rod": ["stax lock"]}
+    assert role_scores(["Mycosynth Lattice"], roles)["stax"] == 0
+    assert role_scores(["Null Rod"], roles)["stax"] == 4
+    combo = ["Null Rod", "Mycosynth Lattice"]
+    assert role_scores(combo, roles)["stax"] == 10
+    assert "lands artifacts" in threat_explanation(combo, roles)

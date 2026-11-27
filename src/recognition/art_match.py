@@ -11,6 +11,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = ROOT / "data/art_index.jsonl"
 AUGMENTED = ROOT / "data/augmented_art.jsonl"
+LANDS = ROOT / "data/basic_land_art.jsonl"
 LOCAL = ROOT / "src/recognition/art_seed.json"
 
 
@@ -18,9 +19,9 @@ def _bits(values):
     return np.packbits(np.asarray(values).reshape(-1)).tobytes()
 
 
-def descriptor(image):
+def descriptor(image, full_bleed=False):
     rgb = np.asarray(image.convert("RGB").resize((160, 224), Image.Resampling.BILINEAR))
-    art = rgb[32:116, 16:144]
+    art = rgb[28:186, 12:148] if full_bleed else rgb[32:116, 16:144]
     whole = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     gray = cv2.cvtColor(art, cv2.COLOR_RGB2GRAY)
     parts = []
@@ -63,17 +64,32 @@ def _load_augmented(stamp):
     return ids, labels, data, penalties
 
 
+@lru_cache(maxsize=1)
+def _load_lands(stamp):
+    with LANDS.open(encoding="utf-8") as source:
+        rows = [json.loads(line) for line in source if line.endswith("\n")]
+    if not rows:
+        return (), (), np.empty((0, 52), dtype=np.uint8)
+    ids, labels, vectors = zip(*rows)
+    data = np.frombuffer(b"".join(map(bytes.fromhex, vectors)), dtype=np.uint8).reshape(-1, 52)
+    return ids, labels, data
+
+
 POPCOUNT = np.array([i.bit_count() for i in range(256)], dtype=np.uint8)
 
 
-def image_matches(views, names=None, exclude=(), seed_only=False, expanded=False):
+def image_matches(views, names=None, exclude=(), seed_only=False, expanded=False, full_bleed=False):
     seed_stamp = LOCAL.stat().st_mtime_ns if LOCAL.exists() else 0
     # A running crawl appends several rows per second. Pin each in-memory
     # snapshot for a short interval so every tracked box does not reparse it.
     crawl_stamp = INDEX.stat().st_mtime_ns // 30_000_000_000 if not seed_only and INDEX.exists() else 0
     ids, labels, data = _load((seed_stamp, crawl_stamp), seed_only)
     penalty = 0
-    if expanded:
+    if full_bleed:
+        if seed_only or not LANDS.exists():
+            return []
+        ids, labels, data = _load_lands(LANDS.stat().st_mtime_ns)
+    elif expanded:
         if seed_only or not AUGMENTED.exists():
             return []
         ids, labels, data, penalty = _load_augmented(AUGMENTED.stat().st_mtime_ns // 30_000_000_000)
@@ -81,7 +97,7 @@ def image_matches(views, names=None, exclude=(), seed_only=False, expanded=False
         return []
     scores = np.zeros(len(data))
     for view in views:
-        query = np.frombuffer(descriptor(view), dtype=np.uint8)
+        query = np.frombuffer(descriptor(view, full_bleed=full_bleed), dtype=np.uint8)
         disagreements = POPCOUNT[data[:, :40] ^ query[:40]]
         art = disagreements[:, :32].sum(axis=1) / 256
         whole = disagreements[:, 32:].sum(axis=1) / 64

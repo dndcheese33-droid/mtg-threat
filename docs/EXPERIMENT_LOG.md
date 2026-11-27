@@ -591,3 +591,19 @@ The same saved NexiGo frame produced two regions and zero confidently named card
 ## Alternate printings and provisional board names
 
 The reference set previously had three Magda, Brazen Outlaw vectors and 13 Cavern of Souls vectors in the local art index. Refreshed all six listed English paper printings of Magda and all 22 of Cavern from normal-resolution Scryfall scans, keeping descriptors only. The browser export now contains 50,293 vectors in 25 shards (6,472,812 shard bytes). Edge ranked the correct name first for KHM 312, SLD 1688, 2X2 402 and LCI 410a on 140 px JPEGs made from the indexed printings. Two of four were confident. The same-print check measures reference coverage. Uncertain board results now prefill their best guess and keep alternatives visible. A fixture test replaces a provisional Sol Ring with Arcane Signet and verifies the updated board list.
+
+## November 27 card review and reference expansion
+
+A sleeve-only board pass previously returned nine boxes and missed the dark-edged Magda in the saved NexiGo board photo. The mixed border pass produced ten regions and added the Magda quad. Stable corner ordering and alternate rotation recovered Roaming Throne as an automatic match. Magda, Brazen Outlaw appeared third for the added region. This frame informed the detector change, so the result measures a diagnostic case rather than an independent accuracy gain. Covered cards in stacks remain a limitation.
+
+The browser review fixture verifies rotated labels, image options, choosing an alternate, typing another card, automatic advance and the compact reviewed list. The stax fixture verifies Null Rod at 4/10 and Null Rod plus Lattice at 10/10 with the mana-lock explanation.
+
+The initial augmented browser shard is about 369 KB and has a clean and three degraded vectors from every labeled local artwork image. That includes all prior local test-image labels. The full-corpus run publishes separate bounded shards on completion. No photo bytes are added to the web data. The preview URL table is 2,739,104 bytes and the local detector bundle is 10,378,215 bytes. The combo shards were preserved.
+
+The review replay now checks that a tilted card uses a 360 by 504 normalized crop and that full-card images appear alongside it at a 390 px viewport. The saved Magda board still has a selectable Magda result.
+
+## Basic lands and compact board review
+
+The default artwork descriptor samples the regular art window. The additional full-bleed descriptor samples a larger area and compares it against all 577 full-art basic-land entries in the local Unique Artwork snapshot. It requires a clear lead and a stronger threshold when the regular match disagrees. A fixture covers rescuing a weak Mountain match, and the excluded-print benchmark path remains unchanged. Browser replay verified image-only guesses, export of reviewed names, and the exact missing-Mycosynth-Lattice Spellbook link when only Karn is on the board. All 32 unit tests passed.
+
+Edge ranked all six tested full-art Mountains first in the 14-card diagnostic set. The baseline also ranked them first. With simulated glare, the full-bleed matcher raised the score for Zendikar Mountain and one Island without changing the top name on the five-card sample. The reported physical Mountain has not been tested.

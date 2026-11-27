@@ -92,3 +92,5 @@ The Scryfall Unique Artwork manifest advertises 39,387,242 compressed bytes for 
 SqueezeNet 1.1 opset 7 ONNX is a 4,956,208-byte pretrained ImageNet model from the ONNX Model Zoo. The repository uses Apache-2.0. This model runs locally for a separate development benchmark. It is not included in the browser or production recognizer. [Model Zoo entry](https://github.com/onnx/models/tree/main/validated/vision/classification/squeezenet) · [Repository license](https://github.com/onnx/models/blob/main/LICENSE)
 
 Two cards reported as missed, Magda, Brazen Outlaw and Cavern of Souls, have targeted English paper print coverage via src/recognition/index_paper_prints.py. It streams Scryfall scans and retains only their descriptors. No card images are exported.
+
+The browser detector includes the pinned TechStark OpenCV.js 4.10.0-release.1 package, with its license in web/vendor/opencv-LICENSE.txt. Artwork choices use Scryfall-hosted art crop URLs. [OpenCV.js package source](https://github.com/TechStark/opencv-js) · [OpenCV license](https://opencv.org/license/) · [Scryfall artwork data](https://scryfall.com/docs/api/images)

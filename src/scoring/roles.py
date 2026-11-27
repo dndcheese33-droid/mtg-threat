@@ -53,15 +53,29 @@ def combo_produces_lock(combo):
                for result in combo.get("results", []))
 
 
+def stax_rating(card_names, role_index, complete_combos=()):
+    names = set(card_names)
+    weights = {"Null Rod": 4, "Karn, the Great Creator": 5,
+               "Stony Silence": 4, "Collector Ouphe": 4}
+    restrictions = {name: weights.get(name, 3) for name in names
+                    if "stax lock" in role_index.get(name, [])}
+    lattice_lock = "Mycosynth Lattice" in names and bool(names & weights.keys())
+    locks = sum(map(combo_produces_lock, complete_combos))
+    score = 10 if lattice_lock else min(10, sum(restrictions.values()) + 5 * bool(locks))
+    return score, locks, lattice_lock
+
+
 def threat_explanation(card_names, role_index, complete_combos=(), near_combos=()):
     """Write a short, evidence-based explanation from matched roles and combos."""
     details = []
     roles = sorted({role for name in card_names for role in role_index.get(name, [])})
     if complete_combos:
         details.append(f"The board contains {len(complete_combos)} documented Commander Spellbook combo(s).")
-    locks = sum(map(combo_produces_lock, complete_combos))
+    _, locks, lattice_lock = stax_rating(card_names, role_index, complete_combos)
     if locks:
         details.append(f"{locks} complete combo(s) have Spellbook lock results.")
+    if lattice_lock:
+        details.append("Mycosynth Lattice makes lands artifacts. The artifact-ability restriction shuts off their activated mana abilities for the affected players.")
     if near_combos:
         details.append(f"It is one or two pieces from {len(near_combos)} more documented combo(s).")
     if roles:
@@ -74,8 +88,7 @@ def threat_explanation(card_names, role_index, complete_combos=(), near_combos=(
 
 def role_scores(card_names, role_index, price_by_name=None, complete_combos=()):
     roles = {role for name in card_names for role in role_index.get(name, [])}
-    restrictions = sum("stax lock" in role_index.get(name, []) for name in set(card_names))
-    locks = sum(map(combo_produces_lock, complete_combos))
+    stax, locks, lattice_lock = stax_rating(card_names, role_index, complete_combos)
     price_by_name = price_by_name or {}
     known_prices = [price_by_name[name] for name in card_names if price_by_name.get(name) is not None]
     mean_price = sum(known_prices) / len(known_prices) if known_prices else None
@@ -83,8 +96,9 @@ def role_scores(card_names, role_index, price_by_name=None, complete_combos=()):
     return {
         "value": value,
         "mean_price_usd": round(mean_price, 2) if mean_price is not None else None,
-        "stax": min(10, 5 * restrictions + 5 * bool(locks)),
+        "stax": stax,
         "lock_combos": locks,
+        "lattice_lock": lattice_lock,
         "roles": sorted(roles),
     }
 

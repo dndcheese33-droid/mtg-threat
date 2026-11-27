@@ -126,6 +126,15 @@ def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_on
     else:
         views.append(image.transpose(Image.Transpose.ROTATE_180))
     matches = image_matches(views, names, exclude_prints, seed_only)
+    if not seed_only and not exclude_prints and (not matches or matches[0][1] < .87):
+        lands = image_matches(views, names, exclude_prints, seed_only, full_bleed=True)
+        if lands:
+            name, score = lands[0]
+            reliable = score >= (.81 if any(candidate == name for candidate, _ in matches[:5]) else .88)
+            lead = score - (lands[1][1] if len(lands) > 1 else 0)
+            adjusted = min(.91, score - .012)
+            if reliable and lead >= .045 and (not matches or adjusted > matches[0][1]):
+                matches = [(name, adjusted), *((key, value) for key, value in matches if key != name)][:15]
     if not seed_only and not exclude_prints and (
         not matches or matches[0][1] < .80 or len(matches) > 1 and matches[0][1] - matches[1][1] < .025
     ):

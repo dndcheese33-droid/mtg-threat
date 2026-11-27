@@ -68,3 +68,17 @@ def test_multiple_card_augmentation_keeps_each_label():
         assert set(matches) == set(TAGS)
         assert all(len(bytes.fromhex(value)) == 52 for value in matches.values())
         assert matches["clean"] != matches["extreme"]
+
+
+def test_full_bleed_land_can_rescue_a_weak_art_match(monkeypatch):
+    image = Image.new("RGB", (160, 224))
+    monkeypatch.setattr(recognize, "_read_title", lambda _: ("", 0))
+
+    def rank(*args, **options):
+        if options.get("full_bleed"):
+            return [("Mountain", .87), ("Forest", .74)]
+        return [("Sol Ring", .73), ("Mountain", .71)]
+
+    monkeypatch.setattr(recognize, "image_matches", rank)
+    assert recognize.rank_image(image)["name"] == "Mountain"
+    assert recognize.rank_image(image, exclude_prints=("held-out",))["name"] == ""

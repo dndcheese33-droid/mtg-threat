@@ -75,3 +75,19 @@ Uploaded close-ups now scan automatically after decoding. Use Scan again to repe
 Landscape board uploads now show boxes and per-card suggestions. Use Scan as board for portrait board photos. Retrying analyzes the original photo pixels. The saved real-board replay produced nine boxes, one automatically accepted name and five verified names among suggestions. Actual camera, phone speed and the published site remain untested.
 
 Uncertain boxes can show a provisional Best guess. It is prefilled in the board, and selecting another suggestion immediately changes the board entry. Review these guesses before analysis. The artwork index includes all Scryfall-listed English paper printings of Magda, Brazen Outlaw and Cavern of Souls.
+
+## All-artwork expansion and card review
+
+The original Magda board photo is .cache/live_scan/nexigo_highres.png. It is a 1920 by 1080 saved frame of the red playmat. The image stayed in the ignored cache.
+
+Production reference matching includes all 689 named local card artwork images and all 10 labeled photos from data/test-images. The initial expanded index has 2,796 vectors from 699 card images. Each card contributes a clean vector and three variants recovered from synthetic boards with up to three cards. The boards apply rotation, perspective, overlap, lighting changes, color shifts, glare, blur and JPEG compression. Strongly degraded variants carry a score penalty. The detector remains OpenCV-based. This trains the reference matcher on multi-card scene crops rather than fitting a new object-detector network. Historical held-out metrics use intentional exclusions and do not measure accuracy on the new training images.
+
+The complete artwork expansion is running in the background. Use .cache/augment-full.log to see the running count. Its first checkpoint queued 49,597 additional artwork images. The existing browser snapshot is updated at the end. The rest of the menu and capture changes work before that job finishes.
+
+Web overlays now draw each card quadrilateral with a tilted label, highlight the region under review, and recover a consistent perspective crop. Accept an illustrated suggestion, enter a card name, or skip. Only one card opens for review at a time. Accepted names move to the Reviewed cards list and can be reopened. The preview images are representative Scryfall artwork crops loaded as needed. The browser uses a local pinned OpenCV.js build so box detection can start when the CDN is slow.
+
+Stax assigns Null Rod 4/10 alone, Mycosynth Lattice 0/10 alone, and 10/10 together for shutting off activated abilities of artifacts, including ordinary land mana abilities after Lattice turns lands into artifacts. The board explains this interaction. Complete Spellbook locks still add score, and card restriction severities vary.
+
+The one-card review shows the perspective-corrected crop beside full-card guess images. The active crop stays in the browser. Candidate previews use representative Scryfall card scans and the reviewed list stays compact.
+
+Near-combo entries show only the missing quantities and card names. Each row opens the corresponding Commander Spellbook variant. Export list to board scan copies the reviewed cards into Board details. Guess tiles show just the full-card image when it loads. The full-bleed basic-land reference adds 577 artwork descriptors, including 114 Mountains, and leaves the existing combo data unchanged.

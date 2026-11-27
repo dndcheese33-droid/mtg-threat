@@ -34,12 +34,12 @@
     const sorted = [...coefficients].sort((a, b) => a - b);
     return bits(coefficients.map(value => value > (sorted[31] + sorted[32]) / 2));
   }
-  function descriptor(image) {
+  function descriptor(image, fullBleed = false) {
     const canonical = document.createElement('canvas');
     canonical.width = 160;
     canonical.height = 224;
     canonical.getContext('2d').drawImage(image, 0, 0, 160, 224);
-    const art = [16, 32, 128, 84];
+    const art = fullBleed ? [12, 28, 136, 158] : [16, 32, 128, 84];
     const result = [];
     const crop = document.createElement('canvas');
     for (const n of [16, 32]) {
@@ -50,7 +50,7 @@
         ...phash(grayscale(pixels(crop, 0, 0, n, n, n, n)), n));
     }
     result.push(...dhash(grayscale(pixels(canonical, 0, 0, 160, 224, 9, 8))));
-    const rgba = pixels(canonical, ...art, 128, 84), hist = Array(12).fill(0);
+    const rgba = pixels(canonical, ...art, art[2], art[3]), hist = Array(12).fill(0);
     for (let i = 0; i < rgba.length; i += 4) {
       for (let channel = 0; channel < 3; channel++) hist[4 * channel + (rgba[i + channel] >> 6)]++;
     }
@@ -58,6 +58,8 @@
   }
   const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
   const indexes = new Map();
+  const decode = ([name, hex, penalty = 0]) =>
+    [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty];
   function loadIndex(expanded) {
     const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
     const shards = expanded ? window.MTG_AUG_SHARDS : window.MTG_ART_SHARDS;
@@ -74,8 +76,7 @@
         const rows = window[key];
         window[key] = [];
         if (results.some(result => result.status === 'rejected')) indexes.delete(key);
-        return rows.map(([name, hex, penalty = 0]) =>
-          [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty]);
+        return rows.map(decode);
       });
       indexes.set(key, loading);
     }
@@ -83,8 +84,11 @@
   }
   window.matchCardArtwork = async (image, expanded = false) => {
     const entries = await loadIndex(expanded);
+    return artworkRanks(image, entries);
+  };
+  function artworkRanks(image, entries, fullBleed = false) {
     if (!entries.length) return [];
-    const query = descriptor(image);
+    const query = descriptor(image, fullBleed);
     const names = new Map();
     for (const [name, ref, penalty] of entries) {
       let art = 0, whole = 0, hist = 0;
@@ -105,9 +109,24 @@
       }
     }
     return best.map(([name, score]) => ({name, score}));
-  };
+  }
+  let basicLandIndex;
+  function fullArtLand(image, artwork) {
+    basicLandIndex ??= (window.MTG_BASIC_LAND_ART || []).map(decode);
+    const [lead, second] = artworkRanks(image, basicLandIndex, true);
+    if (!lead || lead.score - (second?.score || 0) < .045) return null;
+    const matchingArt = artwork.slice(0, 5).find(item => item.name === lead.name);
+    if (lead.score < (matchingArt ? .81 : .88)) return null;
+    const score = Math.min(.91, lead.score - .012);
+    return score > (artwork[0]?.score || 0) ? {name: lead.name, score} : null;
+  }
+  let ocrRetryAfter = 0;
   window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
     let artwork = await window.matchCardArtwork(image);
+    if (ocr && (artwork[0]?.score || 0) < .87 && window.MTG_BASIC_LAND_ART?.length) {
+      const land = fullArtLand(image, artwork);
+      if (land) artwork = [land, ...artwork.filter(item => item.name !== land.name)].slice(0, 15);
+    }
     // Keep the live pass on the compact index. Capture and uploads can check
     // difficult synthetic views when the clean artwork score is inconclusive.
     if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {
@@ -119,11 +138,14 @@
     }
     let titles = [];
     let timer;
-    if (ocr && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
+    if (ocr && Date.now() >= ocrRetryAfter && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
       try {
         titles = await Promise.race([
           window.scanCardTitle(image, catalog, sleeveCrop),
-          new Promise(resolve => { timer = setTimeout(() => resolve([]), 8000); }),
+          new Promise(resolve => { timer = setTimeout(() => {
+            ocrRetryAfter = Date.now() + 60000;
+            resolve([]);
+          }, 6500); }),
         ]);
       } catch (_) { /* Artwork remains available. */ }
       finally { clearTimeout(timer); }

@@ -4,15 +4,27 @@
     if (!detectorPromise) {
       detectorPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+        script.src = 'vendor/opencv-4.10.0.js';
+        const timeout = setTimeout(() => {
+          script.remove();
+          reject(new Error('Card detector timed out'));
+        }, 15000);
         script.onload = () => {
           const module = window.cv;
-          const ready = cv => cv?.Mat ? resolve({cv}) : reject(new Error('Card detector unavailable'));
+          const ready = cv => {
+            clearTimeout(timeout);
+            if (cv?.Mat) resolve({cv});
+            else reject(new Error('Card detector unavailable'));
+          };
           if (module?.Mat) ready(module);
           else if (typeof module?.then === 'function') module.then(ready);
           else ready(null);
         };
-        script.onerror = () => { script.remove(); reject(new Error('Card detector unavailable')); };
+        script.onerror = () => {
+          clearTimeout(timeout);
+          script.remove();
+          reject(new Error('Card detector unavailable'));
+        };
         document.head.append(script);
       }).catch(error => { detectorPromise = null; throw error; });
     }
@@ -32,9 +44,9 @@
     const contours = new cv.MatVector();
     const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
     const closed = new cv.Mat(), sleeves = new cv.Mat(reduced.height, reduced.width, cv.CV_8UC1);
-    const boxes = [], rawBoxes = [], sleeveBoxes = [];
+    const boxes = [], rawBoxes = [], sleeveBoxes = [], darkBoxes = [];
     const frameArea = reduced.width * reduced.height;
-    function collect(mask, target, sleevePass = false) {
+    function collect(mask, target, sleevePass = false, darkPass = false) {
       cv.findContours(mask, contours, hierarchy, sleevePass ? cv.RETR_EXTERNAL : cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
       for (let i = 0; i < contours.size(); i++) {
         const contour = contours.get(i), polygon = new cv.Mat();
@@ -51,7 +63,7 @@
             const margin = Math.max(3, Math.floor(Math.min(reduced.width, reduced.height) * .01));
             if (aspect < .35 || aspect > 1.5 || x < margin || y < margin ||
                 x + width > reduced.width - margin || y + height > reduced.height - margin) continue;
-          } else if (Math.min(aspect, 1 / aspect) < .45 || Math.min(aspect, 1 / aspect) > .87) continue;
+          } else if (Math.min(aspect, 1 / aspect) < .45 || Math.min(aspect, 1 / aspect) > (darkPass ? .94 : .87)) continue;
           const box = [x / reduced.width, y / reduced.height, width / reduced.width, height / reduced.height];
           const points = polygon.data32S;
           box.quad = Array.from({length: 4}, (_, j) => [points[2*j] / reduced.width, points[2*j+1] / reduced.height]);
@@ -78,13 +90,25 @@
       }
       cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel, new cv.Point(-1, -1), 2);
       collect(closed, sleeveBoxes, true);
+      if (sleeveBoxes.length >= 4) {
+        cv.threshold(gray, sleeves, 90, 255, cv.THRESH_BINARY_INV);
+        cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel);
+        collect(closed, darkBoxes, false, true);
+      }
     } finally {
       for (const item of [source, gray, edges, hierarchy, contours, kernel, closed, sleeves]) item.delete();
     }
     const distinct = [];
     const area = box => box[2] * box[3];
-    const candidates = sleeveBoxes.length >= 4 ? sleeveBoxes : boxes.length ? boxes : rawBoxes;
-    const ordered = candidates.sort((a, b) => area(b) - area(a));
+    const bySize = (a, b) => area(b) - area(a);
+    let ordered = (boxes.length ? boxes : rawBoxes).sort(bySize);
+    if (sleeveBoxes.length >= 4) {
+      sleeveBoxes.sort(bySize);
+      const typical = area(sleeveBoxes[Math.floor(sleeveBoxes.length / 2)]);
+      ordered = [...sleeveBoxes, ...[...boxes, ...rawBoxes, ...darkBoxes]
+        .filter(box => area(box) >= typical * .54 && area(box) <= typical * 1.7)
+        .sort(bySize)];
+    }
     for (const box of ordered) {
       const [x, y, width, height] = box;
       const nested = distinct.some(([left, top, w, h]) => {
@@ -134,6 +158,19 @@
     };
   };
 
+  window.cardOutline = (bbox, width, height) => {
+    const [x, y, w, h] = bbox;
+    const points = (bbox.quad || [[x,y], [x+w,y], [x+w,y+h], [x,y+h]])
+      .map(([px, py]) => [px * width, py * height]);
+    const center = points.reduce(([sx, sy], [px, py]) => [sx + px / 4, sy + py / 4], [0, 0]);
+    points.sort((a, b) => Math.atan2(a[1]-center[1], a[0]-center[0]) -
+      Math.atan2(b[1]-center[1], b[0]-center[0]));
+    const edge = i => Math.hypot(points[i][0] - points[(i+1)%4][0], points[i][1] - points[(i+1)%4][1]);
+    let first = edge(0) + edge(2) <= edge(1) + edge(3) ? 0 : 1;
+    if (points[first][1] + points[(first+1)%4][1] > points[(first+2)%4][1] + points[(first+3)%4][1]) first += 2;
+    return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
+  };
+
   async function canonicalCrop(image, bbox, highDetail) {
     const crop = document.createElement('canvas');
     const [x, y, w, h] = bbox;
@@ -143,13 +180,8 @@
     context.drawImage(image, x*image.width, y*image.height, crop.width, crop.height, 0, 0, crop.width, crop.height);
     if (!bbox.quad) return crop;
     const {cv} = await loadDetector();
-    const points = bbox.quad.map(([px, py]) => [(px-x)*image.width, (py-y)*image.height]);
-    const ordered = points.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
-    const [first, ...remaining] = ordered;
-    const opposite = remaining.pop();
-    remaining.sort((a, b) => (a[1]-a[0]) - (b[1]-b[0]));
-    const quad = [first, remaining[0], opposite, remaining[1]];
-    if (crop.width > crop.height) quad.push(quad.shift());
+    const quad = window.cardOutline(bbox, image.width, image.height)
+      .map(([px, py]) => [px - x*image.width, py - y*image.height]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
     const width = highDetail ? 360 : 160, height = Math.round(width * 1.4);
     const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width-1, 0, width-1, height-1, 0, height-1]);
@@ -164,19 +196,45 @@
     return crop;
   }
 
+  const reviewCrops = new WeakMap();
+  window.cardReviewCrop = async (result, frame, bbox) =>
+    reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
+
   window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
+    const withCrop = (result, crop) => {
+      if (ocr) reviewCrops.set(result, crop);
+      return result;
+    };
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
-      const primary = await window.matchCard(crop, catalog, ocr, false, expanded);
-      if (primary.name || !ocr) return primary;
+      let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
+      if (primary.name || !ocr) return withCrop(primary, crop);
+
+      let oriented = crop;
+      const inverted = document.createElement('canvas');
+      inverted.width = crop.width;
+      inverted.height = crop.height;
+      const flipped = inverted.getContext('2d');
+      flipped.translate(crop.width, crop.height);
+      flipped.rotate(Math.PI);
+      flipped.drawImage(crop, 0, 0);
+      const rotated = await window.matchCardArtwork(inverted);
+      if (rotated[0]?.score >= .71 && rotated[0].score > (primary.candidates[0]?.score || 0) + .02) {
+        const result = await window.matchCard(inverted, catalog, true, false, expanded);
+        if (result.name) return withCrop(result, inverted);
+        if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
+          primary = result;
+          oriented = inverted;
+        }
+      }
 
       const inner = document.createElement('canvas');
       inner.width = crop.width;
       inner.height = crop.height;
-      inner.getContext('2d').drawImage(crop, crop.width * .035, crop.height * .03,
+      inner.getContext('2d').drawImage(oriented, crop.width * .035, crop.height * .03,
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
       const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
-      if (!alternate || alternate.name) return alternate || primary;
+      if (!alternate || alternate.name) return withCrop(alternate || primary, alternate?.name ? inner : oriented);
       const [lead, runnerUp] = primary.candidates;
       const [other, otherRunnerUp] = alternate.candidates;
       // Agreeing, separated appearance matches survive a small change to the
@@ -189,7 +247,7 @@
       for (const item of [...primary.candidates, ...alternate.candidates]) {
         if (!candidates.has(item.name) || candidates.get(item.name).score < item.score) candidates.set(item.name, item);
       }
-      return {name: confirmed ? lead.name : '', candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+      return withCrop({name: confirmed ? lead.name : '', candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)}, oriented);
     } catch (_) { return {name: '', candidates: []}; }
   };
 })();
