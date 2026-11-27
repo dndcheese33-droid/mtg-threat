@@ -96,6 +96,7 @@
   <script src="data/card_catalog.js"></script>
   <script src="scan.js"></script>
   <script src="data/art/manifest.js"></script>
+  <script src="data/augmented/manifest.js"></script>
   <script src="art.js"></script>
   <script src="live.js"></script>
   <script>
@@ -234,7 +235,7 @@
           recognitionBusy = true;
           window.recognizeCardBox(frame, pending.bbox, catalog, false).then(result => {
             if (result.name || version !== generation || attempt !== pending.attempted) return result;
-            return window.recognizeCardBox(frame, pending.bbox, catalog, true);
+            return window.recognizeCardBox(frame, pending.bbox, catalog, true, false);
           }).then(result => {
             if (version === generation && attempt === pending.attempted) {
               pending.name = result.name;

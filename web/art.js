@@ -57,33 +57,41 @@
     return result.concat(hist.map(count => Math.round(1020 * count / rgba.length)));
   }
   const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
-  let indexPromise;
-  function loadIndex() {
-    if (!indexPromise) {
-      window.MTG_ART_ROWS = [];
-      indexPromise = Promise.all((window.MTG_ART_SHARDS || []).map(file => new Promise((resolve, reject) => {
+  const indexes = new Map();
+  function loadIndex(expanded) {
+    const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
+    const shards = expanded ? window.MTG_AUG_SHARDS : window.MTG_ART_SHARDS;
+    if (!indexes.has(key)) {
+      window[key] = [];
+      const folder = expanded ? 'augmented' : 'art';
+      const loading = Promise.allSettled((shards || []).map(file => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'data/art/' + file;
+        script.src = `data/${folder}/${file}`;
         script.onload = resolve;
         script.onerror = reject;
         document.head.append(script);
-      }))).then(() => window.MTG_ART_ROWS.map(([name, hex]) =>
-        [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16))]))
-        .catch(() => { indexPromise = null; return []; });
+      }))).then(results => {
+        const rows = window[key];
+        window[key] = [];
+        if (results.some(result => result.status === 'rejected')) indexes.delete(key);
+        return rows.map(([name, hex, penalty = 0]) =>
+          [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty]);
+      });
+      indexes.set(key, loading);
     }
-    return indexPromise;
+    return indexes.get(key);
   }
-  window.matchCardArtwork = async image => {
-    const entries = await loadIndex();
+  window.matchCardArtwork = async (image, expanded = false) => {
+    const entries = await loadIndex(expanded);
     if (!entries.length) return [];
     const query = descriptor(image);
     const names = new Map();
-    for (const [name, ref] of entries) {
+    for (const [name, ref, penalty] of entries) {
       let art = 0, whole = 0, hist = 0;
       for (let i = 0; i < 32; i++) art += pop[ref[i] ^ query[i]];
       for (let i = 32; i < 40; i++) whole += pop[ref[i] ^ query[i]];
       for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
-      const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530;
+      const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530 - penalty;
       if (score > (names.get(name) || 0)) names.set(name, score);
     }
     const best = [];
@@ -98,8 +106,17 @@
     }
     return best.map(([name, score]) => ({name, score}));
   };
-  window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false) => {
-    const artwork = await window.matchCardArtwork(image);
+  window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
+    let artwork = await window.matchCardArtwork(image);
+    // Keep the live pass on the compact index. Capture and uploads can check
+    // difficult synthetic views when the clean artwork score is inconclusive.
+    if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {
+      const merged = new Map(artwork.map(item => [item.name, item]));
+      for (const item of await window.matchCardArtwork(image, true)) {
+        if (!merged.has(item.name) || merged.get(item.name).score < item.score) merged.set(item.name, item);
+      }
+      artwork = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 15);
+    }
     let titles = [];
     let timer;
     if (ocr && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {

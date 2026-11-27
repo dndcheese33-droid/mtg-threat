@@ -164,10 +164,10 @@
     return crop;
   }
 
-  window.recognizeCardBox = async (frame, bbox, catalog, ocr) => {
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
-      const primary = await window.matchCard(crop, catalog, ocr);
+      const primary = await window.matchCard(crop, catalog, ocr, false, expanded);
       if (primary.name || !ocr) return primary;
 
       const inner = document.createElement('canvas');
@@ -175,7 +175,7 @@
       inner.height = crop.height;
       inner.getContext('2d').drawImage(crop, crop.width * .035, crop.height * .03,
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
-      const alternate = await window.matchCard(inner, catalog, true, true).catch(() => null);
+      const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
       if (!alternate || alternate.name) return alternate || primary;
       const [lead, runnerUp] = primary.candidates;
       const [other, otherRunnerUp] = alternate.candidates;

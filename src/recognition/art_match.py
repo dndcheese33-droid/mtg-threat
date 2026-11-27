@@ -10,6 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = ROOT / "data/art_index.jsonl"
+AUGMENTED = ROOT / "data/augmented_art.jsonl"
 LOCAL = ROOT / "src/recognition/art_seed.json"
 
 
@@ -50,15 +51,32 @@ def _load(version, seed_only):
     return ids, names, np.frombuffer(b"".join(map(bytes.fromhex, data)), dtype=np.uint8).reshape(-1, 52)
 
 
+@lru_cache(maxsize=1)
+def _load_augmented(stamp):
+    with AUGMENTED.open(encoding="utf-8") as source:
+        rows = [json.loads(line) for line in source if line.endswith("\n")]
+    if not rows:
+        return (), (), np.empty((0, 52), dtype=np.uint8), 0
+    ids, labels, vectors = zip(*rows)
+    penalties = np.asarray([.012 if key.endswith(":clean") else .035 if key.endswith(":extreme") else .022 for key in ids])
+    data = np.frombuffer(b"".join(map(bytes.fromhex, vectors)), dtype=np.uint8).reshape(-1, 52)
+    return ids, labels, data, penalties
+
+
 POPCOUNT = np.array([i.bit_count() for i in range(256)], dtype=np.uint8)
 
 
-def image_matches(views, names=None, exclude=(), seed_only=False):
+def image_matches(views, names=None, exclude=(), seed_only=False, expanded=False):
     seed_stamp = LOCAL.stat().st_mtime_ns if LOCAL.exists() else 0
     # A running crawl appends several rows per second. Pin each in-memory
     # snapshot for a short interval so every tracked box does not reparse it.
     crawl_stamp = INDEX.stat().st_mtime_ns // 30_000_000_000 if not seed_only and INDEX.exists() else 0
     ids, labels, data = _load((seed_stamp, crawl_stamp), seed_only)
+    penalty = 0
+    if expanded:
+        if seed_only or not AUGMENTED.exists():
+            return []
+        ids, labels, data, penalty = _load_augmented(AUGMENTED.stat().st_mtime_ns // 30_000_000_000)
     if not len(data):
         return []
     scores = np.zeros(len(data))
@@ -68,7 +86,7 @@ def image_matches(views, names=None, exclude=(), seed_only=False):
         art = disagreements[:, :32].sum(axis=1) / 256
         whole = disagreements[:, 32:].sum(axis=1) / 64
         histogram = (np.abs(data[:, 40:].astype(np.int16) - query[40:]).sum(axis=1)) / 1530
-        scores = np.maximum(scores, 1 - .62 * art - .23 * whole - .15 * histogram)
+        scores = np.maximum(scores, 1 - .62 * art - .23 * whole - .15 * histogram - penalty)
     unique = {}
     denied = set(exclude)
     legal = set(names) if names is not None else None

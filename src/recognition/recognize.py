@@ -126,6 +126,13 @@ def rank_image(image, corrected_views=(), names=None, exclude_prints=(), seed_on
     else:
         views.append(image.transpose(Image.Transpose.ROTATE_180))
     matches = image_matches(views, names, exclude_prints, seed_only)
+    if not seed_only and not exclude_prints and (
+        not matches or matches[0][1] < .80 or len(matches) > 1 and matches[0][1] - matches[1][1] < .025
+    ):
+        merged = dict(matches)
+        for name, score in image_matches(views, names, exclude_prints, seed_only, expanded=True):
+            merged[name] = max(score, merged.get(name, 0))
+        matches = sorted(merged.items(), key=lambda item: (-item[1], item[0]))[:15]
     if not matches:
         return None
     title, reliability = _read_title(image)

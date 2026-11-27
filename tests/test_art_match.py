@@ -15,9 +15,9 @@ def test_art_primary_and_abstention(monkeypatch):
     image = Image.new("RGB", (160, 224))
     assert len(descriptor(image)) == 52
     monkeypatch.setattr(recognize, "_read_title", lambda _: ("", 0))
-    monkeypatch.setattr(recognize, "image_matches", lambda *args: [("Sol Ring", .91), ("Arcane Signet", .75)])
+    monkeypatch.setattr(recognize, "image_matches", lambda *args, **kwargs: [("Sol Ring", .91), ("Arcane Signet", .75)])
     assert recognize.rank_image(image)["name"] == "Sol Ring"
-    monkeypatch.setattr(recognize, "image_matches", lambda *args: [("Sol Ring", .81), ("Arcane Signet", .80)])
+    monkeypatch.setattr(recognize, "image_matches", lambda *args, **kwargs: [("Sol Ring", .81), ("Arcane Signet", .80)])
     result = recognize.rank_image(image)
     assert result["name"] == ""
     assert [entry["name"] for entry in result["candidates"]] == ["Sol Ring", "Arcane Signet"]
@@ -52,3 +52,19 @@ def test_frozen_synthetic_fixtures_exclude_all_query_prints():
     assert set(dev).isdisjoint(final)
     assert set(dev.values()).isdisjoint(final.values())
     assert (set(dev) | set(final)) <= set(cases["exclude_reference_ids"])
+
+
+
+def test_multiple_card_augmentation_keeps_each_label():
+    from augment_art import TAGS, train_batch
+
+    images = [("a", "Sol Ring", Image.effect_noise((160, 224), 35).convert("RGB")),
+              ("b", "Command Tower", Image.new("RGB", (160, 224), "blue")),
+              ("c", "Island", Image.new("RGB", (160, 224), "red"))]
+    rows = list(train_batch(images))
+    assert len(rows) == 12
+    for _, name, _ in images:
+        matches = {id_.split(":")[-1]: value for id_, label, value in rows if label == name}
+        assert set(matches) == set(TAGS)
+        assert all(len(bytes.fromhex(value)) == 52 for value in matches.values())
+        assert matches["clean"] != matches["extreme"]

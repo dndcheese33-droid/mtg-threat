@@ -39,6 +39,25 @@ def export(rows):
     print(f"{len(rows):,} descriptors, {len(names)} shards, {total:,} shard bytes, {LOCAL.stat().st_size:,} seed bytes")
 
 
+def export_augmented(rows):
+    folder = ROOT / "web/data/augmented"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = []
+    for start in range(0, len(rows), 4096):
+        name = f"{start // 4096:03d}.js"
+        data = [[label, vector, .012 if key.endswith(":clean") else .035 if key.endswith(":extreme") else .022]
+                for key, label, vector in rows[start:start + 4096]]
+        payload = "window.MTG_AUG_ROWS.push(..." + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ");\n"
+        encoded = payload.encode("utf-8")
+        if len(encoded) >= 20_000_000:
+            raise ValueError("Expanded artwork shard exceeds the project file limit")
+        (folder / name).write_bytes(encoded)
+        files.append(name)
+    temp = folder / "manifest.part"
+    temp.write_text("window.MTG_AUG_SHARDS=" + json.dumps(files) + ";\n", encoding="ascii")
+    temp.replace(folder / "manifest.js")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed-only", action="store_true")
