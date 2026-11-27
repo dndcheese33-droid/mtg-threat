@@ -646,3 +646,17 @@ Edge replay verified that a delayed detector did not reduce the four-frame sampl
 An Edge glare diagnostic stubbed OCR to isolate artwork matching. The matcher named 65 of 204 synthetic glare crops correctly after the change, up from 48. The 20 incorrect automatic names and the ranking of suggestions stayed the same on that diagnostic. The 51 clean crops produced the same results. The sample includes indexed printings and simulated glare. Physical phone performance remains unmeasured.
 
 The logo was edited with built-in ImageGen. Prompt given with `backend/oddbeholder.jpg` as the edit target: “Edit the provided vintage Beholder source drawing for a small website logo. Isolate the original brown ink drawing from the tan paper, remove all background paper texture including inside the outline, and make the ink a single pure black tone on genuine transparency. Preserve the exact distinctive linework, silhouette, lopsided shading, eye, mouth and all visible stalks as closely as possible. Contrast extraction and cleanup only, no reinterpretation, no text, no framing. Center the complete original drawing with narrow transparent padding.”
+
+## Magda point-light diagnostic
+
+The browser detector found Magda in the saved NexiGo photo. On that blurred crop, the browser left the result unconfirmed and ranked the correct Kaldheim showcase printing third. None of six simulated point-light placements on the crop produced a confident Magda match. The user's new phone photo was unavailable for this diagnostic.
+
+## Precision crop replay
+
+The Edge crop replay used a touch-enabled viewport to drag the crop center and scale it 1.2× while rotating it 22°. Each corner followed the same transform in display pixels. The same replay verified keyboard nudges, a slower pointer drag away from the selected corner, live guess changes, and preserving quantity and counters when re-scanning an existing region.
+
+## Token artwork and board review
+
+Edge matched the indexed Kaldheim Dwarf Berserker reference upright and upside down and identified it alongside Sol Ring on a two-card synthetic board. Ten regular card fixtures returned identical results with the token index on or off. These same-print checks used reference images. The token UI replay also checked lookup, correction and quantity, and verified that two Dwarf Berserker tokens counted for Gaea's Cradle without adding a regular card or combo piece.
+
+The Dwarf Berserker reference uploaded through the normal browser path originally produced one tiny interior contour. The confirmed close-up fallback replaced that contour with the full image and added the token to the board. Edge also verified the crop zoom kept the source image and handles aligned, and that closing the editor restored the original view.

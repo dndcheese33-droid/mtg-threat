@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v10a1a882</title>
+  <title>iTyrant · v7ca3aa79</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -32,40 +32,53 @@
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
-    #frozen-boxes, #manual-crop { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    #frozen-boxes, #manual-crop-viewport { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: min(100%, calc(60vh * var(--frame-aspect, 1))); aspect-ratio: var(--frame-aspect, 1);
       pointer-events: none; }
     #frozen-boxes { overflow: hidden; }
     #frozen-boxes button { position: absolute; border: 0; border-radius: 0; padding: 0;
       background: transparent; pointer-events: auto; }
     #frozen-boxes button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); }
-    #manual-crop { z-index: 1; }
-    .manual-crop-outline { position: absolute; inset: 0; background: rgb(245 198 95 / .35); }
+    #manual-crop-viewport { z-index: 1; overflow: hidden; border-radius: 10px; }
+    #manual-crop { position: absolute; top: var(--crop-top, 0%); left: var(--crop-left, 0%);
+      width: calc(100% * var(--crop-zoom, 1)); height: calc(100% * var(--crop-zoom, 1));
+      pointer-events: auto; touch-action: none; }
+    #manual-crop > canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+      margin: 0; border-radius: 0; pointer-events: none; }
+    #manual-crop.corner-selected { cursor: crosshair; }
+    .manual-crop-outline { position: absolute; inset: 0; background: rgb(245 198 95 / .35); cursor: move; }
     .manual-crop-outline.invalid { background: rgb(255 108 108 / .35); }
-    #manual-crop button { position: absolute; transform: translate(-50%, -50%); width: 2.75rem; height: 2.75rem;
+    #manual-crop.corner-selected .manual-crop-outline { opacity: .35; }
+    #manual-crop button { position: absolute; transform: translate(-50%, -50%); width: 3.25rem; height: 3.25rem;
       display: grid; place-items: center; padding: 0; background: transparent; border: 0;
       border-radius: 50%; touch-action: none; pointer-events: auto; cursor: grab; }
-    #manual-crop button::after { content: ''; width: .85rem; height: .85rem; border: 2px solid #101815;
-      border-radius: inherit; background: #f5c65f; box-shadow: 0 0 0 1px #f5c65f; }
+    #manual-crop button::after { content: ''; box-sizing: border-box; width: .75rem; height: .75rem;
+      border: 2px solid #f5c65f; border-radius: inherit; box-shadow: 0 0 0 1px #101815; }
+    #manual-crop button[aria-pressed="true"]::after { width: 5px; height: 5px;
+      border: 0; background: rgb(0 255 0); box-shadow: 0 0 0 1px #101815; }
     #manual-crop button:active { cursor: grabbing; }
     #manual-crop-actions { margin-bottom: .65rem; }
     #manual-crop-actions p { margin: .35rem 0; }
+    #crop-best-guess { min-height: 2.9em; }
     #scan-selection:disabled { opacity: .55; cursor: default; }
     .camera-open, .player-camera-open { overflow: hidden; }
     #camera-view { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh;
       height: var(--camera-height, 100dvh);
       max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #080c0a; overflow: hidden; }
     #camera-view::backdrop { background: #080c0a; }
-    #camera-surface { position: absolute; inset: 0; background: #080c0a; }
+    #camera-surface { position: absolute; inset: 0; background: #080c0a;
+      --shutter-size: 4rem; --camera-bottom: max(.75rem, calc(env(safe-area-inset-bottom) + .35rem)); }
     #video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    #camera-outlines { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+      margin: 0; border-radius: 0; background: transparent; pointer-events: none; }
     #close-camera { position: absolute; top: max(.65rem, calc(env(safe-area-inset-top) + .35rem));
       left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); display: grid; place-items: center;
       padding: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
       background: rgb(0 0 0 / .55); color: #fff; font-size: 1.65rem; line-height: 1; }
-    .camera-controls { position: absolute; inset: auto 0 0; display: grid; grid-template-areas: "status" "modes" "shutter";
+    .camera-controls { position: absolute; inset: auto 0 0; display: grid; grid-template-areas: "status" "modes";
       align-items: center; justify-items: center; gap: .5rem;
       padding: .65rem max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right))
-        max(.75rem, calc(env(safe-area-inset-bottom) + .35rem)); background: linear-gradient(transparent, rgb(0 0 0 / .72)); }
+        calc(var(--camera-bottom) + var(--shutter-size) + .5rem); background: linear-gradient(transparent, rgb(0 0 0 / .72)); }
     #camera-status { grid-area: status; margin: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }
     #camera-status:empty { display: none; }
     .camera-modes { grid-area: modes; display: flex; border-radius: 999px; background: rgb(0 0 0 / .55); padding: .2rem; }
@@ -74,15 +87,27 @@
     .camera-modes span { display: block; padding: .35rem .8rem; border-radius: inherit; }
     .camera-modes input:checked + span { background: rgb(255 255 255 / .24); border-radius: 999px; }
     .camera-modes input:focus-visible + span { outline: 2px solid #f5c65f; border-radius: 999px; }
-    #shutter { grid-area: shutter; width: 4rem; height: 4rem; border: 2px solid #fff; padding: .3rem; border-radius: 50%;
+    #shutter { position: absolute; bottom: var(--camera-bottom); left: 50%; transform: translateX(-50%);
+      width: var(--shutter-size); height: var(--shutter-size); border: 2px solid #fff; padding: .3rem; border-radius: 50%;
       background: rgb(255 255 255 / .7); background-clip: content-box; }
+    @media (orientation: landscape) {
+      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) .camera-controls { padding-bottom: var(--camera-bottom); }
+      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) #shutter {
+        top: 50%; bottom: auto; transform: translateY(-50%); }
+      #camera-surface[data-shutter-edge="left"] #shutter { left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); }
+      #camera-surface[data-shutter-edge="right"] #shutter { left: auto; right: max(.75rem, calc(env(safe-area-inset-right) + .35rem)); }
+    }
+    @media (orientation: portrait) {
+      #camera-surface[data-shutter-edge="top"] .camera-controls { padding-bottom: var(--camera-bottom); }
+      #camera-surface[data-shutter-edge="top"] #shutter { top: max(.75rem, calc(env(safe-area-inset-top) + .35rem)); bottom: auto; }
+    }
     #shutter:active { background-color: #fff; }
     #shutter:disabled { opacity: .45; cursor: wait; }
     .comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; align-items: start; }
     .captured-card { margin: 0; min-width: 0; }
     .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
     .captured-card canvas { width: 100%; height: auto; margin: 0; max-height: none; }
-    .rotate-card { width: 100%; margin-top: .35rem; }
+    .rotate-card, .adjust-edges { width: 100%; margin-top: .35rem; }
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
@@ -143,8 +168,10 @@
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { --page-padding: 1.5rem; } }
     @media (orientation: landscape) and (min-width: 520px) {
-      .camera-controls { grid-template: "status status status" auto ". shutter modes" auto / minmax(0, 1fr) auto minmax(0, 1fr); }
-      .camera-modes { justify-self: start; margin-left: .35rem; }
+      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-controls {
+        grid-template: "status status status" auto ". . modes" var(--shutter-size) / minmax(0, 1fr) var(--shutter-size) minmax(0, 1fr);
+        padding-bottom: var(--camera-bottom); }
+      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-modes { justify-self: start; margin-left: .35rem; }
     }
     @media (max-width: 520px) {
       body { --page-padding: .75rem; }
@@ -156,7 +183,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v10a1a882</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v7ca3aa79</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -169,6 +196,7 @@
     <dialog id="camera-view" aria-label="Live camera">
       <div id="camera-surface">
         <video id="video" playsinline autoplay muted></video>
+        <canvas id="camera-outlines" width="0" height="0" aria-hidden="true"></canvas>
         <button id="close-camera" type="button" aria-label="Close camera">×</button>
         <div class="camera-controls">
           <p id="camera-status" role="status"></p>
@@ -176,28 +204,31 @@
             <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Photo</span></label>
             <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Autoscan</span></label>
           </div>
-          <button id="shutter" type="button" aria-label="Take photo" disabled></button>
         </div>
+        <button id="shutter" type="button" aria-label="Take photo" disabled></button>
       </div>
     </dialog>
-    <p id="camera-install" hidden>To hide Safari’s tab bar, choose Share, Add to Home Screen, then Open as Web App.</p>
+    <p id="camera-install" hidden>In Safari’s Page Menu, tap Hide Toolbar. Tap the bottom of the screen to bring it back. To open without the toolbar, choose Share, Add to Home Screen, then Open as Web App.</p>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
     <div id="manual-crop-actions" hidden>
-      <p id="manual-crop-help">Drag the four points onto the card’s corners. You can also use the arrow keys.</p>
+      <p id="manual-crop-help">Drag inside the yellow area to move the crop. Pinch with two fingers to resize or rotate it. For finer adjustments, tap a corner and drag outside the yellow area or use the arrow keys.</p>
+      <p id="crop-best-guess" role="status"></p>
       <button id="scan-selection" type="button">Scan selected card</button>
       <button id="cancel-selection" type="button">Cancel</button>
     </div>
     <div class="frozen-view">
       <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
       <div id="frozen-boxes" role="group" aria-label="Cards in the captured image" hidden></div>
-      <div id="manual-crop" role="group" aria-label="Card corners" aria-describedby="manual-crop-help" hidden>
-        <div class="manual-crop-outline" aria-hidden="true"></div>
-        <button type="button" aria-label="Top left corner"></button>
-        <button type="button" aria-label="Top right corner"></button>
-        <button type="button" aria-label="Bottom right corner"></button>
-        <button type="button" aria-label="Bottom left corner"></button>
+      <div id="manual-crop-viewport" hidden>
+        <div id="manual-crop" role="group" aria-label="Card corners" aria-describedby="manual-crop-help">
+          <div class="manual-crop-outline" aria-hidden="true"></div>
+          <button type="button" aria-label="Top left corner"></button>
+          <button type="button" aria-label="Top right corner"></button>
+          <button type="button" aria-label="Bottom right corner"></button>
+          <button type="button" aria-label="Bottom left corner"></button>
+        </div>
       </div>
     </div>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
@@ -207,7 +238,7 @@
   </section>
   <section>
     <h2>Board details</h2>
-    <label for="cards">Cards in play, one entry per line</label>
+    <label for="cards">Cards and tokens in play, one entry per line</label>
     <textarea id="cards" placeholder="Sol Ring&#10;3 × Mountain"></textarea>
     <div class="fields">
       <label>Life totals (comma separated)<input id="life" inputmode="numeric" placeholder="40, 40, 40, 40"></label>
@@ -229,7 +260,7 @@
     <details><summary>How Value/Synergy is calculated</summary><p>The heuristic adds 65% of average card value, up to 25 points for three role links, and up to 10 points for seven board counts. Card value adds 35 times max(0, 1 minus ln(1 + EDHREC rank) / ln(32644)), 25 times min(1, ln(1 + combo participation) / ln(501)), 25 times min(1, engine role count / 3), and 15 / (1 + mana value / 3) for nonlands. Enter tokens like Treasure 2; Soldier 3.</p></details></section>
   <section>
     <h2>Card lookup</h2>
-    <label for="lookup">Search by card name</label>
+    <label for="lookup">Search by card or token name</label>
     <input id="lookup" type="search" list="card-names" autocomplete="off">
     <datalist id="card-names"></datalist>
     <datalist id="counter-types">
@@ -258,6 +289,8 @@
   <script src="data/value_cards.js"></script>
   <script src="value.js"></script>
   <script src="data/card_catalog.js"></script>
+  <script src="data/tokens.js"></script>
+  <script src="data/token_art.js"></script>
   <script src="scan.js"></script>
   <script src="data/art/manifest.js"></script>
   <script src="data/augmented/manifest.js"></script>
@@ -278,6 +311,10 @@
     });
     const scanBoardRows = new Map();
     const cameraView = $('camera-view'), cameraSurface = $('camera-surface'), shutter = $('shutter');
+    const cameraOutlines = $('camera-outlines');
+    let outlineTimer = null, outlineVersion = 0, detectingOutlines = false, liveOutlines = null;
+    const cameraResize = new ResizeObserver(drawCameraOutlines);
+    const screenOrientation = window.screen.orientation;
     const autoscan = $('mode-autoscan'), modes = [$('mode-photo'), autoscan];
     if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
         !matchMedia('(display-mode: standalone)').matches && !document.fullscreenEnabled) {
@@ -291,6 +328,19 @@
     const roleIndex = window.MTG_CARD_ROLES || {};
     const rolesFor = name => Object.hasOwn(roleIndex, name) ? roleIndex[name] : [];
     const catalogByName = new Map(catalog.map(card => [card.name, card]));
+    const cardNames = new Map(catalog.map(card => [card.name.toLowerCase(), card]));
+    const tokensByName = new Map(), tokensById = new Map();
+    for (const [name, tokenId, types] of window.MTG_TOKEN_FACES || []) {
+      const token = {name, tokenId, types};
+      tokensById.set(tokenId, token);
+      const key = name.toLowerCase();
+      const previous = tokensByName.get(key);
+      // A bare token name can cover printings with different permanent types.
+      tokensByName.set(key, previous ? {...previous, types: previous.types.filter(type => types.includes(type))} : token);
+    }
+    const tokenForName = name => tokensByName.get(name.replace(/\s+\(token\)$/i, '').toLowerCase());
+    const exactEntry = name => cardNames.get(name.toLowerCase()) || tokenForName(name);
+    const entryLabel = ({name, tokenId}) => tokenId ? `${name} (token)` : name;
     const commanders = new Map(Object.entries(window.MTG_COMMANDERS || {}));
     const commanderNames = new Map([...commanders.keys()].map(name => [name.toLowerCase(), name]));
     $('commander').oninput = () => {
@@ -298,7 +348,7 @@
       $('commander-options').replaceChildren(...[...commanderNames].filter(([name]) => query && name.includes(query))
         .slice(0, 18).map(([, name]) => new Option(name, name)));
     };
-    const catalogSearch = catalog.map(card => [card.name.toLocaleLowerCase(), card]);
+    const catalogSearch = [...catalog, ...tokensByName.values()].map(entry => [entryLabel(entry).toLowerCase(), entry]);
     const shardLoads = new Map();
     window.MTG_COMBO_SHARDS = [];
     const addCard = name => {
@@ -318,6 +368,10 @@
       return shardLoads.get(bucket);
     };
 
+    const hasCardAspect = frame => frame.width / frame.height >= .5 && frame.width / frame.height <= .84;
+    const hasTinyCloseupBox = (frame, boxes) =>
+      hasCardAspect(frame) && boxes.length === 1 && boxes[0][2] * boxes[0][3] < .06;
+
     async function scanPhoto() {
       if (scanning || !photoFrame) return;
       const version = photoVersion;
@@ -328,10 +382,14 @@
       clearReview();
       $('status').textContent = 'Detecting cards in photo…';
       try {
-        const boxes = await window.detectCardBoxes(input).catch(() => []);
+        let boxes = await window.detectCardBoxes(input).catch(() => []);
         if (!current()) return;
-        if (!boxes.length && input.width / input.height >= .5 && input.width / input.height <= .84)
-          boxes.push([0, 0, 1, 1]);
+        if (!boxes.length && hasCardAspect(input)) boxes = [[0, 0, 1, 1]];
+        else if (hasTinyCloseupBox(input, boxes)) {
+          // A close-up can yield an internal art or frame contour instead of its outer edge.
+          const closeup = await findCameraCard(input, current);
+          if (closeup.length) boxes = closeup;
+        }
         await reviewFrame(input, boxes, current);
       } catch (_) {
         if (current()) $('status').textContent = 'Automatic recognition unavailable. Use search to add cards.';
@@ -354,19 +412,23 @@
       if (frame !== input || canvas.style.display !== 'block') showFrozen(frame);
       await showBoardMatches(frame, boxes, current);
     }
-    function sampleCameraFrame() {
+    function sampleCameraFrame(maxSide = 1920) {
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) return null;
       const frame = document.createElement('canvas');
-      const scale = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight));
+      const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
       frame.width = Math.round(video.videoWidth * scale);
       frame.height = Math.round(video.videoHeight * scale);
       frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
       return frame;
     }
     const withQuantity = (name, count) => count === 1 ? name : `${count} × ${name}`;
+    function cardChoice(card, includeGuesses = true) {
+      if (card.name) return card;
+      return includeGuesses && card.guess ? card.candidates[0] : null;
+    }
     function scanEntry(card, includeGuesses) {
-      const name = card.name || (includeGuesses && card.guess);
-      return name ? withQuantity(name, card.quantity) : '';
+      const choice = cardChoice(card, includeGuesses);
+      return choice ? withQuantity(entryLabel(choice), card.quantity) : '';
     }
     function writeScanNames(cards, includeGuesses) {
       const lines = [];
@@ -426,7 +488,7 @@
       $('cards').focus();
       $('status').textContent = 'Exported reviewed cards to the board.';
     };
-    function artworkChoice(name, label = name, printId) {
+    function artworkChoice({name, tokenId, printId}, label = entryLabel({name, tokenId})) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-choice';
@@ -436,8 +498,10 @@
       title.textContent = label;
       button.append(title);
       const previews = window.MTG_CARD_PREVIEWS || {};
-      const fallback = Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
-      const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(printId || '');
+      const fallback = !tokenId && Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
+      const id = tokenId?.replace(/:1$/, '') || printId || '';
+      const side = tokenId?.endsWith(':1') ? 'back' : 'front';
+      const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
       if (fallback || printing) {
         const image = document.createElement('img');
         image.alt = '';
@@ -452,19 +516,19 @@
           if (fallback && image.src !== fallback) { image.src = fallback; return; }
           image.remove();
         };
-        image.src = printing ? `https://cards.scryfall.io/normal/front/${printId[0]}/${printId[1]}/${printId}.jpg` : fallback;
+        image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
         button.append(image);
       }
       return button;
     }
-    function compareCards(crop, choices, rotate) {
+    function compareCards(crop, choices, rotate, adjust) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
       captured.className = 'captured-card';
       const caption = document.createElement('figcaption');
       caption.textContent = 'Captured card';
-      captured.append(caption, rotate);
+      captured.append(caption, adjust, rotate);
       const guesses = document.createElement('div');
       const heading = document.createElement('span');
       heading.className = 'choices-label';
@@ -473,7 +537,7 @@
       comparison.append(captured, guesses);
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
-        captured.insertBefore(image, rotate);
+        captured.insertBefore(image, adjust);
       }).catch(() => {
         rotate.remove();
         caption.textContent = 'Captured card preview unavailable';
@@ -644,11 +708,106 @@
       if ($('status').textContent !== status) $('status').textContent = status;
     };
     const stopStream = stream => stream?.getTracks().forEach(track => track.stop());
+    function drawCameraOutlines() {
+      if (!liveOutlines?.boxes.length) {
+        if (cameraOutlines.width) cameraOutlines.width = cameraOutlines.height = 0;
+        return;
+      }
+      const {width, height} = video.getBoundingClientRect();
+      if (!width || !height) return;
+      const {width: frameWidth, height: frameHeight, boxes} = liveOutlines;
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * density), pixelHeight = Math.round(height * density);
+      if (cameraOutlines.width !== pixelWidth) cameraOutlines.width = pixelWidth;
+      if (cameraOutlines.height !== pixelHeight) cameraOutlines.height = pixelHeight;
+      const context = cameraOutlines.getContext('2d');
+      context.setTransform(density, 0, 0, density, 0, 0);
+      context.clearRect(0, 0, width, height);
+      // The preview's object-fit cover scales uniformly and clips around the center.
+      const scale = Math.max(width / frameWidth, height / frameHeight);
+      const offsetX = (width - frameWidth * scale) / 2;
+      const offsetY = (height - frameHeight * scale) / 2;
+      context.beginPath();
+      for (const box of boxes) {
+        window.cardOutline(box, frameWidth, frameHeight).forEach(([x, y], index) => {
+          if (index) context.lineTo(offsetX + x * scale, offsetY + y * scale);
+          else context.moveTo(offsetX + x * scale, offsetY + y * scale);
+        });
+        context.closePath();
+      }
+      context.strokeStyle = 'rgb(0 0 0 / .75)';
+      context.lineWidth = 4;
+      context.stroke();
+      context.strokeStyle = '#ffbf60';
+      context.lineWidth = 2;
+      context.stroke();
+    }
+    function scheduleCameraOutlines(delay = 700) {
+      if (!cameraSession || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
+      outlineTimer = setTimeout(updateCameraOutlines, delay);
+    }
+    function clearCameraOutlines() {
+      outlineVersion++;
+      clearTimeout(outlineTimer);
+      outlineTimer = null;
+      liveOutlines = null;
+      drawCameraOutlines();
+    }
+    function cameraSourceResized() {
+      clearCameraOutlines();
+      scheduleCameraOutlines(0);
+    }
+    async function updateCameraOutlines() {
+      outlineTimer = null;
+      const session = cameraSession;
+      const version = outlineVersion;
+      const current = () => Boolean(session && cameraSession === session && !shutter.disabled && version === outlineVersion);
+      if (!current()) return;
+      let frame;
+      detectingOutlines = true;
+      try {
+        frame = sampleCameraFrame(1200);
+        if (!frame) return;
+        const boxes = await window.detectCardBoxes(frame, {current});
+        if (current()) {
+          liveOutlines = {width: frame.width, height: frame.height, boxes};
+          drawCameraOutlines();
+        }
+      } catch (_) {
+        if (current()) clearCameraOutlines();
+      } finally {
+        if (frame) frame.width = frame.height = 0;
+        detectingOutlines = false;
+        scheduleCameraOutlines();
+      }
+    }
     function sizeCameraViewport() {
       cameraView.style.setProperty('--camera-height', `${window.visualViewport.height}px`);
     }
+    function placeCameraShutter() {
+      const screenAngle = screenOrientation?.angle;
+      const legacyAngle = window.orientation;
+      // Early iPhone versions of Screen Orientation reversed the two landscape angles.
+      const angle = Math.abs(legacyAngle) === 90 || !Number.isFinite(screenAngle) ? legacyAngle : screenAngle;
+      const edge = {90: 'right', 180: 'top', 270: 'left', '-90': 'left'}[angle];
+      if (edge) cameraSurface.dataset.shutterEdge = edge;
+      else delete cameraSurface.dataset.shutterEdge;
+    }
     function cameraViewport(open) {
       document.documentElement.classList.toggle('camera-open', open);
+      if (open) {
+        placeCameraShutter();
+        cameraResize.observe(video);
+        video.addEventListener('resize', cameraSourceResized);
+        screenOrientation?.addEventListener('change', placeCameraShutter);
+        window.addEventListener('orientationchange', placeCameraShutter);
+      } else {
+        cameraResize.disconnect();
+        video.removeEventListener('resize', cameraSourceResized);
+        clearCameraOutlines();
+        screenOrientation?.removeEventListener('change', placeCameraShutter);
+        window.removeEventListener('orientationchange', placeCameraShutter);
+      }
       if (window.visualViewport) {
         if (open) {
           sizeCameraViewport();
@@ -701,6 +860,7 @@
         if (cameraSession !== session) return;
         shutter.disabled = false;
         $('camera-status').textContent = '';
+        scheduleCameraOutlines(0);
       } catch (_) {
         if (cameraSession !== session) return;
         closeCamera();
@@ -744,11 +904,10 @@
     }
     async function findCameraCard(frame, current) {
       const {width, height} = frame;
-      const ratio = width / height;
       const w = Math.min(width, height * 5 / 7) * .9 / width;
       const h = w * width * 7 / 5 / height;
       const centered = [(1 - w) / 2, (1 - h) / 2, w, h];
-      const crops = ratio >= .5 && ratio <= .84 ? [[0, 0, 1, 1], centered] : [centered];
+      const crops = hasCardAspect(frame) ? [[0, 0, 1, 1], centered] : [centered];
       for (const box of crops) {
         if (!current()) break;
         const match = await window.recognizeCardBox(frame, box, catalog, false);
@@ -779,7 +938,10 @@
           best.boxes = await window.detectCardBoxes(reduced);
         }
       } catch (_) { /* A failed detector still leaves a frame to review. */ }
-      if (current() && !best.boxes.length) best.boxes = await findCameraCard(sharpest, current);
+      if (current() && (!best.boxes.length || hasTinyCloseupBox(best.frame, best.boxes))) {
+        const closeup = await findCameraCard(best.frame, current);
+        if (closeup.length) best.boxes = closeup;
+      }
       return best;
     }
     async function reviewCapture(frames) {
@@ -812,6 +974,7 @@
       const session = cameraSession;
       if (!session || shutter.disabled) return;
       shutter.disabled = true;
+      clearCameraOutlines();
       modes.forEach(mode => { mode.disabled = true; });
       try {
         let frames;
@@ -830,6 +993,7 @@
         shutter.disabled = false;
         modes.forEach(mode => { mode.disabled = false; });
         $('camera-status').textContent = 'Could not take a photo. Try again.';
+        scheduleCameraOutlines(0);
       }
     };
     async function showBoardMatches(frame, detections, current) {
@@ -844,19 +1008,24 @@
         return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
           quantity: 1, counters: new Map(), box, pileTitles: 0});
       };
+      const previewGuess = async box => {
+        if (!current()) return '';
+        const result = await window.recognizeCardBox(frame, box, catalog, false, false);
+        return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
+      };
       const basicLand = /^(?:Snow-Covered )?(?:Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
       for (const group of groups) {
         if (!current()) return;
         const frontBox = group.find(box => box.stackFace);
         const front = frontBox ? await recognize(frontBox) : null;
         const landName = front?.name || front?.stackLand;
-        const pile = landName && basicLand.test(landName) ? front : null;
+        const pile = landName && !front.tokenId && basicLand.test(landName) ? front : null;
         const pileIndex = cards.length;
         if (pile) cards.push(pile);
         for (const box of group) {
           if (!current()) return;
           const card = box === frontBox ? front : await recognize(box);
-          const sameLand = box.partial === 'visible-title' && (!card.name || card.name === landName);
+          const sameLand = box.partial === 'visible-title' && (!card.name || !card.tokenId && card.name === landName);
           if (pile && (card === pile || sameLand)) {
             if (card !== pile) {
               pile.quantity++;
@@ -891,11 +1060,12 @@
         reviewed.replaceChildren();
         cards.forEach((card, index) => {
           if (!card.name) return;
+          const name = entryLabel(card);
           const item = document.createElement('li');
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.textContent = '\u00d7';
-          remove.setAttribute('aria-label', `Remove ${card.name}`);
+          remove.setAttribute('aria-label', `Remove ${name}`);
           remove.onclick = () => {
             card.name = card.guess = '';
             card.skipped = true;
@@ -905,58 +1075,97 @@
           };
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = withQuantity(card.name, card.quantity);
-          button.setAttribute('aria-label', `Edit ${card.name}`);
+          button.textContent = withQuantity(name, card.quantity);
+          button.setAttribute('aria-label', `Edit ${name}`);
           button.onclick = () => openCard(index);
           item.append(button, remove);
           reviewed.append(item);
         });
         $('reviewed').hidden = !reviewed.children.length;
       }
-      function renderReview() {
+      function renderOutlines(editing = false) {
+        if (!current()) return;
         ctx.drawImage(frame, 0, 0);
+        if (editing) return;
         regions.forEach(({box, owner}, i) => {
           const card = cards[owner];
           const target = targets[i];
           target.hidden = Boolean(card.skipped);
           if (card.skipped) return;
           const inherited = box !== card.box;
-          const name = card.name || card.guess;
-          drawBox(ctx, box, inherited ? '' : card.name, inherited ? name : card.guess, owner === selected);
-          const label = inherited ? `Open ${name || 'card'} pile from title region ${i + 1}` : card.name ? `Open ${card.name} from scan` :
-            card.guess ? `Review possible ${card.guess} from scan` : `Review card region ${i + 1}`;
+          const choice = cardChoice(card);
+          const name = choice ? entryLabel(choice) : '';
+          drawBox(ctx, box, !inherited && card.name ? name : '', inherited || !card.name ? name : '', owner === selected);
+          const label = inherited ? `Open ${name || 'card'} pile from title region ${i + 1}` : card.name ? `Open ${name} from scan` :
+            card.guess ? `Review possible ${name} from scan` : `Review card region ${i + 1}`;
           target.setAttribute('aria-label', label);
-          target.title = inherited && name ? `Possible copy of ${name}` : card.name ||
-            (card.guess ? `Best guess: ${card.guess}` : 'Unrecognized card');
+          target.title = inherited && name ? `Possible copy of ${name}` : card.name ? name :
+            name ? `Best guess: ${name}` : 'Unrecognized card';
           target.setAttribute('aria-current', String(owner === selected));
         });
+      }
+      function renderReview() {
+        renderOutlines();
         renderReviewedCards();
         const panel = $('suggestions');
         panel.replaceChildren();
         if (selected < 0) return;
         const card = cards[selected];
+        const active = cardChoice(card);
+        const name = active ? entryLabel(active) : '';
         const heading = document.createElement('h3');
         heading.tabIndex = -1;
-        heading.textContent = card.name ? `Edit ${card.name}` : card.guess ? `Best guess: ${card.guess}` : 'Choose a card';
+        heading.textContent = card.name ? `Edit ${name}` : card.guess ? `Best guess: ${name}` : 'Choose a card';
         panel.append(heading);
         const choices = document.createElement('div');
         choices.className = 'choices';
-        const finish = name => {
-          card.name = name;
+        const finish = ({name = '', tokenId, types} = {}) => {
+          Object.assign(card, {name, tokenId, tokenTypes: types});
           card.guess = '';
           card.skipped = !name;
           selected = cards.findIndex(item => !item.name && !item.skipped);
           syncNames(card);
           renderReview();
         };
-        const options = new Set([card.name || card.guess, ...card.candidates.map(candidate => candidate.name)].filter(Boolean));
-        for (const name of [...options].slice(0, 5)) {
-          const button = artworkChoice(name, name, card.candidates.find(item => item.name === name)?.printId);
-          button.onclick = () => finish(name);
+        const options = new Map();
+        if (active) options.set(name, card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId) || active);
+        for (const candidate of card.candidates) {
+          const label = entryLabel(candidate);
+          if (!options.has(label)) options.set(label, candidate);
+        }
+        for (const [label, candidate] of [...options].slice(0, 5)) {
+          const button = artworkChoice(candidate, label);
+          button.onclick = () => finish(candidate);
           choices.append(button);
         }
         const index = selected;
         const crop = window.cardReviewCrop(card, frame, card.box);
+        const adjust = document.createElement('button');
+        adjust.type = 'button';
+        adjust.className = 'adjust-edges';
+        adjust.textContent = 'Adjust edges';
+        const cropMode = box => Object.assign(box, {partial: card.box.partial,
+          stackFace: card.box.stackFace, stackInverted: card.box.stackInverted});
+        adjust.onclick = () => manualCrop.edit(card.box, async box => {
+          const updated = await recognize(cropMode(box));
+          if (!current() || cards[index] !== card || card.skipped) return;
+          // An uncertain re-scan can still offer choices for the edited crop.
+          if (!updated.name && card.name) Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
+          if (updated.name) updated.guess = '';
+          Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles});
+          const row = scanBoardRows.get(card.box);
+          if (row) {
+            scanBoardRows.delete(card.box);
+            scanBoardRows.set(updated.box, row);
+          }
+          regions.find(region => region.box === card.box).box = updated.box;
+          cards[index] = updated;
+          syncNames(updated);
+          renderTargets();
+          if (selected === index) openCard(index);
+          else renderReview();
+        }, adjust, {guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
+          preview: box => previewGuess(cropMode(box))});
         const rotate = document.createElement('button');
         rotate.type = 'button';
         rotate.className = 'rotate-card';
@@ -980,7 +1189,7 @@
             }
           }
         };
-        panel.append(compareCards(crop, choices, rotate));
+        panel.append(compareCards(crop, choices, rotate, adjust));
         const form = document.createElement('form');
         const input = document.createElement('input');
         input.setAttribute('list', 'card-names');
@@ -992,15 +1201,14 @@
         const skip = document.createElement('button');
         skip.type = 'button';
         skip.textContent = 'Not a card';
-        skip.onclick = () => finish('');
+        skip.onclick = () => finish();
         form.onsubmit = event => {
           event.preventDefault();
           const text = input.value.trim();
-          const typed = catalogByName.get(text) ||
-            catalogSearch.find(([name]) => name === text.toLocaleLowerCase())?.[1];
-          if (typed) finish(typed.name);
+          const typed = exactEntry(text);
+          if (typed) finish(typed);
           else {
-            input.setCustomValidity('Choose an exact card name from the catalog.');
+            input.setCustomValidity('Choose an exact card or token name from the catalog.');
             input.reportValidity();
           }
         };
@@ -1024,7 +1232,11 @@
         syncNames(card);
         renderTargets();
         openCard(owner);
-      });
+      }, {preview: previewGuess, onEditing: editing => {
+        $('suggestions').inert = editing;
+        $('reviewed').inert = editing;
+        renderOutlines(editing);
+      }});
     }
     function drawBox(context, box, name, guess, selected = false) {
       const surface = context.canvas;
@@ -1090,8 +1302,8 @@
       image.src = url;
     };
     function boardCounts(text) {
-      const counts = new Map();
-      let total = 0;
+      const counts = new Map(), tokens = new Map();
+      let total = 0, tokenTotal = 0;
       for (const line of text.split(/\r?\n/)) {
         const entry = line.trim();
         if (!entry) continue;
@@ -1101,9 +1313,31 @@
         if (!name || count < 1 || !Number.isSafeInteger(total + count))
           throw new Error('Enter a card name and a positive whole number for its quantity.');
         total += count;
-        counts.set(name, (counts.get(name) || 0) + count);
+        const token = !cardNames.has(name.toLowerCase()) && tokenForName(name);
+        if (token) {
+          tokens.set(token.name, (tokens.get(token.name) || 0) + count);
+          tokenTotal += count;
+        } else {
+          counts.set(name, (counts.get(name) || 0) + count);
+        }
       }
-      return {counts, total};
+      return {counts, tokens, tokenTotal, total: total - tokenTotal};
+    }
+    function tokenBoardTypes(tokenCounts) {
+      const remaining = new Map(tokenCounts), entries = [];
+      for (const card of scanCards) {
+        const choice = cardChoice(card);
+        if (!choice?.tokenId) continue;
+        const count = Math.min(card.quantity, remaining.get(choice.name) || 0);
+        if (!count) continue;
+        const types = choice.tokenTypes || tokensById.get(choice.tokenId)?.types || [];
+        entries.push([types, count]);
+        remaining.set(choice.name, remaining.get(choice.name) - count);
+      }
+      for (const [name, count] of remaining) {
+        if (count) entries.push([tokenForName(name).types, count]);
+      }
+      return entries;
     }
     const analyze = async counts => {
       if (!index) return {complete: [], near: [], roles: [], warnings: [], note: 'Precomputed combo index is unavailable.'};
@@ -1184,13 +1418,13 @@
 
     async function analyzeBoard() {
       const entries = $('cards').value;
-      const {counts: countsOnBoard, total} = boardCounts(entries);
+      const {counts: countsOnBoard, tokens, tokenTotal, total} = boardCounts(entries);
       const names = [...countsOnBoard.keys()];
       const counterNotes = scanCards.flatMap(card => {
-        const name = card.name || card.guess;
-        if (!countsOnBoard.has(name) || !card.counters.size) return [];
+        const choice = cardChoice(card);
+        if (!choice || !(choice.tokenId ? tokens : countsOnBoard).has(choice.name) || !card.counters.size) return [];
         const counts = [...card.counters.values()].map(counter => `${counter.name} ${counter.count}`);
-        return [`Counters on ${name} · ${counts.join(', ')}`];
+        return [`Counters on ${entryLabel(choice)} · ${counts.join(', ')}`];
       });
       const typed = $('commander').value.trim();
       const manual = commanderNames.get(typed.toLowerCase());
@@ -1216,6 +1450,7 @@
         `Roles: ${combo.roles.join(', ') || 'none indexed'}`,
 
       ];
+      if (tokenTotal) lines.splice(1, 0, `Tokens: ${tokenTotal}`);
       const notes = [explanation, ...combo.warnings, ...counterNotes];
       if (latticeLock) notes.push('Mycosynth Lattice makes lands artifacts. The artifact-ability restriction shuts off their activated mana abilities for the affected players.');
       if (commander && !fits(boardColors, commanders.get(commander))) notes.push(
@@ -1238,7 +1473,8 @@
       lines.push(`Bracket estimate: ${bracket.estimate}`);
       notes.push(...bracket.signals);
       const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
-        name => index?.by_card[nameIds.get(name)]?.length || 0, $('tokens').value, countsOnBoard);
+        name => index?.by_card[nameIds.get(name)]?.length || 0, $('tokens').value, countsOnBoard,
+        {entries: tokenBoardTypes(tokens), typesFor: name => tokenForName(name)?.types});
       lines.push(`Value/Synergy: ${value.percent.toFixed(1)}% (heuristic)`,
         `Value breakdown: card value ${value.base}/65 | role links ${value.pairPoints}/25 | board scalers ${value.scalePoints}/10`);
       notes.push(...value.explanations);
@@ -1400,25 +1636,29 @@
     function suggestNames(value) {
       const term = value.trim().toLocaleLowerCase();
       const matches = term ? catalogSearch.filter(([name]) => name.includes(term)) : [];
-      $('card-names').replaceChildren(...matches.slice(0, 20).map(([, card]) => {
+      const exact = term && exactEntry(term);
+      const suggestions = exact ? [exact, ...matches.map(([, card]) => card).filter(card => card !== exact)] :
+        matches.map(([, card]) => card);
+      $('card-names').replaceChildren(...suggestions.slice(0, 20).map(card => {
         const option = document.createElement('option');
-        option.value = card.name;
+        option.value = entryLabel(card);
         return option;
       }));
       return matches;
     }
     let selectedCard;
-    $('add-lookup').onclick = () => { if (selectedCard) addCard(selectedCard.name); };
+    $('add-lookup').onclick = () => { if (selectedCard) addCard(entryLabel(selectedCard)); };
     $('lookup').oninput = () => {
       const term = $('lookup').value.trim().toLocaleLowerCase();
       const matches = suggestNames(term);
-      const exact = matches.find(([name]) => name === term);
       const [first] = matches;
-      selectedCard = (exact || first)?.[1];
+      selectedCard = exactEntry(term) || first?.[1];
       $('add-lookup').disabled = !selectedCard;
       const comboCount = index?.by_card[nameIds.get(selectedCard?.name)]?.length || 0;
-      $('lookup-result').textContent = selectedCard ? `${selectedCard.name} - ${comboCount} indexed combos` :
-        term ? 'Card not found in the local catalog.' : '';
+      $('lookup-result').textContent = selectedCard?.tokenId ?
+        `${selectedCard.name} · ${[...selectedCard.types, 'token'].join(' ')}` :
+        selectedCard ? `${selectedCard.name} - ${comboCount} indexed combos` :
+        term ? 'Card or token not found in the local catalog.' : '';
     };
   })();
   </script>

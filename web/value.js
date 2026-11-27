@@ -10,13 +10,18 @@
     ['construct', ['artifact', 'creature']],
     ...['creature', 'soldier', 'goblin', 'elf', 'zombie', 'spirit'].map(name => [name, ['creature']]),
   ]);
-  window.valueSynergy = (names, catalog, tags, metadata, comboCount, tokens = '', quantities = new Map()) => {
+  window.valueSynergy = (names, catalog, tags, metadata, comboCount, tokens = '', quantities = new Map(),
+    {entries = [], typesFor = () => undefined} = {}) => {
     const cards = [], counts = new Map(), scalers = new Map(), links = [];
     let cardTotal = 0, rawTotal = 0;
+    const countToken = (types, quantity) => {
+      for (const type of [...types, 'permanent']) counts.set(type, (counts.get(type) || 0) + quantity);
+    };
+    for (const [types, quantity] of entries) countToken(types, quantity);
     for (const entry of tokens.split(';')) {
-      const match = /^\s*([a-z]+)\s+(\d{1,4})\s*$/i.exec(entry);
-      const types = match && tokenTypes.get(match[1].toLowerCase());
-      if (types) for (const type of [...types, 'permanent']) counts.set(type, (counts.get(type) || 0) + Number(match[2]));
+      const match = /^\s*(.+?)\s+(\d{1,4})\s*$/.exec(entry);
+      const types = match && (tokenTypes.get(match[1].toLowerCase()) || typesFor(match[1]));
+      if (types) countToken(types, Number(match[2]));
     }
     const round = (number, places) => Number(number.toFixed(places));
     for (const name of names) {

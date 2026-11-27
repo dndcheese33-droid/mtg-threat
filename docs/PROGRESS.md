@@ -381,3 +381,13 @@ The stack splitter follows exposed sleeve edges and normalizes inverted stacks b
 The site header and tab display the same build ID. The title and header are stamped from the shipped web files before release. The Beholder logo is an ImageGen edit of the supplied `backend/oddbeholder.jpg`, saved at `web/ityrant-beholder.png`.
 
 Autoscan samples two seconds of camera frames before detecting cards. The camera centers the shutter near the bottom and repositions the mode selector in landscape. The manual crop editor can add a missed card from a stored image using four adjustable corners. Guess buttons show their names while preview art loads.
+
+### Precision card crops
+
+Card review can reopen the detected polygon for adjustment and update the same entry. The editor keeps large touch targets with a small selected point, supports finer dragging away from a corner, and shows the best artwork guess after movement pauses. Whole-crop gestures move, resize and rotate the selection without stretching its shape.
+
+### Token lookup and camera orientation
+
+The browser loads the paper token title and artwork indexes for lookup, scan review and analysis. Tokens carry their own IDs and contribute to permanent-type counts. On a rotated phone, the shutter stays by the original portrait-bottom edge while Photo and Autoscan remain at the bottom of the rotated viewport.
+
+The crop workspace enlarges smaller selections by up to 3× and uses a five-pixel green marker for the active corner. The live camera preview outlines the current detector proposals while the user frames the board.

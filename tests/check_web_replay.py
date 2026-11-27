@@ -87,7 +87,17 @@ with sync_playwright() as p:
     start_camera = page.get_by_role("button", name="Start live scan", exact=True)
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     take_photo = camera.get_by_role("button", name="Take photo", exact=True)
-    page.evaluate("Object.defineProperty(document, 'fullscreenEnabled', {value: false, configurable: true})")
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'fullscreenEnabled', {value: false, configurable: true});
+      Object.defineProperty(screen.orientation, 'angle', {value: undefined, configurable: true});
+      const detect = window.detectCardBoxes;
+      const first = [.39, .20, .10, .25];
+      const second = [.52, .56, .10, .23];
+      second.quad = [[.52, .56], [.62, .58], [.61, .79], [.53, .78]];
+      window.detectCardBoxes = (frame, options) => options
+        ? (window.clearReplayOutlines ? [] : [first, second]) : detect(frame);
+      window.restoreReplayDetector = () => { window.detectCardBoxes = detect; };
+    }""")
     start_camera.click()
     page.wait_for_function("!document.querySelector('#shutter').disabled")
     portrait = page.viewport_size
@@ -100,33 +110,84 @@ with sync_playwright() as p:
         }""", arg=view)
         for surface in [camera, page.locator("#video")]:
             assert surface.bounding_box() == {"x": 0, "y": 0, **view}
+        page.wait_for_function("""({width, height}) => {
+          const video = document.querySelector('#video');
+          const layer = document.querySelector('#camera-outlines');
+          if (layer.width !== width || layer.height !== height) return false;
+          const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
+          const projectedWidth = scale * video.videoWidth;
+          const projectedHeight = scale * video.videoHeight;
+          const context = layer.getContext('2d', {willReadFrequently: true});
+          const alpha = (u, v) => context.getImageData(
+            Math.floor((width - projectedWidth) / 2 + u * projectedWidth),
+            Math.floor((height - projectedHeight) / 2 + v * projectedHeight), 1, 1).data[3];
+          return alpha(.44, .20) && alpha(.57, .57) && !alpha(.44, .30) && !alpha(.57, .65);
+        }""", arg=view)
         shutter_box = take_photo.bounding_box()
         modes_box = camera.get_by_role("group", name="Camera mode", exact=True).bounding_box()
         assert shutter_box["x"] + shutter_box["width"] / 2 == view["width"] / 2
         assert view["height"] - shutter_box["y"] - shutter_box["height"] == 12
         assert (modes_box["y"] < shutter_box["y"]) == (view is portrait)
+
+    for modern, legacy, edge_name in [(90, None, "right"), (270, None, "left"),
+                                       (90, -90, "left"), (None, 90, "right")]:
+        page.evaluate("""([modern, legacy]) => {
+          Object.defineProperty(screen.orientation, 'angle', {value: modern ?? undefined, configurable: true});
+          Object.defineProperty(window, 'orientation', {value: legacy ?? undefined, configurable: true});
+          if (legacy === null) screen.orientation.dispatchEvent(new Event('change'));
+          else window.dispatchEvent(new Event('orientationchange'));
+        }""", [modern, legacy])
+        shutter_box = take_photo.bounding_box()
+        assert shutter_box["y"] + shutter_box["height"] / 2 == landscape["height"] / 2
+        if edge_name == "left":
+            assert shutter_box["x"] == 12
+        else:
+            assert landscape["width"] - shutter_box["x"] - shutter_box["width"] == 12
+        modes_box = camera.get_by_role("group", name="Camera mode", exact=True).bounding_box()
+        assert landscape["height"] - modes_box["y"] - modes_box["height"] == 12
+        assert page.evaluate("""({x, y, width, height}) =>
+          document.elementFromPoint(x + width / 2, y + height / 2).id === 'shutter'""", shutter_box)
+
     page.set_viewport_size(portrait)
+    page.evaluate("""() => {
+      Object.defineProperty(screen.orientation, 'angle', {value: 180, configurable: true});
+      delete window.orientation;
+      screen.orientation.dispatchEvent(new Event('change'));
+    }""")
+    page.wait_for_function("document.querySelector('#camera-view').clientHeight === 844")
+    assert take_photo.bounding_box()["y"] == 12
+    page.evaluate("""() => {
+      delete screen.orientation.angle;
+      screen.orientation.dispatchEvent(new Event('change'));
+      window.clearReplayOutlines = true;
+    }""")
+    page.wait_for_function("document.querySelector('#camera-outlines').width === 0")
     assert camera.get_by_role("radio", name="Photo", exact=True).is_checked()
     camera.get_by_role("button", name="Close camera", exact=True).click()
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
-    page.evaluate("delete document.fullscreenEnabled")
+    page.evaluate("""() => {
+      delete document.fullscreenEnabled;
+      window.restoreReplayDetector();
+    }""")
 
     page.evaluate("""() => {
       const detect = window.detectCardBoxes;
       window.photoDetections = 0;
-      window.detectCardBoxes = image => {
-        window.photoDetections++;
-        return detect(image);
+      window.detectCardBoxes = (image, options) => {
+        if (!options) window.photoDetections++;
+        return detect(image, options);
       };
     }""")
     start_camera.click()
     page.wait_for_function("document.fullscreenElement === document.querySelector('#camera-surface')")
+    page.wait_for_function("document.querySelector('#camera-outlines').width > 0")
     take_photo.click()
     camera.wait_for(state="hidden")
     page.wait_for_function("document.fullscreenElement === null")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
+    assert page.evaluate("document.querySelector('#camera-outlines').width") == 0
     page.wait_for_function("window.photoDetections > 0")
     page.wait_for_function("document.querySelectorAll('#reviewed-list li').length === 2", timeout=45000)
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
@@ -155,12 +216,18 @@ with sync_playwright() as p:
     assert page.locator("#reviewed-list li").count() == 1
     page.evaluate("window.replayCloseup = false")
 
-    start_camera.click()
     page.evaluate("""() => {
       const marker = image => image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data[0];
       window.burstSamples = [];
       window.burstReview = [];
-      window.detectCardBoxes = async image => {
+      window.previewProbes = 0;
+      window.detectCardBoxes = async (image, options) => {
+        if (options) {
+          window.previewProbes++;
+          await new Promise(resolve => { window.releasePreviewProbe = resolve; });
+          window.previewProbeCancelled = !options.current();
+          return [[.39, .20, .10, .25]];
+        }
         if (!window.burstSamples.length) {
           window.burstDetectionStartedInCamera = document.querySelector('#camera-view').open;
           await new Promise(resolve => setTimeout(resolve, 2200));
@@ -176,14 +243,20 @@ with sync_playwright() as p:
         return {name, candidates: [{name, score: .95}]};
       };
     }""")
+    start_camera.click()
+    page.wait_for_function("window.previewProbes === 1")
     start_autoscan.click()
     assert camera.get_by_role("status").inner_text() == "Hold steady for 2 seconds…"
+    page.evaluate("window.releasePreviewProbe()")
+    page.wait_for_function("window.previewProbeCancelled === true")
+    assert page.evaluate("document.querySelector('#camera-outlines').width") == 0
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     page.get_by_role("button", name="Edit Arcane Signet", exact=True).wait_for(timeout=45000)
     assert set(page.locator("#cards").input_value().splitlines()) == {"Arcane Signet", "Command Tower"}
     samples, reviewed_markers = page.evaluate("[window.burstSamples, window.burstReview]")
     assert not page.evaluate("window.burstDetectionStartedInCamera")
+    assert page.evaluate("window.previewProbes") == 1
     assert len(samples) == 4, samples
     assert [sample["count"] for sample in samples[:3]] == [1, 2, 1], samples
     assert samples[1]["marker"] != samples[-1]["marker"], samples

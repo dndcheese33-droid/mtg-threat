@@ -23,6 +23,10 @@ Open web/index.html. Search the 32,643 Commander-legal card names, add matching 
 
 Upload a photo or select Start live scan. Use the circular shutter in Photo mode for one frame, or select Autoscan to sample two seconds and pick a frame for recognition. On iPhone, open iTyrant from the Home Screen as a web app to use it without Safari's tab bar. Tap an outlined card or its reviewed name to correct the match, set quantity, or record counters. For a missed card, select Add card manually, position the four corners, and scan the selection. Where the exposed card in a pile matches a basic land, the scan estimates copies from the title strips. Select Analyze board to see the resulting counts and notes. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
 
+Use Adjust edges in an existing card's review to re-scan the same board entry. Drag inside the selection to move it. Use two fingers to scale or rotate it. Smaller selections zoom in after you finish the gesture. Select a corner to show the small green point, then drag outside the selection for finer control or nudge it one image pixel with the arrow keys. The current best guess updates after a pause. Scan selected card runs the full matcher on the new crop.
+
+The browser catalog includes paper token faces. Search for Dwarf Berserker in Card lookup or scan its artwork. Add `(token)` to a name shared with a card when entering it by hand. Tokens appear as their own count in the results and contribute creature, artifact and other permanent types to board scaling.
+
 ## Measurements
 
 - Python clean printing holdout at full catalog size. 103/111 top one and top five (92.79%), covering 37 names. At 8,000 and 15,000 names, each accuracy was 104/111.

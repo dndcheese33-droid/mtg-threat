@@ -84,9 +84,9 @@
     }
     return indexes.get(key);
   }
-  window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false) => {
+  window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false, query = descriptor(image)) => {
     const entries = await loadIndex(expanded);
-    let ranked = artworkRanks(image, entries);
+    let ranked = artworkRanks(query, entries);
     if (expanded) return ranked;
     if (checkFullBleed && (ranked[0]?.score || 0) < .87) {
       const land = fullArtLand(image, ranked);
@@ -95,9 +95,8 @@
     const printing = fullArtPrinting(image, ranked[0]);
     return printing ? [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
   };
-  function artworkRanks(image, entries, fullBleed = false, shortlist) {
+  function artworkRanks(query, entries, shortlist) {
     if (!entries.length) return [];
-    const query = descriptor(image, fullBleed);
     const names = new Map();
     for (const [name, ref, penalty, printId] of entries) {
       if (shortlist && !shortlist.has(name)) continue;
@@ -120,6 +119,12 @@
     }
     return best;
   }
+  let tokenIndex;
+  window.matchTokenArtwork = (image, query = descriptor(image)) => {
+    tokenIndex ??= (window.MTG_TOKEN_ART || []).map(decode);
+    return artworkRanks(query, tokenIndex).map(({name, score, printId}) =>
+      ({name, score, art: score, tokenId: printId}));
+  };
   let basicLandIndex;
   function fullArtLand(image, artwork) {
     basicLandIndex ??= (window.MTG_BASIC_LAND_ART || []).map(decode);
@@ -130,7 +135,7 @@
     inset.getContext('2d').drawImage(image, image.width * .027, image.height * .024,
       image.width * .946, image.height * .952, 0, 0, inset.width, inset.height);
     const best = new Map();
-    for (const view of [image, inset]) for (const candidate of artworkRanks(view, basicLandIndex, true)) {
+    for (const view of [image, inset]) for (const candidate of artworkRanks(descriptor(view, true), basicLandIndex)) {
       if (candidate.score > (best.get(candidate.name)?.score || 0)) best.set(candidate.name, candidate);
     }
     const [lead, second] = [...best.values()].sort((a,b) => b.score - a.score);
@@ -172,7 +177,8 @@
 
   window.confirmCardThroughGlare = async (image, result) => {
     const [first, second] = result.candidates;
-    if (!first || basicNames.has(first.name) || first.art < .70 || first.score - (second?.score || 0) < .015)
+    if (!first || first.tokenId || basicNames.has(first.name) || first.art < .70 ||
+        first.score - (second?.score || 0) < .015)
       return false;
     const rgba = pixels(image, 0, 0, image.width, image.height, 160, 224);
     const art = glareHashMask(rgba, artworkBounds);
@@ -291,16 +297,25 @@
     finally { clearTimeout(timer); }
   };
   window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
-    let artwork = await window.matchCardArtwork(image, false, ocr);
+    const query = descriptor(image);
+    let artwork = await window.matchCardArtwork(image, false, ocr, query);
+    const tokens = window.matchTokenArtwork(image, query);
     // Keep the live pass on the compact index. Capture and uploads can check
     // difficult synthetic views when the clean artwork score is inconclusive.
     if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {
       const merged = new Map(artwork.map(item => [item.name, item]));
-      for (const item of await window.matchCardArtwork(image, true)) {
+      for (const item of await window.matchCardArtwork(image, true, false, query)) {
         const prior = merged.get(item.name);
         if (!prior || prior.score < item.score) merged.set(item.name, {...item, printId: item.printId || prior?.printId});
       }
       artwork = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 15);
+    }
+    const [token, otherToken] = tokens;
+    const tokenSuggestions = tokens.slice(0, 2).filter(item =>
+      item.score >= .74 && item.score >= (artwork[0]?.score || 0) - .04);
+    if (token?.score >= .83 && token.score - Math.max(artwork[0]?.score || 0, otherToken?.score || 0) >= .045) {
+      return {name: token.name, tokenId: token.tokenId,
+        candidates: [...tokenSuggestions, ...artwork].sort((a, b) => b.score - a.score).slice(0, 5)};
     }
     let titles = [], rules = [];
     if (ocr && Date.now() >= ocrRetryAfter && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
@@ -308,14 +323,14 @@
       if (expanded && (titles[0]?.score || 0) < .88 && (artwork[0]?.score || 0) < .76)
         rules = await window.cardTextCandidates(image, catalog, 'rules');
     }
-    if (!artwork.length && !titles.length && !rules.length) throw new Error('Recognition unavailable');
+    if (!artwork.length && !tokenSuggestions.length && !titles.length && !rules.length) throw new Error('Recognition unavailable');
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(item => [item.name, item]));
     const shortlist = new Set([...titles, ...rules].filter(item => item.score >= .68 && !artScores.get(item.name)?.printId)
       .map(item => item.name));
     for (const item of artwork.slice(0, 5)) if (!item.printId) shortlist.add(item.name);
     if (shortlist.size) {
-      for (const item of artworkRanks(image, await loadIndex(false), false, shortlist)) {
+      for (const item of artworkRanks(query, await loadIndex(false), shortlist)) {
         const prior = artScores.get(item.name);
         if (!prior || item.score >= prior.score) artScores.set(item.name, item);
         else if (!prior.printId) artScores.set(item.name, {...prior, printId: item.printId});
@@ -337,6 +352,7 @@
     const [first, second] = candidates;
     const lead = (first?.score || 0) - (second?.score || 0);
     const name = first && (((corroborated || exactTitle) && first.name === titles[0].name) || (first.art >= .80 && lead >= .025) || (first.title >= .92 && lead >= .012)) ? first.name : '';
-    return {name, candidates};
+    return {name, candidates: name ? candidates :
+      [...candidates, ...tokenSuggestions].sort((a, b) => b.score - a.score).slice(0, 5)};
   };
 })();

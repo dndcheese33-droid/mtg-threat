@@ -31,8 +31,9 @@
     return detectorPromise;
   };
 
-  window.detectCardBoxes = async frame => {
+  window.detectCardBoxes = async (frame, {current} = {}) => {
     const {cv} = await loadDetector();
+    if (current && !current()) return [];
     const reduced = document.createElement('canvas');
     const longest = Math.max(frame.width, frame.height);
     const scale = Math.min(1, (longest >= 1400 ? 1920 : 1000) / longest);
@@ -209,9 +210,9 @@
     return rotated;
   }
 
-  async function matchPartialCard(crop, catalog, region) {
-    const candidates = (await window.cardTextCandidates(crop, catalog, region, true))
-      .filter(candidate => candidate.score >= .72);
+  async function matchPartialCard(crop, catalog, region, ocr = true) {
+    const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true))
+      .filter(candidate => candidate.score >= .72) : [];
     const [first, second] = candidates;
     const name = region === 'visible-title' && first?.score === 1 && second?.score !== 1 &&
       first.ocrConfidence >= 75 ? first.name : '';
@@ -339,12 +340,12 @@
       0, 0, title.width, title.height);
     const {cv} = await loadDetector();
     const land = window.matchBasicTitle(cv, title, catalog);
-    const art = result.candidates.find(item => item.name === land?.name);
+    const art = result.candidates.find(item => !item.tokenId && item.name === land?.name);
     if (!land || !art || art.art < .70 || art.score < (result.candidates[0]?.score || 0) - .025) return result;
     // The exposed face's own title and art must agree before a land is preferred.
     // Nearby strips never supply its identity.
     return {name: '', stackLand: land.name, candidates: [{...art, score: Math.max(.76, art.score)},
-      ...result.candidates.filter(item => item.name !== land.name)].slice(0, 5)};
+      ...result.candidates.filter(item => item !== art)].slice(0, 5)};
   }
 
   window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
@@ -355,7 +356,7 @@
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (bbox.partial) {
-        const result = ocr ? await matchPartialCard(crop, catalog, bbox.partial) : {name: '', candidates: []};
+        const result = await matchPartialCard(crop, catalog, bbox.partial, ocr);
         return withCrop(result, crop);
       }
       let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
@@ -364,7 +365,9 @@
       let oriented = crop;
       const inverted = rotatedCrop(crop, 2);
       const rotated = await window.matchCardArtwork(inverted, false, Boolean(bbox.stackFace));
-      if (rotated[0]?.score >= .71 && rotated[0].score > (primary.candidates[0]?.score || 0) + .02) {
+      const rotatedToken = window.matchTokenArtwork(inverted)[0];
+      const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
+      if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + .02) {
         const result = await window.matchCard(inverted, catalog, true, false, expanded);
         if (result.name) return withCrop(result, inverted);
         if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
@@ -385,15 +388,17 @@
       // Agreeing, separated appearance matches survive a small change to the
       // sleeve crop. Single weak matches still require the user to confirm.
       const confirmed = lead && other && lead.name === other.name &&
-        Math.min(lead.art, other.art) >= .70 &&
+        lead.tokenId === other.tokenId && Math.min(lead.art, other.art) >= (lead.tokenId ? .79 : .70) &&
         lead.score - (runnerUp?.score || 0) >= .035 &&
         other.score - (otherRunnerUp?.score || 0) >= .035;
       const candidates = new Map();
       for (const item of [...primary.candidates, ...alternate.candidates]) {
-        if (!candidates.has(item.name) || candidates.get(item.name).score < item.score) candidates.set(item.name, item);
+        const key = item.tokenId || item.name;
+        if (!candidates.has(key) || candidates.get(key).score < item.score) candidates.set(key, item);
       }
       const merged = {name: confirmed ? lead.name : '',
         candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+      if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
           await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
       return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented);

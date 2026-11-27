@@ -1,1 +1,1 @@
-Brand iTyrant and improve Autoscan, glare handling and manual card review
+Enable token recognition and add live scan outlines and crop zoom

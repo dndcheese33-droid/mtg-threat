@@ -50,6 +50,7 @@ def test_static_web_assets_are_bounded_and_consistent():
     assert not {"freeze", "capture", "resume"} & set(parser.ids)
     assert "data/board_index.js" in parser.scripts
     assert "data/card_catalog.js" in parser.scripts
+    assert {"data/tokens.js", "data/token_art.js"} <= set(parser.scripts)
     assert "board-orientation.js" in parser.scripts
 
     html = html_path.read_text(encoding="utf-8")
@@ -64,6 +65,12 @@ def test_static_web_assets_are_bounded_and_consistent():
     assert "board-notes" in html
 
     data = ROOT / "web" / "data"
+    dwarf = "142bbbe1-4446-4d80-b82d-0df8ef17eac1"
+    token_faces = read_script_payload(data / "tokens.js", "MTG_TOKEN_FACES")
+    token_art = read_script_payload(data / "token_art.js", "MTG_TOKEN_ART")
+    assert any(name == "Dwarf Berserker" and face == dwarf and types == ["creature"]
+               for name, face, types, _ in token_faces)
+    assert any(name == "Dwarf Berserker" and face == dwarf for name, _, _, face in token_art)
     board = read_script_payload(data / "board_index.js", "MTG_BOARD_INDEX")
     catalog = read_script_payload(data / "card_catalog.js", "MTG_CARD_CATALOG")
     source = json.loads((ROOT / "data" / "combo_index.json").read_text(encoding="utf-8"))

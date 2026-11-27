@@ -1,6 +1,7 @@
 """Exercise manual cropping in a browser using generated photo fixtures."""
 import argparse
 from io import BytesIO
+from math import cos, radians, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -65,7 +66,7 @@ def check_crop(browser):
     first = handles.first
     x = first.evaluate("handle => parseFloat(handle.style.left)")
     first.press("ArrowRight")
-    assert abs(first.evaluate("handle => parseFloat(handle.style.left)") - x - 1) < .001
+    assert abs(first.evaluate("handle => parseFloat(handle.style.left)") - x - 100 / 800) < .001
     page.get_by_role("button", name="Cancel", exact=True).click()
     assert layer.is_hidden()
     assert board.input_value() == "3 × Mountain\n2 × Sol Ring\nRhystic Study\n"
@@ -92,7 +93,7 @@ def check_crop(browser):
     page.get_by_role("button", name="Scan selected card", exact=True).click()
     page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
     assert board.input_value().splitlines() == ["3 × Mountain", "2 × Sol Ring", "Rhystic Study", "Arcane Signet"]
-    assert len(page.evaluate("window.cropReads")) == 2
+    assert page.evaluate("window.cropReads.filter(read => read.ocr).length") == 2
     assert page.evaluate("window.cropReads.at(-1)") == {
         "width": 360, "height": 504, "red": 185, "green": 40, "blue": 50, "ocr": True,
     }
@@ -108,7 +109,9 @@ def check_crop(browser):
 
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [];
-      window.recognizeCardBox = () => new Promise(resolve => { window.finishCrop = resolve; });
+      window.recognizeCardBox = (_frame, _box, _catalog, ocr) => ocr
+        ? new Promise(resolve => { window.finishCrop = resolve; })
+        : Promise.resolve({name: '', candidates: []});
     }""")
     upload.set_input_files(photo())
     page.get_by_role("status").filter(has_text="No card boxes found").wait_for()
@@ -166,10 +169,183 @@ def check_crop(browser):
     page.close()
 
 
+def check_adjust(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.adjustmentReads = [];
+      window.recognizeCardBox = async (_, box, catalog, ocr) => {
+        const center = box.quad
+          ? box.quad.reduce((sum, point) => sum + point[0], 0) / 4
+          : box[0] + box[2] / 2;
+        const name = center > .5 ? 'Arcane Signet' : 'Sol Ring';
+        window.adjustmentReads.push({name, ocr});
+        return {name: ocr ? name : '', candidates: [{name, score: ocr ? .98 : .85}]};
+      };
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    board = page.locator("#cards")
+    boxes = page.locator("#frozen-boxes button")
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
+    quantity = page.get_by_label("Quantity", exact=True)
+    quantity.fill("2")
+    page.get_by_label("Counter type", exact=True).fill("Energy")
+    page.get_by_label("Counter count", exact=True).fill("3")
+    page.get_by_role("button", name="Add counter", exact=True).click()
+    assert board.input_value() == "2 × Sol Ring"
+
+    adjust = page.get_by_role("button", name="Adjust edges", exact=True)
+    adjust.click()
+    best_guess = page.locator("#crop-best-guess")
+    best_guess.filter(has_text="Current best guess: Sol Ring").wait_for()
+    layer = page.get_by_role("group", name="Card corners")
+    handles = layer.get_by_role("button")
+    first = handles.first
+    handle_left = "handle => parseFloat(handle.style.left)"
+    starting_x = first.evaluate(handle_left)
+    assert abs(starting_x - 10) < .01
+    first.press("ArrowRight")
+    assert abs(first.evaluate(handle_left) - starting_x - 100 / 800) < .001
+    first.press("Shift+ArrowRight")
+    assert abs(first.evaluate(handle_left) - starting_x - 1100 / 800) < .001
+    first.click()
+    assert first.get_attribute("aria-pressed") == "true"
+    assert first.evaluate("handle => getComputedStyle(handle, '::after').backgroundColor") == "rgb(0, 255, 0)"
+    layer.scroll_into_view_if_needed()
+    frame = layer.bounding_box()
+    x, y = frame["x"] + frame["width"] / 2, frame["y"] + frame["height"] / 2
+    before_drag = first.evaluate(handle_left)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 48, y, steps=4)
+    page.mouse.up()
+    assert abs(first.evaluate(handle_left) - before_drag - 100 * 12 / frame["width"]) < .2
+
+    for handle, point in zip(handles.all(), CORNERS, strict=True):
+        move_handle(page, layer, handle, point)
+    best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
+    assert {"name": "Arcane Signet", "ocr": False} in page.evaluate("window.adjustmentReads")
+    assert board.input_value() == "2 × Sol Ring"
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    assert boxes.count() == 1
+    assert page.locator("#reviewed-list li").count() == 1
+    assert board.input_value() == "2 × Arcane Signet"
+    assert quantity.input_value() == "2"
+    assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
+    assert page.evaluate("window.adjustmentReads.at(-1)") == {"name": "Arcane Signet", "ocr": True}
+
+    adjust.click()
+    best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
+    assert abs(first.evaluate(handle_left) - CORNERS[0][0] * 100) < 1
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    page.close()
+
+
+def check_crop_gestures(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.35, .22, .30, .56]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async () => ({name: 'Sol Ring', candidates: []});
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
+    original_photo = page.locator("#frozen")
+    original_size = original_photo.bounding_box()
+    page.get_by_role("button", name="Adjust edges", exact=True).click()
+    layer = page.get_by_role("group", name="Card corners")
+    layer.scroll_into_view_if_needed()
+    frame = layer.bounding_box()
+    handles = layer.get_by_role("button")
+    touch = page.context.new_cdp_session(page)
+
+    def corners(rect=None):
+        rect = frame if rect is None else rect
+        return [
+            (rect["x"] + x / 100 * rect["width"], rect["y"] + y / 100 * rect["height"])
+            for x, y in handles.evaluate_all(
+                "handles => handles.map(handle => [parseFloat(handle.style.left), parseFloat(handle.style.top)])")
+        ]
+
+    def gesture(start, end):
+        for event, points in [("touchStart", start), ("touchMove", end), ("touchEnd", [])]:
+            touch.send("Input.dispatchTouchEvent", {
+                "type": event,
+                "touchPoints": [{"x": x, "y": y, "id": index} for index, (x, y) in enumerate(points)],
+            })
+
+    def assert_corners(actual, expected):
+        for (x, y), (expected_x, expected_y) in zip(actual, expected, strict=True):
+            assert abs(x - expected_x) < 2 and abs(y - expected_y) < 2, (actual, expected)
+
+    initial = corners()
+    center_x = sum(x for x, _ in initial) / 4
+    center_y = sum(y for _, y in initial) / 4
+    dx, dy = 19, -11
+    gesture([(center_x, center_y)], [(center_x + dx, center_y + dy)])
+    translated = corners()
+    assert_corners(translated, [(x + dx, y + dy) for x, y in initial])
+
+    center_x += dx
+    center_y += dy
+    spread, scale = 28, 1.2
+    angle = radians(22)
+    a, b = scale * cos(angle), scale * sin(angle)
+
+    # Use display pixels so the expected transform accounts for the image aspect ratio.
+    def rotate_and_scale(x, y):
+        return (center_x + a * (x - center_x) - b * (y - center_y),
+                center_y + b * (x - center_x) + a * (y - center_y))
+
+    fingers = [(center_x - spread, center_y), (center_x + spread, center_y)]
+    gesture(fingers, [rotate_and_scale(x, y) for x, y in fingers])
+    assert_corners(corners(), [rotate_and_scale(x, y) for x, y in translated])
+
+    before_shrink = corners()
+    viewport = page.locator("#manual-crop-viewport")
+    viewport_before = viewport.bounding_box()
+    shrink = .35
+    gesture(fingers, [(center_x + shrink * (x - center_x), y) for x, y in fingers])
+    page.wait_for_function(
+        "width => document.querySelector('#manual-crop').getBoundingClientRect().width > width * 1.3",
+        arg=frame["width"],
+    )
+    assert viewport.bounding_box() == viewport_before
+    assert_corners(corners(), [(center_x + shrink * (x - center_x), center_y + shrink * (y - center_y))
+                               for x, y in before_shrink])
+    zoomed = layer.bounding_box()
+    assert layer.locator("canvas").bounding_box() == zoomed
+    zoomed_corners = corners(zoomed)
+    center_x = sum(x for x, _ in zoomed_corners) / 4
+    center_y = sum(y for _, y in zoomed_corners) / 4
+    before_pan = corners()
+    gesture([(center_x, center_y)], [(center_x + dx, center_y + dy)])
+    zoom = zoomed["width"] / frame["width"]
+    assert_corners(corners(), [(x + dx / zoom, y + dy / zoom) for x, y in before_pan])
+
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    assert viewport.is_hidden()
+    restored_size = original_photo.bounding_box()
+    assert restored_size["width"] == original_size["width"]
+    assert restored_size["height"] == original_size["height"]
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
     args = parser.parse_args()
     with sync_playwright() as playwright:
-        check_crop(playwright.chromium.launch(executable_path=args.edge))
+        browser = playwright.chromium.launch(executable_path=args.edge)
+        check_crop(browser)
+        check_adjust(browser)
+        check_crop_gestures(browser)
+        browser.close()
     print("Manual cropping checks passed.")
