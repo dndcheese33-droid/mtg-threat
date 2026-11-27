@@ -33,10 +33,6 @@ with sync_playwright() as p:
     page.wait_for_function("!document.querySelector('#camera').disabled")
     assert page.locator("#reviewed-list li").count() == 2
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
-    page.locator("#scan").click()
-    page.wait_for_function("!document.querySelector('#scan').disabled")
-    assert page.locator("#reviewed-list li").count() == 2
-    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     replay=page.evaluate("""async source => {
         const c = new Image();
         c.src = source;
@@ -71,7 +67,7 @@ with sync_playwright() as p:
     page.locator("#video").wait_for(state="visible")
     for cards, words in [
       ("Null Rod", ["Stax score: 4/10"]),
-      ("Null Rod\nMycosynth Lattice", ["Stax score: 10/10", "Artifact mana lock"]),
+      ("Null Rod\nMycosynth Lattice", ["Stax score: 10/10", "makes lands artifacts"]),
       ("Karn, the Great Creator\nMycosynth Lattice", ["Stax score: 10/10", "1 complete lock combos"]),
       ("Urza, Lord High Artificer\nDeadeye Navigator\nSol Ring\nArcane Signet", ["Deadeye Navigator can blink Urza","2 artifact","Value/Synergy"]),
       ("Unwinding Clock\nSol Ring\nArcane Signet", ["Unwinding Clock can support Sol Ring","Unwinding Clock can support Arcane Signet"]),
@@ -91,7 +87,7 @@ with sync_playwright() as p:
                         for row in entries if row["name"] == "Command Tower"
                         and (root / "data/card-images" / (row["scryfall_id"] + ".jpg")).exists())
     closeup.locator("#upload").set_input_files(command_tower)
-    closeup.wait_for_function("!document.querySelector('#scan').disabled", timeout=45000)
+    closeup.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
     if not closeup.get_by_role("button", name="Edit Command Tower", exact=True).count():
         closeup.get_by_role("button", name="Command Tower", exact=True).click(timeout=20000)
     assert closeup.locator("#cards").input_value() == "Command Tower"
@@ -110,7 +106,7 @@ with sync_playwright() as p:
             if option.count():
                 option.click()
                 break
-            skip = real.get_by_role("button", name="Skip", exact=True)
+            skip = real.get_by_role("button", name="Not a card", exact=True)
             if not skip.count():
                 break
             skip.click()
@@ -185,4 +181,6 @@ with sync_playwright() as p:
     guess_page.get_by_role("button", name="Remove Arcane Signet", exact=True).click()
     assert guess_page.locator("#cards").input_value() == "Island"
     assert guess_page.locator("#reviewed-list li").count() == 1
+    assert guess_page.locator("#reviewed-list li button").last.inner_text() == "\u00d7"
+    assert not guess_page.locator("#scan").count()
     edge.close()

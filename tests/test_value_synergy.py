@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,9 @@ def test_unwinding_clock_and_mana_rocks():
     names = ["Unwinding Clock", "Sol Ring", "Arcane Signet"]
     cards = {name: {"mana_value": 2} for name in names}
     tags = {names[0]: ["untap/doubler"], names[1]: ["mana engine"], names[2]: ["mana engine"]}
-    assert value_synergy(names, cards, tags, {}, {})["breakdown"]["links"] == 16.67
+    metadata = {names[0]: [["artifact"], [], {"untap/doubler": "artifact"}],
+                names[1]: [["artifact"], []], names[2]: [["artifact"], []]}
+    assert value_synergy(names, cards, tags, metadata, {})["breakdown"]["links"] == 16.67
     assert value_synergy([], cards, tags, {}, {})["percent"] == 0
 
 

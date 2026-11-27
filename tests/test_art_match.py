@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -39,7 +39,7 @@ def test_artwork_shard_manifest_and_vectors():
         assert shard.stat().st_size < 20_000_000
         payload = shard.read_text(encoding="utf-8").strip()
         rows = json.loads(payload.removeprefix("window.MTG_ART_ROWS.push(...").removesuffix(");"))
-        assert rows and all(card and len(bytes.fromhex(vector)) == 52 for card, vector in rows)
+        assert rows and all(card and len(bytes.fromhex(vector)) == 52 for card, vector, *_ in rows)
 
 
 def test_frozen_synthetic_fixtures_exclude_all_query_prints():

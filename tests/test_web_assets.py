@@ -43,7 +43,7 @@ def test_static_web_assets_are_bounded_and_consistent():
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in html
     assert ".fields { grid-template-columns: 1fr; }" in html
     assert "http://localhost:8000" not in html
-    assert "Threat explanation:" in html
+    assert "board-notes" in html
 
     data = ROOT / "web" / "data"
     board = read_script_payload(data / "board_index.js", "MTG_BOARD_INDEX")
