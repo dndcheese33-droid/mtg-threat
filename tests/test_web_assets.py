@@ -1,4 +1,5 @@
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -52,6 +53,9 @@ def test_static_web_assets_are_bounded_and_consistent():
     assert "board-orientation.js" in parser.scripts
 
     html = html_path.read_text(encoding="utf-8")
+    release = re.search(r"<title>iTyrant · (v[0-9a-f]{8})</title>", html)
+    assert release and f'class="site-version">{release.group(1)}</span>' in html
+    assert (ROOT / "web" / "ityrant-beholder.png").is_file()
     assert "getUserMedia" in html and 'accept="image/*"' in html
     assert "@media (max-width: 520px)" in html
     assert "100dvh" in html and "viewport-fit=cover" in html

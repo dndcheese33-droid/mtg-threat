@@ -52,7 +52,15 @@ with sync_playwright() as p:
         ctx.drawImage(c,0,0);
         const snapshot=ctx.getImageData(0,0,tc.width,tc.height);
         navigator.mediaDevices.getUserMedia = async () => {
-          const stream=tc.captureStream(10);
+          const capture = window.replayCloseup ? document.createElement('canvas') : tc;
+          const [offsetX, offsetY] = window.replayCloseup ? [-75, -100] : [0, 0];
+          if (window.replayCloseup) {
+            capture.width = 325;
+            capture.height = 450;
+          }
+          const captureContext = capture.getContext('2d');
+          captureContext.putImageData(snapshot, offsetX, offsetY);
+          const stream=capture.captureStream(10);
           const [track] = stream.getVideoTracks();
           window.replayTrack = track;
           let tick = 0;
@@ -61,10 +69,12 @@ with sync_playwright() as p:
               clearInterval(refresh);
               return;
             }
-            ctx.putImageData(snapshot,0,0);
+            captureContext.putImageData(snapshot, offsetX, offsetY);
             const shade = 4 * (++tick % 64);
-            ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
-            ctx.fillRect(tc.width / 2 - 8, tc.height / 2 - 8, 16, 16);
+            if (!window.replayCloseup) {
+              captureContext.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+              captureContext.fillRect(capture.width / 2 - 8, capture.height / 2 - 8, 16, 16);
+            }
           }, 100);
           return stream;
         };
@@ -77,20 +87,31 @@ with sync_playwright() as p:
     start_camera = page.get_by_role("button", name="Start live scan", exact=True)
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     take_photo = camera.get_by_role("button", name="Take photo", exact=True)
+    page.evaluate("Object.defineProperty(document, 'fullscreenEnabled', {value: false, configurable: true})")
     start_camera.click()
-    take_photo.wait_for()
+    page.wait_for_function("!document.querySelector('#shutter').disabled")
     portrait = page.viewport_size
     landscape = {"width": portrait["height"], "height": portrait["width"]}
     for view in [portrait, landscape]:
         page.set_viewport_size(view)
+        page.wait_for_function("""({width, height}) => {
+          const camera = document.querySelector('#camera-view').getBoundingClientRect();
+          return camera.width === width && camera.height === height;
+        }""", arg=view)
         for surface in [camera, page.locator("#video")]:
             assert surface.bounding_box() == {"x": 0, "y": 0, **view}
+        shutter_box = take_photo.bounding_box()
+        modes_box = camera.get_by_role("group", name="Camera mode", exact=True).bounding_box()
+        assert shutter_box["x"] + shutter_box["width"] / 2 == view["width"] / 2
+        assert view["height"] - shutter_box["y"] - shutter_box["height"] == 12
+        assert (modes_box["y"] < shutter_box["y"]) == (view is portrait)
     page.set_viewport_size(portrait)
     assert camera.get_by_role("radio", name="Photo", exact=True).is_checked()
     camera.get_by_role("button", name="Close camera", exact=True).click()
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    page.evaluate("delete document.fullscreenEnabled")
 
     page.evaluate("""() => {
       const detect = window.detectCardBoxes;
@@ -101,13 +122,38 @@ with sync_playwright() as p:
       };
     }""")
     start_camera.click()
+    page.wait_for_function("document.fullscreenElement === document.querySelector('#camera-surface')")
     take_photo.click()
     camera.wait_for(state="hidden")
+    page.wait_for_function("document.fullscreenElement === null")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     page.wait_for_function("window.photoDetections > 0")
     page.wait_for_function("document.querySelectorAll('#reviewed-list li').length === 2", timeout=45000)
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     print("capture:",page.locator("#status").inner_text(),flush=True)
+
+    start_autoscan = camera.get_by_role("button", name="Start Autoscan", exact=True)
+    start_camera.click()
+    camera.get_by_text("Autoscan", exact=True).click()
+    assert camera.get_by_role("radio", name="Autoscan", exact=True).is_checked()
+    start_autoscan.click()
+    camera.wait_for(state="hidden")
+    page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
+    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    assert page.locator("#reviewed-list li").count() == 2
+    print("autoscan:", page.locator("#status").inner_text(), flush=True)
+
+    page.evaluate("""() => {
+      window.replayCloseup = true;
+      window.detectCardBoxes = async () => [];
+    }""")
+    start_camera.click()
+    start_autoscan.click()
+    camera.wait_for(state="hidden")
+    page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
+    assert page.locator("#cards").input_value().splitlines() == ["Sol Ring"]
+    assert page.locator("#reviewed-list li").count() == 1
+    page.evaluate("window.replayCloseup = false")
 
     start_camera.click()
     page.evaluate("""() => {
@@ -115,6 +161,10 @@ with sync_playwright() as p:
       window.burstSamples = [];
       window.burstReview = [];
       window.detectCardBoxes = async image => {
+        if (!window.burstSamples.length) {
+          window.burstDetectionStartedInCamera = document.querySelector('#camera-view').open;
+          await new Promise(resolve => setTimeout(resolve, 2200));
+        }
         const count = window.burstSamples.length === 1 ? 2 : 1;
         window.burstSamples.push({count, marker: marker(image)});
         return [[.08, .12, .26, .70], [.54, .12, .26, .70]].slice(0, count);
@@ -126,14 +176,15 @@ with sync_playwright() as p:
         return {name, candidates: [{name, score: .95}]};
       };
     }""")
-    camera.get_by_text("Best of 3s", exact=True).click()
-    assert camera.get_by_role("radio", name="Best of 3s", exact=True).is_checked()
-    camera.get_by_role("button", name="Scan for 3 seconds", exact=True).click()
+    start_autoscan.click()
+    assert camera.get_by_role("status").inner_text() == "Hold steady for 2 seconds…"
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     page.get_by_role("button", name="Edit Arcane Signet", exact=True).wait_for(timeout=45000)
     assert set(page.locator("#cards").input_value().splitlines()) == {"Arcane Signet", "Command Tower"}
     samples, reviewed_markers = page.evaluate("[window.burstSamples, window.burstReview]")
+    assert not page.evaluate("window.burstDetectionStartedInCamera")
+    assert len(samples) == 4, samples
     assert [sample["count"] for sample in samples[:3]] == [1, 2, 1], samples
     assert samples[1]["marker"] != samples[-1]["marker"], samples
     assert reviewed_markers == [samples[1]["marker"]] * 2, (samples, reviewed_markers)
@@ -224,6 +275,9 @@ with sync_playwright() as p:
     guess_page = edge.new_page(viewport={"width": 390, "height": 844})
     guess_page.goto((root / "web/index.html").as_uri())
     guess_page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
+    sol_ring_url = guess_page.evaluate("'https://cards.scryfall.io/normal/' + MTG_CARD_PREVIEWS['Sol Ring']")
+    delayed_art = []
+    guess_page.route(sol_ring_url, lambda route: delayed_art.append(route), times=1)
     guess_page.evaluate("""() => {
       const valid = [.1,.1,.2,.5];
       valid.quad = [[.16,.1],[.3,.17],[.25,.6],[.10,.54]];
@@ -245,8 +299,16 @@ with sync_playwright() as p:
         return draw.call(this, angle);
       };
     }""")
-    guess_page.locator("#upload").set_input_files(fixture)
+    with guess_page.expect_request(sol_ring_url):
+        guess_page.locator("#upload").set_input_files(fixture)
     guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
+    pending_guess = guess_page.get_by_role("button", name="Sol Ring", exact=True)
+    pending_guess.locator(".guess-name").wait_for()
+    assert pending_guess.is_enabled()
+    assert pending_guess.locator(".guess-name").evaluate("tile => getComputedStyle(tile).backgroundColor") != "rgba(0, 0, 0, 0)"
+    delayed_art[0].fulfill(path=fixture)
+    pending_guess.locator("img").wait_for()
+    assert pending_guess.locator(".guess-name").is_hidden()
 
     def click_frozen_region(page, x, y):
         frozen = page.locator("#frozen")
@@ -269,6 +331,7 @@ with sync_playwright() as p:
     manual_name = guess_page.get_by_role("combobox", name="Enter another card name")
     assert manual_name.count() == 1
     assert guess_page.locator("#suggestions img").count() == 2
+    guess_page.locator(".choices button img").first.wait_for()
     assert not guess_page.locator(".choices button span").first.is_visible()
     assert guess_page.locator(".choices button").first.evaluate(
         "button => getComputedStyle(button).backgroundColor") == "rgba(0, 0, 0, 0)"

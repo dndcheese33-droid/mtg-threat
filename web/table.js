@@ -120,7 +120,7 @@
       const seat = frames.size + 2;
       const frame = document.createElement('iframe');
       frame.title = `Player ${seat}'s Board`;
-      frame.allow = 'camera';
+      frame.allow = 'camera; fullscreen';
       const url = new URL(location.href);
       url.searchParams.set('player', String(seat));
       url.hash = '';

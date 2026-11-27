@@ -17,9 +17,11 @@ The catalog and web export commands are for data changes. The benchmark commands
 
 ## Web demo
 
+Run `./.venv312/Scripts/python.exe src/stamp_web_version.py` after a web iteration and before the handoff to the deploy script. iTyrant displays the same content-derived build ID in its tab title and header. Use `--check` to verify a build without changing files.
+
 Open web/index.html. Search the 32,643 Commander-legal card names, add matching names and select Analyze board. The board supports complete and near combos from all 123,431 records in the local index. It loads required shards on analysis. Search and combo analysis work from a local file. The static site has 261 files and a 3,807,894-byte maximum file size. [Cloudflare Pages asset limits](https://developers.cloudflare.com/pages/platform/limits/) The deployed site URL has yet to be verified.
 
-Upload a photo or select Start live scan. The live camera fills the browser viewport. Use the circular shutter in Photo mode for one frame, or select Best of 3s to keep the sampled frame with the most detected card regions. Tap an outlined card or its reviewed name to correct the match, set quantity, or record counters. Where the exposed card in a pile matches a basic land, the scan estimates copies from the title strips. Select Analyze board to see the resulting counts and notes. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
+Upload a photo or select Start live scan. Use the circular shutter in Photo mode for one frame, or select Autoscan to sample two seconds and pick a frame for recognition. On iPhone, open iTyrant from the Home Screen as a web app to use it without Safari's tab bar. Tap an outlined card or its reviewed name to correct the match, set quantity, or record counters. For a missed card, select Add card manually, position the four corners, and scan the selection. Where the exposed card in a pile matches a basic land, the scan estimates copies from the title strips. Select Analyze board to see the resulting counts and notes. The local OpenCV app uses C to capture, R to resume, A to correct and analyze and Q to quit. Use --camera only for a manual hardware check.
 
 ## Measurements
 

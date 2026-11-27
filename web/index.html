@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#13211d">
-  <title>Table Threat</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="iTyrant">
+  <link rel="manifest" href="ityrant.webmanifest">
+  <title>iTyrant · v10a1a882</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -12,6 +15,12 @@
       max(var(--page-padding), env(safe-area-inset-top)) max(var(--page-padding), env(safe-area-inset-right))
       max(var(--page-padding), env(safe-area-inset-bottom)) max(var(--page-padding), env(safe-area-inset-left)); }
     h1 { margin: .25rem 0; font-size: 1.7rem; }
+    .site-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+    .site-header h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .55rem; }
+    .site-header p { margin: .35rem 0; }
+    .site-version { font: 550 .76rem ui-monospace, monospace; color: #bdccc4; }
+    .site-mark { width: clamp(3.4rem, 13vw, 4.5rem); height: auto; aspect-ratio: 1;
+      object-fit: contain; padding: .3rem; border-radius: 50%; background: #eadcc0; }
     p, label { color: #bdccc4; }
     section { margin: 1rem 0; padding: 1rem; border: 1px solid #30443a; border-radius: 14px; background: #17221d; }
     button, input, textarea { font: inherit; max-width: 100%; min-width: 0; border-radius: 9px; border: 1px solid #496455; padding: .7rem; color: inherit; background: #101815; }
@@ -23,33 +32,49 @@
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
-    #frozen-boxes { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    #frozen-boxes, #manual-crop { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: min(100%, calc(60vh * var(--frame-aspect, 1))); aspect-ratio: var(--frame-aspect, 1);
-      overflow: hidden; pointer-events: none; }
+      pointer-events: none; }
+    #frozen-boxes { overflow: hidden; }
     #frozen-boxes button { position: absolute; border: 0; border-radius: 0; padding: 0;
       background: transparent; pointer-events: auto; }
     #frozen-boxes button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); }
+    #manual-crop { z-index: 1; }
+    .manual-crop-outline { position: absolute; inset: 0; background: rgb(245 198 95 / .35); }
+    .manual-crop-outline.invalid { background: rgb(255 108 108 / .35); }
+    #manual-crop button { position: absolute; transform: translate(-50%, -50%); width: 2.75rem; height: 2.75rem;
+      display: grid; place-items: center; padding: 0; background: transparent; border: 0;
+      border-radius: 50%; touch-action: none; pointer-events: auto; cursor: grab; }
+    #manual-crop button::after { content: ''; width: .85rem; height: .85rem; border: 2px solid #101815;
+      border-radius: inherit; background: #f5c65f; box-shadow: 0 0 0 1px #f5c65f; }
+    #manual-crop button:active { cursor: grabbing; }
+    #manual-crop-actions { margin-bottom: .65rem; }
+    #manual-crop-actions p { margin: .35rem 0; }
+    #scan-selection:disabled { opacity: .55; cursor: default; }
     .camera-open, .player-camera-open { overflow: hidden; }
-    #camera-view { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh; height: 100dvh;
+    #camera-view { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh;
+      height: var(--camera-height, 100dvh);
       max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #080c0a; overflow: hidden; }
     #camera-view::backdrop { background: #080c0a; }
+    #camera-surface { position: absolute; inset: 0; background: #080c0a; }
     #video { display: block; width: 100%; height: 100%; object-fit: cover; }
     #close-camera { position: absolute; top: max(.65rem, calc(env(safe-area-inset-top) + .35rem));
       left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); display: grid; place-items: center;
       padding: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
       background: rgb(0 0 0 / .55); color: #fff; font-size: 1.65rem; line-height: 1; }
-    .camera-controls { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: .6rem;
-      padding: .75rem max(.75rem, env(safe-area-inset-right)) max(1rem, calc(env(safe-area-inset-bottom) + .6rem))
-        max(.75rem, env(safe-area-inset-left)); background: linear-gradient(transparent, rgb(0 0 0 / .72)); }
-    #camera-status { margin: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }
+    .camera-controls { position: absolute; inset: auto 0 0; display: grid; grid-template-areas: "status" "modes" "shutter";
+      align-items: center; justify-items: center; gap: .5rem;
+      padding: .65rem max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right))
+        max(.75rem, calc(env(safe-area-inset-bottom) + .35rem)); background: linear-gradient(transparent, rgb(0 0 0 / .72)); }
+    #camera-status { grid-area: status; margin: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }
     #camera-status:empty { display: none; }
-    .camera-modes { display: flex; border-radius: 999px; background: rgb(0 0 0 / .55); padding: .2rem; }
+    .camera-modes { grid-area: modes; display: flex; border-radius: 999px; background: rgb(0 0 0 / .55); padding: .2rem; }
     .camera-modes label { position: relative; cursor: pointer; color: #fff; }
     .camera-modes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .camera-modes span { display: block; padding: .35rem .8rem; border-radius: inherit; }
     .camera-modes input:checked + span { background: rgb(255 255 255 / .24); border-radius: 999px; }
     .camera-modes input:focus-visible + span { outline: 2px solid #f5c65f; border-radius: 999px; }
-    #shutter { width: 4.5rem; height: 4.5rem; border: 2px solid #fff; padding: .3rem; border-radius: 50%;
+    #shutter { grid-area: shutter; width: 4rem; height: 4rem; border: 2px solid #fff; padding: .3rem; border-radius: 50%;
       background: rgb(255 255 255 / .7); background-clip: content-box; }
     #shutter:active { background-color: #fff; }
     #shutter:disabled { opacity: .45; cursor: wait; }
@@ -61,8 +86,11 @@
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
+    .card-choice .guess-name:not([hidden]) { display: grid; place-items: center; text-align: center;
+      width: 100%; aspect-ratio: 5 / 7; min-height: 2.75rem; padding: .5rem;
+      border: 1px solid #50947a; border-radius: 9px; background: #1c5948; color: #f1f6f3; }
+    .card-choice:hover .guess-name { background: #246b55; }
     .choices .card-choice img:hover { filter: brightness(1.12); }
-    .choices .card-choice:not(:has(img)) { color: #d7e3db; text-decoration: underline; }
     .choices img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 5px; }
     #reviewed-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
     #reviewed-list li { display: flex; }
@@ -114,9 +142,9 @@
     #status, #results { white-space: pre-wrap; }
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { --page-padding: 1.5rem; } }
-    @media (orientation: landscape) and (max-height: 520px) {
-      .camera-controls { gap: .35rem; padding-top: .45rem; }
-      #shutter { width: 3.5rem; height: 3.5rem; }
+    @media (orientation: landscape) and (min-width: 520px) {
+      .camera-controls { grid-template: "status status status" auto ". shutter modes" auto / minmax(0, 1fr) auto minmax(0, 1fr); }
+      .camera-modes { justify-self: start; margin-left: .35rem; }
     }
     @media (max-width: 520px) {
       body { --page-padding: .75rem; }
@@ -127,7 +155,10 @@
   </style>
 </head>
 <body>
-  <header><h1>Table Threat</h1><p>Scan cards, edit the board, and check Commander combos.</p></header>
+  <header class="site-header">
+    <div><h1>iTyrant <span class="site-version">v10a1a882</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
+  </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
   <section aria-labelledby="scan-title">
     <h2 id="scan-title">Card recognition</h2>
@@ -136,22 +167,38 @@
       <label>Upload a photo <input id="upload" type="file" accept="image/*"></label>
     </div>
     <dialog id="camera-view" aria-label="Live camera">
-      <video id="video" playsinline autoplay muted></video>
-      <button id="close-camera" type="button" aria-label="Close camera">×</button>
-      <div class="camera-controls">
-        <p id="camera-status" role="status"></p>
-        <div class="camera-modes" role="group" aria-label="Camera mode">
-          <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Photo</span></label>
-          <label><input type="radio" name="camera-mode" id="mode-burst"><span>Best of 3s</span></label>
+      <div id="camera-surface">
+        <video id="video" playsinline autoplay muted></video>
+        <button id="close-camera" type="button" aria-label="Close camera">×</button>
+        <div class="camera-controls">
+          <p id="camera-status" role="status"></p>
+          <div class="camera-modes" role="group" aria-label="Camera mode">
+            <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Photo</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Autoscan</span></label>
+          </div>
+          <button id="shutter" type="button" aria-label="Take photo" disabled></button>
         </div>
-        <button id="shutter" type="button" aria-label="Take photo" disabled></button>
       </div>
     </dialog>
+    <p id="camera-install" hidden>To hide Safari’s tab bar, choose Share, Add to Home Screen, then Open as Web App.</p>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <div id="suggestions" aria-live="polite"></div>
+    <button id="add-manual-card" type="button" hidden>Add card manually</button>
+    <div id="manual-crop-actions" hidden>
+      <p id="manual-crop-help">Drag the four points onto the card’s corners. You can also use the arrow keys.</p>
+      <button id="scan-selection" type="button">Scan selected card</button>
+      <button id="cancel-selection" type="button">Cancel</button>
+    </div>
     <div class="frozen-view">
       <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
       <div id="frozen-boxes" role="group" aria-label="Cards in the captured image" hidden></div>
+      <div id="manual-crop" role="group" aria-label="Card corners" aria-describedby="manual-crop-help" hidden>
+        <div class="manual-crop-outline" aria-hidden="true"></div>
+        <button type="button" aria-label="Top left corner"></button>
+        <button type="button" aria-label="Top right corner"></button>
+        <button type="button" aria-label="Bottom right corner"></button>
+        <button type="button" aria-label="Bottom left corner"></button>
+      </div>
     </div>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
     <div id="reviewed" hidden><h3>Reviewed cards</h3><ul id="reviewed-list"></ul>
@@ -219,13 +266,23 @@
   <script src="art.js"></script>
   <script src="live.js"></script>
   <script src="board-orientation.js"></script>
+  <script src="manual-crop.js"></script>
   <script src="table.js"></script>
   <script>
   (() => {
     const $ = id => document.getElementById(id);
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
-    const cameraView = $('camera-view'), shutter = $('shutter');
-    const modes = [$('mode-photo'), $('mode-burst')];
+    const manualCrop = window.createManualCropEditor({
+      layer: $('manual-crop'), start: $('add-manual-card'), actions: $('manual-crop-actions'),
+      submit: $('scan-selection'), cancel: $('cancel-selection'), status: $('status'), targets: $('frozen-boxes'),
+    });
+    const scanBoardRows = new Map();
+    const cameraView = $('camera-view'), cameraSurface = $('camera-surface'), shutter = $('shutter');
+    const autoscan = $('mode-autoscan'), modes = [$('mode-photo'), autoscan];
+    if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
+        !matchMedia('(display-mode: standalone)').matches && !document.fullscreenEnabled) {
+      $('camera-install').hidden = false;
+    }
     let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null, scanCards = [];
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
@@ -298,6 +355,7 @@
       await showBoardMatches(frame, boxes, current);
     }
     function sampleCameraFrame() {
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) return null;
       const frame = document.createElement('canvas');
       const scale = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight));
       frame.width = Math.round(video.videoWidth * scale);
@@ -306,14 +364,56 @@
       return frame;
     }
     const withQuantity = (name, count) => count === 1 ? name : `${count} × ${name}`;
-    function scanLines(cards, includeGuesses = false) {
-      return cards.flatMap(card => {
-        const name = card.name || (includeGuesses && card.guess);
-        return name ? [withQuantity(name, card.quantity)] : [];
+    function scanEntry(card, includeGuesses) {
+      const name = card.name || (includeGuesses && card.guess);
+      return name ? withQuantity(name, card.quantity) : '';
+    }
+    function writeScanNames(cards, includeGuesses) {
+      const lines = [];
+      scanBoardRows.clear();
+      for (const card of cards) {
+        const line = scanEntry(card, includeGuesses);
+        if (!line) continue;
+        scanBoardRows.set(card.box, {line, index: lines.length});
+        lines.push(line);
+      }
+      $('cards').value = lines.join('\n');
+    }
+    function updateScanName(card) {
+      const board = $('cards');
+      const previous = scanBoardRows.get(card.box);
+      const line = scanEntry(card, true);
+      if (line === (previous?.line || '')) return;
+      const lines = board.value.split('\n');
+      if (!previous) {
+        const endsWithLineBreak = lines.at(-1) === '';
+        scanBoardRows.set(card.box, {line, index: lines.length - Number(endsWithLineBreak)});
+        board.value += (endsWithLineBreak ? '' : '\n') + line;
+        return;
+      }
+      // Keep edits to other rows and leave a row alone when its scan entry was overwritten.
+      let match = -1;
+      lines.forEach((value, index) => {
+        if (value.trim() === previous.line &&
+          (match < 0 || Math.abs(index - previous.index) < Math.abs(match - previous.index))) match = index;
       });
+      if (match < 0) return;
+      if (line) {
+        lines[match] = lines[match].replace(previous.line, () => line);
+        scanBoardRows.set(card.box, {line, index: match});
+      } else {
+        lines.splice(match, 1);
+        scanBoardRows.delete(card.box);
+        for (const row of scanBoardRows.values()) {
+          if (row.index > match) row.index--;
+        }
+      }
+      board.value = lines.join('\n');
     }
     function clearReview() {
       scanCards = [];
+      scanBoardRows.clear();
+      manualCrop.reset();
       $('frozen-boxes').replaceChildren();
       $('frozen-boxes').hidden = true;
       $('suggestions').replaceChildren();
@@ -321,9 +421,8 @@
       $('reviewed').hidden = true;
     }
     $('export-reviewed').onclick = () => {
-      const lines = scanLines(scanCards);
-      if (!lines.length) return;
-      $('cards').value = lines.join('\n');
+      if (!scanCards.some(card => card.name)) return;
+      writeScanNames(scanCards, false);
       $('cards').focus();
       $('status').textContent = 'Exported reviewed cards to the board.';
     };
@@ -333,25 +432,29 @@
       button.className = 'card-choice';
       button.setAttribute('aria-label', label);
       const title = document.createElement('span');
+      title.className = 'guess-name';
       title.textContent = label;
+      button.append(title);
       const previews = window.MTG_CARD_PREVIEWS || {};
       const fallback = Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
       const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(printId || '');
       if (fallback || printing) {
         const image = document.createElement('img');
-        image.src = printing ? `https://cards.scryfall.io/normal/front/${printId[0]}/${printId[1]}/${printId}.jpg` : fallback;
         image.alt = '';
-        image.loading = 'lazy';
+        image.hidden = true;
+        image.decoding = 'async';
         image.referrerPolicy = 'no-referrer';
-        title.hidden = true;
+        image.onload = () => {
+          title.hidden = true;
+          image.hidden = false;
+        };
         image.onerror = () => {
           if (fallback && image.src !== fallback) { image.src = fallback; return; }
           image.remove();
-          title.hidden = false;
         };
+        image.src = printing ? `https://cards.scryfall.io/normal/front/${printId[0]}/${printId[1]}/${printId}.jpg` : fallback;
         button.append(image);
       }
-      button.append(title);
       return button;
     }
     function compareCards(crop, choices, rotate) {
@@ -531,14 +634,30 @@
     }
     const bestGuess = result => result.candidates[0]?.score >= .65 ? result.candidates[0].name : '';
     const countStatus = (cards, regionCount) => {
+      if (!regionCount) {
+        $('status').textContent = 'No card boxes found. Select Add card manually to mark a card in the photo.';
+        return;
+      }
       const count = cards.filter(card => card.name).length;
       const guesses = cards.filter(card => !card.name && card.guess).length;
       const status = `${regionCount} cards found, ${count} identified${guesses ? `, ${guesses} best ${guesses === 1 ? 'guess' : 'guesses'}` : ''}. Select an outlined card to review.`;
       if ($('status').textContent !== status) $('status').textContent = status;
     };
     const stopStream = stream => stream?.getTracks().forEach(track => track.stop());
+    function sizeCameraViewport() {
+      cameraView.style.setProperty('--camera-height', `${window.visualViewport.height}px`);
+    }
     function cameraViewport(open) {
       document.documentElement.classList.toggle('camera-open', open);
+      if (window.visualViewport) {
+        if (open) {
+          sizeCameraViewport();
+          window.visualViewport.addEventListener('resize', sizeCameraViewport);
+        } else {
+          window.visualViewport.removeEventListener('resize', sizeCameraViewport);
+          cameraView.style.removeProperty('--camera-height');
+        }
+      }
       if (window.parent !== window) window.parent.postMessage({type: 'mtg-board-camera', open}, '*');
     }
     function closeCamera() {
@@ -546,6 +665,7 @@
       stopStream(cameraSession.stream);
       cameraSession = null;
       video.srcObject = null;
+      if (document.fullscreenElement === cameraSurface) void document.exitFullscreen().catch(() => {});
       if (cameraView.open) cameraView.close();
       cameraViewport(false);
       $('camera').disabled = false;
@@ -555,7 +675,7 @@
     addEventListener('pagehide', closeCamera);
     modes.forEach(mode => {
       mode.onchange = () => shutter.setAttribute('aria-label',
-        $('mode-burst').checked ? 'Scan for 3 seconds' : 'Take photo');
+        autoscan.checked ? 'Start Autoscan' : 'Take photo');
     });
     $('camera').onclick = async () => {
       const session = {stream: null};
@@ -567,6 +687,11 @@
       try {
         cameraView.showModal();
         cameraViewport(true);
+        if (document.fullscreenEnabled && cameraSurface.requestFullscreen && !document.fullscreenElement) {
+          void cameraSurface.requestFullscreen({navigationUI: 'hide'}).then(() => {
+            if (cameraSession !== session && document.fullscreenElement === cameraSurface) return document.exitFullscreen();
+          }).catch(() => {});
+        }
         const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'},
           width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
         if (cameraSession !== session) { stopStream(stream); return; }
@@ -582,21 +707,82 @@
         $('status').textContent = 'Camera unavailable. Choose a photo instead.';
       }
     };
-    async function bestCameraFrame(session) {
-      const deadline = performance.now() + 3000;
-      let best;
-      do {
-        if (cameraSession !== session) return null;
-        const started = performance.now();
+    async function sampleAutoscan(session) {
+      const start = performance.now();
+      const frames = [];
+      let lastTime = -1;
+      // Capture fresh samples before running the detector, which may still be loading.
+      for (const elapsed of [150, 650, 1150, 1750, 2000]) {
+        const delay = start + elapsed - performance.now();
+        if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+        if (cameraSession !== session) return [];
+        if (elapsed === 2000 || performance.now() >= start + 2000 || video.currentTime === lastTime) continue;
         const frame = sampleCameraFrame();
-        const boxes = await window.detectCardBoxes(frame).catch(() => []);
-        if (!best || boxes.length > best.boxes.length) best = {frame, boxes};
-        const wait = Math.min(started + 260, deadline) - performance.now();
-        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-      } while (performance.now() < deadline);
+        if (frame) {
+          frames.push(frame);
+          lastTime = video.currentTime;
+        }
+      }
+      if (frames.length) return frames;
+      const frame = sampleCameraFrame();
+      return frame ? [frame] : [];
+    }
+    function cameraFrameDetail(frame) {
+      const thumb = document.createElement('canvas');
+      thumb.width = thumb.height = 96;
+      const context = thumb.getContext('2d', {willReadFrequently: true});
+      context.drawImage(frame, 0, 0, 96, 96);
+      const pixels = context.getImageData(0, 0, 96, 96).data;
+      let detail = 0;
+      for (let y = 1; y < 96; y++) {
+        for (let x = 1; x < 96; x++) {
+          const i = 4 * (y * 96 + x) + 1;
+          detail += Math.abs(pixels[i] - pixels[i - 4]) + Math.abs(pixels[i] - pixels[i - 384]);
+        }
+      }
+      return detail;
+    }
+    async function findCameraCard(frame, current) {
+      const {width, height} = frame;
+      const ratio = width / height;
+      const w = Math.min(width, height * 5 / 7) * .9 / width;
+      const h = w * width * 7 / 5 / height;
+      const centered = [(1 - w) / 2, (1 - h) / 2, w, h];
+      const crops = ratio >= .5 && ratio <= .84 ? [[0, 0, 1, 1], centered] : [centered];
+      for (const box of crops) {
+        if (!current()) break;
+        const match = await window.recognizeCardBox(frame, box, catalog, false);
+        if (match.name) return [box];
+      }
+      return [];
+    }
+    async function bestCameraFrame(frames, current) {
+      const samples = frames.map(frame => ({frame, detail: cameraFrameDetail(frame)}))
+        .sort((a, b) => b.detail - a.detail);
+      const sharpest = samples[0].frame;
+      let best = {frame: sharpest, boxes: [], glare: 0};
+      try {
+        for (const {frame} of samples) {
+          if (!current()) return best;
+          const boxes = await window.detectCardBoxes(frame);
+          if (!boxes.length || boxes.length < best.boxes.length) continue;
+          const glare = window.cardFrameGlare?.(frame, boxes) ?? 0;
+          if (boxes.length > best.boxes.length || glare < best.glare - .01) best = {frame, boxes, glare};
+        }
+        if (current() && !best.boxes.length && Math.max(sharpest.width, sharpest.height) > 960) {
+          // A second detection scale can close weak borders. Regions are normalized.
+          const reduced = document.createElement('canvas');
+          const scale = 960 / Math.max(sharpest.width, sharpest.height);
+          reduced.width = Math.round(sharpest.width * scale);
+          reduced.height = Math.round(sharpest.height * scale);
+          reduced.getContext('2d').drawImage(sharpest, 0, 0, reduced.width, reduced.height);
+          best.boxes = await window.detectCardBoxes(reduced);
+        }
+      } catch (_) { /* A failed detector still leaves a frame to review. */ }
+      if (current() && !best.boxes.length) best.boxes = await findCameraCard(sharpest, current);
       return best;
     }
-    async function reviewCapture(frame, boxes) {
+    async function reviewCapture(frames) {
       const version = ++photoVersion;
       const current = () => version === photoVersion;
       closeCamera();
@@ -604,10 +790,18 @@
       photo = null;
       photoFrame = null;
       clearReview();
-      showFrozen(frame);
-      $('status').textContent = 'Detecting cards in photo…';
+      const preview = frames[frames.length - 1];
+      showFrozen(preview);
+      $('status').textContent = 'Detecting cards in capture…';
       try {
-        await reviewFrame(frame, boxes || await window.detectCardBoxes(frame), current);
+        const {frame, boxes} = await bestCameraFrame(frames, current);
+        for (const sample of frames) {
+          if (sample !== frame) sample.width = sample.height = 0;
+        }
+        frames.length = 0;
+        if (!current()) return;
+        if (frame !== preview) showFrozen(frame);
+        await reviewFrame(frame, boxes, current);
       } catch (_) {
         if (current()) $('status').textContent = 'Detection unavailable. Add cards with search.';
       } finally {
@@ -620,13 +814,17 @@
       shutter.disabled = true;
       modes.forEach(mode => { mode.disabled = true; });
       try {
-        if ($('mode-burst').checked) {
-          $('camera-status').textContent = 'Hold steady while the scan compares frames…';
-          const best = await bestCameraFrame(session);
-          if (best && cameraSession === session) await reviewCapture(best.frame, best.boxes);
+        let frames;
+        if (autoscan.checked) {
+          $('camera-status').textContent = 'Hold steady for 2 seconds…';
+          frames = await sampleAutoscan(session);
         } else {
-          await reviewCapture(sampleCameraFrame());
+          const frame = sampleCameraFrame();
+          frames = frame ? [frame] : [];
         }
+        if (cameraSession !== session) return;
+        if (!frames.length) throw new Error('Camera frame unavailable');
+        await reviewCapture(frames);
       } catch (_) {
         if (cameraSession !== session) return;
         shutter.disabled = false;
@@ -638,13 +836,9 @@
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
       if (!current()) return;
       const boxes = groups.flat();
-      if (!boxes.length) {
-        $('status').textContent = 'No card boxes found. Use card search to enter names.';
-        return;
-      }
       const cards = [], regions = [];
       for (const bbox of boxes) drawBox(ctx, bbox, '');
-      $('status').textContent = `${boxes.length} card regions found. Reading names...`;
+      if (boxes.length) $('status').textContent = `${boxes.length} card regions found. Reading names...`;
       const recognize = async box => {
         const result = await window.recognizeCardBox(frame, box, catalog, true);
         return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
@@ -677,18 +871,21 @@
       }
       if (!current()) return;
       scanCards = cards;
-      const syncNames = () => {
-        $('cards').value = scanLines(cards, true).join('\n');
+      const syncNames = card => {
+        updateScanName(card);
         countStatus(cards, regions.length);
       };
       let selected = cards.findIndex(card => !card.name);
+      let targets;
       function openCard(index) {
         if (!current() || cards[index].skipped) return;
         selected = index;
         renderReview();
         $('suggestions').querySelector('h3').focus();
       }
-      const targets = scanBoxButtons(boxes, frame, index => openCard(regions[index].owner));
+      function renderTargets() {
+        targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
+      }
       function renderReviewedCards() {
         const reviewed = $('reviewed-list');
         reviewed.replaceChildren();
@@ -703,7 +900,7 @@
             card.name = card.guess = '';
             card.skipped = true;
             if (selected === index) selected = cards.findIndex(item => !item.name && !item.skipped);
-            syncNames();
+            syncNames(card);
             renderReview();
           };
           const button = document.createElement('button');
@@ -749,7 +946,7 @@
           card.guess = '';
           card.skipped = !name;
           selected = cards.findIndex(item => !item.name && !item.skipped);
-          syncNames();
+          syncNames(card);
           renderReview();
         };
         const options = new Set([card.name || card.guess, ...card.candidates.map(candidate => candidate.name)].filter(Boolean));
@@ -772,7 +969,7 @@
             if (!current() || !panel.contains(rotate)) return;
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
               quantity: card.quantity, counters: card.counters, box: card.box, pileTitles: card.pileTitles});
-            syncNames();
+            syncNames(cards[index]);
             renderReview();
             panel.querySelector('.rotate-card')?.focus();
           } catch (_) {
@@ -810,12 +1007,24 @@
         input.addEventListener('input', () => input.setCustomValidity(''));
         form.append(input, use, skip);
         panel.append(form, cardStateEditor(card, () => {
-          syncNames();
+          syncNames(card);
           renderReviewedCards();
         }));
       }
-      syncNames();
+      if (cards.length) writeScanNames(cards, true);
+      countStatus(cards, regions.length);
+      renderTargets();
       renderReview();
+      manualCrop.setFrame(frame, async box => {
+        const card = await recognize(box);
+        if (!current()) return;
+        const owner = cards.length;
+        cards.push(card);
+        regions.push({box, owner});
+        syncNames(card);
+        renderTargets();
+        openCard(owner);
+      });
     }
     function drawBox(context, box, name, guess, selected = false) {
       const surface = context.canvas;

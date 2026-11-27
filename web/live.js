@@ -394,6 +394,8 @@
       }
       const merged = {name: confirmed ? lead.name : '',
         candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+      if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
+          await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
       return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented);
     } catch (_) { return {name: '', candidates: []}; }
   };

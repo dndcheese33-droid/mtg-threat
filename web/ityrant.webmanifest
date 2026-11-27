@@ -1,0 +1,8 @@
+{
+  "name": "iTyrant",
+  "short_name": "iTyrant",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101815",
+  "theme_color": "#13211d"
+}

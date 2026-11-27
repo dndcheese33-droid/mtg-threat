@@ -375,3 +375,9 @@ The outlines on a captured frame now open the existing card editor. Pointer and 
 Start live scan now opens a viewport-sized camera with a shutter and Photo and Best of 3s modes. The burst compares detected region counts and sends the highest-count frame to recognition. Uploads and captures use the same orientation check before review.
 
 The stack splitter follows exposed sleeve edges and normalizes inverted stacks before recognition. If the exposed face matches a basic land, the editor estimates its quantity from the exposed titles and offers plus and minus controls. It keeps a separately identified conflicting title as a separate card.
+
+### iTyrant branding and camera review
+
+The site header and tab display the same build ID. The title and header are stamped from the shipped web files before release. The Beholder logo is an ImageGen edit of the supplied `backend/oddbeholder.jpg`, saved at `web/ityrant-beholder.png`.
+
+Autoscan samples two seconds of camera frames before detecting cards. The camera centers the shutter near the bottom and repositions the mode selector in landscape. The manual crop editor can add a missed card from a stored image using four adjustable corners. Guess buttons show their names while preview art loads.

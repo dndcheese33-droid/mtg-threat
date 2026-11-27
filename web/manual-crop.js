@@ -102,7 +102,6 @@
       if (!box) return;
       setEditing(false);
       start.disabled = true;
-      start.focus({preventScroll: true});
       status.textContent = 'Reading the selected card…';
       try {
         await active.scan(box);

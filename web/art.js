@@ -1,4 +1,5 @@
 (() => {
+  const artworkBounds = [16, 32, 128, 84];
   const cosines = new Map();
   const bits = values => Array.from({length: 8}, (_, i) =>
     values.slice(i * 8, i * 8 + 8).reduce((byte, bit) => (byte << 1) | Number(bit), 0));
@@ -39,7 +40,7 @@
     canonical.width = 160;
     canonical.height = 224;
     canonical.getContext('2d').drawImage(image, 0, 0, 160, 224);
-    const art = fullBleed ? [12, 28, 136, 158] : [16, 32, 128, 84];
+    const art = fullBleed ? [12, 28, 136, 158] : artworkBounds;
     const result = [];
     const crop = document.createElement('canvas');
     for (const n of [16, 32]) {
@@ -143,6 +144,58 @@
   const gridWidth = 16, gridHeight = 20;
   const basicNames = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes']);
   let fullArtPrintings;
+
+  function glareHashMask(rgba, [left, top, width, height]) {
+    const covered = [];
+    let clipped = 0;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) {
+      let bright = 0, count = 0;
+      for (let row = Math.round(top + y * height / 8); row < Math.round(top + (y + 1) * height / 8); row++) {
+        for (let col = Math.round(left + x * width / 9); col < Math.round(left + (x + 1) * width / 9); col++) {
+          const i = 4 * (row * 160 + col);
+          const min = Math.min(rgba[i], rgba[i + 1], rgba[i + 2]);
+          const max = Math.max(rgba[i], rgba[i + 1], rgba[i + 2]);
+          if (min >= 235 && max - min <= 18) bright++;
+          count++;
+        }
+      }
+      covered.push(bright / count >= .09);
+      clipped += bright;
+    }
+    // A dHash bit compares two neighboring cells. Drop it if either cell clips.
+    const mask = bits(Array.from({length: 64}, (_, i) => {
+      const cell = i + Math.floor(i / 8);
+      return !covered[cell] && !covered[cell + 1];
+    }));
+    return {mask, clipped: clipped / (width * height), count: mask.reduce((sum, byte) => sum + pop[byte], 0)};
+  }
+
+  window.confirmCardThroughGlare = async (image, result) => {
+    const [first, second] = result.candidates;
+    if (!first || basicNames.has(first.name) || first.art < .70 || first.score - (second?.score || 0) < .015)
+      return false;
+    const rgba = pixels(image, 0, 0, image.width, image.height, 160, 224);
+    const art = glareHashMask(rgba, artworkBounds);
+    if (art.clipped < .06 || art.count < 30) return false;
+    const whole = glareHashMask(rgba, [0, 0, 160, 224]);
+    if (whole.clipped < .03 || whole.count < 32) return false;
+
+    // The pHash and color histogram span the entire region. Compare the
+    // remaining dHash bits separately and require agreement with the usual lead.
+    const query = descriptor(image);
+    let lead = 0, other = 0;
+    for (const [name, ref, penalty] of await loadIndex(false)) {
+      let artDistance = 0, wholeDistance = 0;
+      for (let i = 0; i < 8; i++) {
+        artDistance += pop[(ref[i] ^ query[i]) & art.mask[i]] + pop[(ref[16 + i] ^ query[16 + i]) & art.mask[i]];
+        wholeDistance += pop[(ref[32 + i] ^ query[32 + i]) & whole.mask[i]];
+      }
+      const score = 1 - .61 * artDistance / (2 * art.count) - .39 * wholeDistance / whole.count - penalty;
+      if (name === first.name) lead = Math.max(lead, score);
+      else other = Math.max(other, score);
+    }
+    return lead >= .81 && lead - other >= .045;
+  };
 
   function normalized(values) {
     const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
