@@ -660,3 +660,7 @@ The Edge crop replay used a touch-enabled viewport to drag the crop center and s
 Edge matched the indexed Kaldheim Dwarf Berserker reference upright and upside down and identified it alongside Sol Ring on a two-card synthetic board. Ten regular card fixtures returned identical results with the token index on or off. These same-print checks used reference images. The token UI replay also checked lookup, correction and quantity, and verified that two Dwarf Berserker tokens counted for Gaea's Cradle without adding a regular card or combo piece.
 
 The Dwarf Berserker reference uploaded through the normal browser path originally produced one tiny interior contour. The confirmed close-up fallback replaced that contour with the full image and added the token to the board. Edge also verified the crop zoom kept the source image and handles aligned, and that closing the editor restored the original view.
+
+## Chain Scan replay
+
+A simulated camera stream in Edge verified live outlines, multiple shutter presses in one camera session, capture order, and a new session that appended cards while preserving manual board lines, quantities and counters. A Mass Scan replay continued into Chain Scan and resolved an unnamed capture using the normal review controls. The actual Kaldheim Dwarf Berserker artwork also matched when processed through the Chain Scan camera flow. Physical phone camera behavior and glare reduction from changing shooting angle remain unmeasured.

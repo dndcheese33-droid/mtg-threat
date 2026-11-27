@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v7ca3aa79</title>
+  <title>iTyrant · v293b38ac</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -75,6 +75,12 @@
       left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); display: grid; place-items: center;
       padding: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
       background: rgb(0 0 0 / .55); color: #fff; font-size: 1.65rem; line-height: 1; }
+    #close-camera[data-pending] { width: auto; padding: 0 .85rem; border-radius: 999px; font-size: 1rem; }
+    #done-chain { position: absolute; top: max(.65rem, calc(env(safe-area-inset-top) + .35rem));
+      right: max(.75rem, calc(env(safe-area-inset-right) + .35rem)); min-height: 2.75rem; padding: .25rem .95rem;
+      border-radius: 999px; }
+    #done-chain:disabled { opacity: .55; }
+    #camera-surface[data-mode="chain"] #video { cursor: crosshair; }
     .camera-controls { position: absolute; inset: auto 0 0; display: grid; grid-template-areas: "status" "modes";
       align-items: center; justify-items: center; gap: .5rem;
       padding: .65rem max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right))
@@ -84,7 +90,7 @@
     .camera-modes { grid-area: modes; display: flex; border-radius: 999px; background: rgb(0 0 0 / .55); padding: .2rem; }
     .camera-modes label { position: relative; cursor: pointer; color: #fff; }
     .camera-modes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .camera-modes span { display: block; padding: .35rem .8rem; border-radius: inherit; }
+    .camera-modes span { display: block; padding: .35rem .65rem; border-radius: inherit; white-space: nowrap; }
     .camera-modes input:checked + span { background: rgb(255 255 255 / .24); border-radius: 999px; }
     .camera-modes input:focus-visible + span { outline: 2px solid #f5c65f; border-radius: 999px; }
     #shutter { position: absolute; bottom: var(--camera-bottom); left: 50%; transform: translateX(-50%);
@@ -117,7 +123,7 @@
     .card-choice:hover .guess-name { background: #246b55; }
     .choices .card-choice img:hover { filter: brightness(1.12); }
     .choices img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 5px; }
-    #reviewed-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
+    #reviewed-list, #pending-scan-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
     #reviewed-list li { display: flex; }
     .score-grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.35rem; margin: .5rem 0 1rem; }
     .score-grid span { color: #cfdfd6; }
@@ -167,7 +173,7 @@
     #status, #results { white-space: pre-wrap; }
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { --page-padding: 1.5rem; } }
-    @media (orientation: landscape) and (min-width: 520px) {
+    @media (orientation: landscape) and (min-width: 600px) {
       #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-controls {
         grid-template: "status status status" auto ". . modes" var(--shutter-size) / minmax(0, 1fr) var(--shutter-size) minmax(0, 1fr);
         padding-bottom: var(--camera-bottom); }
@@ -183,7 +189,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v7ca3aa79</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v293b38ac</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -198,20 +204,23 @@
         <video id="video" playsinline autoplay muted></video>
         <canvas id="camera-outlines" width="0" height="0" aria-hidden="true"></canvas>
         <button id="close-camera" type="button" aria-label="Close camera">×</button>
+        <button id="done-chain" type="button" disabled>Done</button>
         <div class="camera-controls">
           <p id="camera-status" role="status"></p>
           <div class="camera-modes" role="group" aria-label="Camera mode">
-            <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Photo</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-chain" checked><span>Chain Scan</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-photo"><span>Mass Scan</span></label>
             <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Autoscan</span></label>
           </div>
         </div>
-        <button id="shutter" type="button" aria-label="Take photo" disabled></button>
+        <button id="shutter" type="button" aria-label="Capture card" disabled></button>
       </div>
     </dialog>
     <p id="camera-install" hidden>In Safari’s Page Menu, tap Hide Toolbar. Tap the bottom of the screen to bring it back. To open without the toolbar, choose Share, Add to Home Screen, then Open as Web App.</p>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
+    <button id="continue-chain" type="button" hidden>Continue Chain Scan</button>
     <div id="manual-crop-actions" hidden>
       <p id="manual-crop-help">Drag inside the yellow area to move the crop. Pinch with two fingers to resize or rotate it. For finer adjustments, tap a corner and drag outside the yellow area or use the arrow keys.</p>
       <p id="crop-best-guess" role="status"></p>
@@ -232,6 +241,7 @@
       </div>
     </div>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
+    <div id="pending-scans" hidden><h3>Cards to review</h3><ul id="pending-scan-list"></ul></div>
     <div id="reviewed" hidden><h3>Reviewed cards</h3><ul id="reviewed-list"></ul>
       <button id="export-reviewed" type="button">Export list to board scan</button>
     </div>
@@ -315,12 +325,18 @@
     let outlineTimer = null, outlineVersion = 0, detectingOutlines = false, liveOutlines = null;
     const cameraResize = new ResizeObserver(drawCameraOutlines);
     const screenOrientation = window.screen.orientation;
-    const autoscan = $('mode-autoscan'), modes = [$('mode-photo'), autoscan];
+    const chainMode = $('mode-chain'), autoscan = $('mode-autoscan');
+    const modes = [chainMode, $('mode-photo'), autoscan];
+    const doneChain = $('done-chain'), closeCameraButton = $('close-camera');
     if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
         !matchMedia('(display-mode: standalone)').matches && !document.fullscreenEnabled) {
       $('camera-install').hidden = false;
     }
-    let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null, scanCards = [];
+    let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null;
+    const reviewFrames = [];
+    let activeReview = null;
+    const scanCards = () => reviewFrames.flatMap(review => review.cards);
+    $('continue-chain').onclick = () => openCamera('chain');
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
     $('api-base').value = window.API_BASE || '';
@@ -473,7 +489,8 @@
       board.value = lines.join('\n');
     }
     function clearReview() {
-      scanCards = [];
+      reviewFrames.length = 0;
+      activeReview = null;
       scanBoardRows.clear();
       manualCrop.reset();
       $('frozen-boxes').replaceChildren();
@@ -481,10 +498,14 @@
       $('suggestions').replaceChildren();
       $('reviewed-list').replaceChildren();
       $('reviewed').hidden = true;
+      $('pending-scan-list').replaceChildren();
+      $('pending-scans').hidden = true;
+      $('continue-chain').hidden = true;
     }
     $('export-reviewed').onclick = () => {
-      if (!scanCards.some(card => card.name)) return;
-      writeScanNames(scanCards, false);
+      const cards = scanCards();
+      if (!cards.some(card => card.name)) return;
+      writeScanNames(cards, false);
       $('cards').focus();
       $('status').textContent = 'Exported reviewed cards to the board.';
     };
@@ -708,14 +729,48 @@
       if ($('status').textContent !== status) $('status').textContent = status;
     };
     const stopStream = stream => stream?.getTracks().forEach(track => track.stop());
+    function cameraProjection(frameWidth, frameHeight) {
+      const {width, height, left, top} = video.getBoundingClientRect();
+      // The preview's object-fit cover scales uniformly and clips around the center.
+      const scale = Math.max(width / frameWidth, height / frameHeight);
+      return {width, height, scale, left, top,
+        offsetX: (width - frameWidth * scale) / 2, offsetY: (height - frameHeight * scale) / 2};
+    }
+    function chooseChainBox(boxes, width, height, point) {
+      const [x, y] = point || [.5, .5];
+      const view = cameraProjection(width, height);
+      const visibleX = -view.offsetX / (width * view.scale), visibleY = -view.offsetY / (height * view.scale);
+      let nearest = null, distance = Infinity;
+      for (const box of boxes) {
+        const [left, top, w, h] = box;
+        if (left + w <= visibleX || left >= 1 - visibleX || top + h <= visibleY || top >= 1 - visibleY) continue;
+        if (point && (x < left || x > left + w || y < top || y > top + h)) continue;
+        const centerDistance = Math.hypot((left + w / 2 - x) * width, (top + h / 2 - y) * height);
+        if (centerDistance < distance) {
+          nearest = box;
+          distance = centerDistance;
+        }
+      }
+      return nearest;
+    }
+    video.addEventListener('click', event => {
+      const session = cameraSession;
+      if (!session || !chainMode.checked || shutter.disabled || !liveOutlines) return;
+      const {width, height, boxes} = liveOutlines;
+      const {scale, left, top, offsetX, offsetY} = cameraProjection(width, height);
+      const point = [(event.clientX - left - offsetX) / (width * scale),
+        (event.clientY - top - offsetY) / (height * scale)];
+      session.target = chooseChainBox(boxes, width, height, point) ? point : null;
+      drawCameraOutlines();
+    });
     function drawCameraOutlines() {
       if (!liveOutlines?.boxes.length) {
         if (cameraOutlines.width) cameraOutlines.width = cameraOutlines.height = 0;
         return;
       }
-      const {width, height} = video.getBoundingClientRect();
-      if (!width || !height) return;
       const {width: frameWidth, height: frameHeight, boxes} = liveOutlines;
+      const {width, height, scale, offsetX, offsetY} = cameraProjection(frameWidth, frameHeight);
+      if (!width || !height) return;
       const density = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.round(width * density), pixelHeight = Math.round(height * density);
       if (cameraOutlines.width !== pixelWidth) cameraOutlines.width = pixelWidth;
@@ -723,37 +778,46 @@
       const context = cameraOutlines.getContext('2d');
       context.setTransform(density, 0, 0, density, 0, 0);
       context.clearRect(0, 0, width, height);
-      // The preview's object-fit cover scales uniformly and clips around the center.
-      const scale = Math.max(width / frameWidth, height / frameHeight);
-      const offsetX = (width - frameWidth * scale) / 2;
-      const offsetY = (height - frameHeight * scale) / 2;
-      context.beginPath();
-      for (const box of boxes) {
+      const selected = chainMode.checked ? chooseChainBox(boxes, frameWidth, frameHeight, cameraSession?.target) : null;
+      const trace = box => {
         window.cardOutline(box, frameWidth, frameHeight).forEach(([x, y], index) => {
           if (index) context.lineTo(offsetX + x * scale, offsetY + y * scale);
           else context.moveTo(offsetX + x * scale, offsetY + y * scale);
         });
         context.closePath();
-      }
+      };
+      context.beginPath();
+      boxes.forEach(trace);
       context.strokeStyle = 'rgb(0 0 0 / .75)';
       context.lineWidth = 4;
       context.stroke();
       context.strokeStyle = '#ffbf60';
       context.lineWidth = 2;
       context.stroke();
+      if (selected) {
+        context.beginPath();
+        trace(selected);
+        context.strokeStyle = '#91f5c8';
+        context.lineWidth = 3;
+        context.stroke();
+      }
     }
     function scheduleCameraOutlines(delay = 700) {
       if (!cameraSession || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
       outlineTimer = setTimeout(updateCameraOutlines, delay);
     }
-    function clearCameraOutlines() {
+    function pauseCameraOutlines() {
       outlineVersion++;
       clearTimeout(outlineTimer);
       outlineTimer = null;
+    }
+    function clearCameraOutlines() {
+      pauseCameraOutlines();
       liveOutlines = null;
       drawCameraOutlines();
     }
     function cameraSourceResized() {
+      if (cameraSession) cameraSession.target = null;
       clearCameraOutlines();
       scheduleCameraOutlines(0);
     }
@@ -822,6 +886,7 @@
     function closeCamera() {
       if (!cameraSession) return;
       stopStream(cameraSession.stream);
+      for (const {frame} of cameraSession.captures) frame.width = frame.height = 0;
       cameraSession = null;
       video.srcObject = null;
       if (document.fullscreenElement === cameraSurface) void document.exitFullscreen().catch(() => {});
@@ -829,20 +894,42 @@
       cameraViewport(false);
       $('camera').disabled = false;
     }
-    $('close-camera').onclick = closeCamera;
+    function updateCameraMode() {
+      const count = cameraSession?.captures.length || 0;
+      cameraSurface.dataset.mode = chainMode.checked ? 'chain' : autoscan.checked ? 'autoscan' : 'mass';
+      shutter.setAttribute('aria-label', chainMode.checked ? 'Capture card' : autoscan.checked ? 'Start Autoscan' : 'Take photo');
+      doneChain.hidden = !chainMode.checked;
+      doneChain.disabled = shutter.disabled || !count;
+      closeCameraButton.toggleAttribute('data-pending', count > 0);
+      closeCameraButton.textContent = count ? 'Cancel' : '×';
+      closeCameraButton.setAttribute('aria-label', count ? 'Cancel Chain Scan' : 'Close camera');
+      if (!shutter.disabled) {
+        $('camera-status').textContent = count ? `${count} ${count === 1 ? 'card' : 'cards'} captured.` :
+          chainMode.checked ? 'Center a card or tap an outline.' : '';
+      }
+      drawCameraOutlines();
+    }
+    closeCameraButton.onclick = closeCamera;
+    doneChain.onclick = () => {
+      if (doneChain.disabled || !cameraSession?.captures.length) return;
+      const captures = cameraSession.captures.splice(0);
+      closeCamera();
+      void reviewChain(captures);
+    };
     cameraView.oncancel = event => { event.preventDefault(); closeCamera(); };
     addEventListener('pagehide', closeCamera);
-    modes.forEach(mode => {
-      mode.onchange = () => shutter.setAttribute('aria-label',
-        autoscan.checked ? 'Start Autoscan' : 'Take photo');
-    });
-    $('camera').onclick = async () => {
-      const session = {stream: null};
+    modes.forEach(mode => { mode.onchange = updateCameraMode; });
+    $('camera').onclick = () => openCamera();
+    async function openCamera(mode) {
+      if (cameraSession) return;
+      if (mode === 'chain') chainMode.checked = true;
+      const session = {stream: null, captures: [], target: null};
       cameraSession = session;
       $('camera').disabled = true;
       shutter.disabled = true;
       modes.forEach(mode => { mode.disabled = false; });
       $('camera-status').textContent = 'Opening camera…';
+      updateCameraMode();
       try {
         cameraView.showModal();
         cameraViewport(true);
@@ -859,14 +946,14 @@
         await video.play();
         if (cameraSession !== session) return;
         shutter.disabled = false;
-        $('camera-status').textContent = '';
+        updateCameraMode();
         scheduleCameraOutlines(0);
       } catch (_) {
         if (cameraSession !== session) return;
         closeCamera();
         $('status').textContent = 'Camera unavailable. Choose a photo instead.';
       }
-    };
+    }
     async function sampleAutoscan(session) {
       const start = performance.now();
       const frames = [];
@@ -970,12 +1057,64 @@
         if (current()) $('camera').disabled = false;
       }
     }
+    function stageChainCard(frame, box) {
+      const [x, y, w, h] = box;
+      // Keep each card at camera detail with a little context around its outline.
+      const left = Math.max(0, Math.floor((x - .08 * w) * frame.width));
+      const top = Math.max(0, Math.floor((y - .08 * h) * frame.height));
+      const width = Math.min(frame.width, Math.ceil((x + 1.08 * w) * frame.width)) - left;
+      const height = Math.min(frame.height, Math.ceil((y + 1.08 * h) * frame.height)) - top;
+      const cropped = document.createElement('canvas');
+      const scale = Math.min(1, 720 / Math.max(width, height));
+      cropped.width = Math.max(1, Math.round(width * scale));
+      cropped.height = Math.max(1, Math.round(height * scale));
+      cropped.getContext('2d').drawImage(frame, left, top, width, height, 0, 0, cropped.width, cropped.height);
+      const point = ([px, py]) => [(px * frame.width - left) / width, (py * frame.height - top) / height];
+      const bounds = [...point([x, y]), w * frame.width / width, h * frame.height / height];
+      if (box.quad) bounds.quad = box.quad.map(point);
+      return {frame: cropped, box: bounds};
+    }
+    async function captureChainCard(session) {
+      const frame = sampleCameraFrame();
+      if (!frame) return 'Camera frame unavailable. Try again.';
+      const current = () => cameraSession === session;
+      const target = session.target;
+      try {
+        let boxes = await window.detectCardBoxes(frame).catch(() => []);
+        if (!current()) return '';
+        if (!target && (!boxes.length || hasTinyCloseupBox(frame, boxes))) {
+          const closeup = await findCameraCard(frame, current);
+          if (closeup.length) boxes = closeup;
+        }
+        if (!current()) return '';
+        const box = chooseChainBox(boxes, frame.width, frame.height, target);
+        session.target = null;
+        if (!box) return target ? 'Selected card moved. Tap its outline again.' : 'No card found. Move closer or center a card.';
+        session.captures.push(stageChainCard(frame, box));
+        return '';
+      } finally {
+        frame.width = frame.height = 0;
+      }
+    }
     shutter.onclick = async () => {
       const session = cameraSession;
       if (!session || shutter.disabled) return;
       shutter.disabled = true;
-      clearCameraOutlines();
       modes.forEach(mode => { mode.disabled = true; });
+      if (chainMode.checked) {
+        pauseCameraOutlines();
+        doneChain.disabled = true;
+        $('camera-status').textContent = 'Capturing card…';
+        const error = await captureChainCard(session).catch(() => 'Could not capture a card. Try again.');
+        if (cameraSession !== session) return;
+        shutter.disabled = false;
+        modes.forEach(mode => { mode.disabled = session.captures.length > 0; });
+        updateCameraMode();
+        if (error) $('camera-status').textContent = error;
+        scheduleCameraOutlines(0);
+        return;
+      }
+      clearCameraOutlines();
       try {
         let frames;
         if (autoscan.checked) {
@@ -996,6 +1135,11 @@
         scheduleCameraOutlines(0);
       }
     };
+    async function readScanCard(frame, box) {
+      const result = await window.recognizeCardBox(frame, box, catalog, true).catch(() => ({name: '', candidates: []}));
+      return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
+        quantity: 1, counters: new Map(), box, pileTitles: 0});
+    }
     async function showBoardMatches(frame, detections, current) {
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
       if (!current()) return;
@@ -1003,28 +1147,18 @@
       const cards = [], regions = [];
       for (const bbox of boxes) drawBox(ctx, bbox, '');
       if (boxes.length) $('status').textContent = `${boxes.length} card regions found. Reading names...`;
-      const recognize = async box => {
-        const result = await window.recognizeCardBox(frame, box, catalog, true);
-        return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
-          quantity: 1, counters: new Map(), box, pileTitles: 0});
-      };
-      const previewGuess = async box => {
-        if (!current()) return '';
-        const result = await window.recognizeCardBox(frame, box, catalog, false, false);
-        return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
-      };
       const basicLand = /^(?:Snow-Covered )?(?:Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
       for (const group of groups) {
         if (!current()) return;
         const frontBox = group.find(box => box.stackFace);
-        const front = frontBox ? await recognize(frontBox) : null;
+        const front = frontBox ? await readScanCard(frame, frontBox) : null;
         const landName = front?.name || front?.stackLand;
         const pile = landName && !front.tokenId && basicLand.test(landName) ? front : null;
         const pileIndex = cards.length;
         if (pile) cards.push(pile);
         for (const box of group) {
           if (!current()) return;
-          const card = box === frontBox ? front : await recognize(box);
+          const card = box === frontBox ? front : await readScanCard(frame, box);
           const sameLand = box.partial === 'visible-title' && (!card.name || !card.tokenId && card.name === landName);
           if (pile && (card === pile || sameLand)) {
             if (card !== pile) {
@@ -1039,12 +1173,65 @@
         }
       }
       if (!current()) return;
-      scanCards = cards;
+      const review = {frame, cards, regions};
+      reviewFrames.push(review);
+      if (cards.length) writeScanNames(cards, true);
+      showScanReview(review);
+    }
+
+    async function reviewChain(captures) {
+      if (!captures.length) return;
+      const version = ++photoVersion;
+      const current = () => version === photoVersion;
+      manualCrop.reset();
+      activeReview = null;
+      photo = photoFrame = null;
+      $('camera').disabled = $('continue-chain').disabled = true;
+      try {
+        const next = [];
+        const chainStart = reviewFrames.filter(review => review.chain).length;
+        for (const capture of captures) {
+          if (!current()) return;
+          $('status').textContent = `Reading Chain Scan card ${next.length + 1} of ${captures.length}…`;
+          const {frame, box} = capture;
+          const card = await readScanCard(frame, box);
+          next.push({frame, cards: [card], regions: [{box, owner: 0}], chain: chainStart + next.length + 1});
+        }
+        if (!current()) return;
+        reviewFrames.push(...next);
+        for (const {cards} of next) updateScanName(cards[0]);
+        const pending = next.find(review => !review.cards[0].name);
+        showScanReview(pending || next.at(-1), 0);
+      } catch (_) {
+        if (current()) {
+          if (reviewFrames.length) showScanReview(reviewFrames.at(-1));
+          $('status').textContent = 'Could not read the Chain Scan. Open the camera to try again.';
+        }
+      } finally {
+        if (current()) $('camera').disabled = false;
+        $('continue-chain').disabled = false;
+      }
+    }
+
+    function showScanReview(review, selected = review.cards.findIndex(card => !card.name && !card.skipped)) {
+      const {frame, cards, regions} = review;
+      manualCrop.reset();
+      activeReview = review;
+      const version = photoVersion;
+      const current = () => activeReview === review && photoVersion === version;
+      showFrozen(frame);
+      $('continue-chain').hidden = false;
+      const recognize = box => readScanCard(frame, box);
+      const previewGuess = async box => {
+        if (!current()) return '';
+        const result = await window.recognizeCardBox(frame, box, catalog, false, false);
+        return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
+      };
+      const updateStatus = () => countStatus(scanCards(), reviewFrames.reduce((sum, item) => sum + item.regions.length, 0));
       const syncNames = card => {
         updateScanName(card);
-        countStatus(cards, regions.length);
+        updateStatus();
       };
-      let selected = cards.findIndex(card => !card.name);
       let targets;
       function openCard(index) {
         if (!current() || cards[index].skipped) return;
@@ -1052,14 +1239,45 @@
         renderReview();
         $('suggestions').querySelector('h3').focus();
       }
+      function openEntry(item, index) {
+        if (item === review) openCard(index);
+        else {
+          showScanReview(item, index);
+          $('suggestions').querySelector('h3').focus();
+        }
+      }
+      function advanceReview() {
+        const pending = card => !card.name && !card.skipped;
+        const next = cards.findIndex(pending);
+        if (next < 0) {
+          const other = reviewFrames.find(item => item !== review && item.cards.some(pending));
+          if (other) { openEntry(other, other.cards.findIndex(pending)); return; }
+        }
+        selected = next;
+        renderReview();
+      }
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
       }
       function renderReviewedCards() {
         const reviewed = $('reviewed-list');
+        const pending = $('pending-scan-list');
         reviewed.replaceChildren();
-        cards.forEach((card, index) => {
-          if (!card.name) return;
+        pending.replaceChildren();
+        for (const itemReview of reviewFrames) itemReview.cards.forEach((card, index) => {
+          if (card.skipped) return;
+          if (!card.name) {
+            if (!itemReview.chain) return;
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            const scan = index ? `${itemReview.chain}.${index + 1}` : itemReview.chain;
+            button.textContent = card.guess ? `Review ${entryLabel(cardChoice(card))}` : `Review scan ${scan}`;
+            button.onclick = () => openEntry(itemReview, index);
+            item.append(button);
+            pending.append(item);
+            return;
+          }
           const name = entryLabel(card);
           const item = document.createElement('li');
           const remove = document.createElement('button');
@@ -1069,19 +1287,20 @@
           remove.onclick = () => {
             card.name = card.guess = '';
             card.skipped = true;
-            if (selected === index) selected = cards.findIndex(item => !item.name && !item.skipped);
             syncNames(card);
-            renderReview();
+            if (itemReview === review && selected === index) advanceReview();
+            else renderReview();
           };
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = withQuantity(name, card.quantity);
           button.setAttribute('aria-label', `Edit ${name}`);
-          button.onclick = () => openCard(index);
+          button.onclick = () => openEntry(itemReview, index);
           item.append(button, remove);
           reviewed.append(item);
         });
         $('reviewed').hidden = !reviewed.children.length;
+        $('pending-scans').hidden = !pending.children.length;
       }
       function renderOutlines(editing = false) {
         if (!current()) return;
@@ -1123,9 +1342,8 @@
           Object.assign(card, {name, tokenId, tokenTypes: types});
           card.guess = '';
           card.skipped = !name;
-          selected = cards.findIndex(item => !item.name && !item.skipped);
           syncNames(card);
-          renderReview();
+          advanceReview();
         };
         const options = new Map();
         if (active) options.set(name, card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId) || active);
@@ -1219,8 +1437,7 @@
           renderReviewedCards();
         }));
       }
-      if (cards.length) writeScanNames(cards, true);
-      countStatus(cards, regions.length);
+      updateStatus();
       renderTargets();
       renderReview();
       manualCrop.setFrame(frame, async box => {
@@ -1235,6 +1452,8 @@
       }, {preview: previewGuess, onEditing: editing => {
         $('suggestions').inert = editing;
         $('reviewed').inert = editing;
+        $('pending-scans').inert = editing;
+        $('continue-chain').hidden = editing || !activeReview;
         renderOutlines(editing);
       }});
     }
@@ -1325,7 +1544,7 @@
     }
     function tokenBoardTypes(tokenCounts) {
       const remaining = new Map(tokenCounts), entries = [];
-      for (const card of scanCards) {
+      for (const card of scanCards()) {
         const choice = cardChoice(card);
         if (!choice?.tokenId) continue;
         const count = Math.min(card.quantity, remaining.get(choice.name) || 0);
@@ -1420,7 +1639,7 @@
       const entries = $('cards').value;
       const {counts: countsOnBoard, tokens, tokenTotal, total} = boardCounts(entries);
       const names = [...countsOnBoard.keys()];
-      const counterNotes = scanCards.flatMap(card => {
+      const counterNotes = scanCards().flatMap(card => {
         const choice = cardChoice(card);
         if (!choice || !(choice.tokenId ? tokens : countsOnBoard).has(choice.name) || !card.counters.size) return [];
         const counts = [...card.counters.values()].map(counter => `${counter.name} ${counter.count}`);

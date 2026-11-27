@@ -391,3 +391,7 @@ Card review can reopen the detected polygon for adjustment and update the same e
 The browser loads the paper token title and artwork indexes for lookup, scan review and analysis. Tokens carry their own IDs and contribute to permanent-type counts. On a rotated phone, the shutter stays by the original portrait-bottom edge while Photo and Autoscan remain at the bottom of the rotated viewport.
 
 The crop workspace enlarges smaller selections by up to 3× and uses a five-pixel green marker for the active corner. The live camera preview outlines the current detector proposals while the user frames the board.
+
+### Chain Scan
+
+The camera opens in Chain Scan by default. Each shutter press saves the selected or centered card and keeps the preview running. Done sends the captures to the same matcher and board editor as a Mass Scan. Review shows the entries in capture order and keeps each captured crop available for correction. Continue Chain Scan appends new entries to the current board.

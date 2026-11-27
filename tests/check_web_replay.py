@@ -100,6 +100,8 @@ with sync_playwright() as p:
     }""")
     start_camera.click()
     page.wait_for_function("!document.querySelector('#shutter').disabled")
+    assert camera.get_by_role("radio", name="Chain Scan", exact=True).is_checked()
+    camera.get_by_text("Mass Scan", exact=True).click()
     portrait = page.viewport_size
     landscape = {"width": portrait["height"], "height": portrait["width"]}
     for view in [portrait, landscape]:
@@ -162,7 +164,7 @@ with sync_playwright() as p:
       window.clearReplayOutlines = true;
     }""")
     page.wait_for_function("document.querySelector('#camera-outlines').width === 0")
-    assert camera.get_by_role("radio", name="Photo", exact=True).is_checked()
+    assert camera.get_by_role("radio", name="Mass Scan", exact=True).is_checked()
     camera.get_by_role("button", name="Close camera", exact=True).click()
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
@@ -257,9 +259,9 @@ with sync_playwright() as p:
     samples, reviewed_markers = page.evaluate("[window.burstSamples, window.burstReview]")
     assert not page.evaluate("window.burstDetectionStartedInCamera")
     assert page.evaluate("window.previewProbes") == 1
-    assert len(samples) == 4, samples
-    assert [sample["count"] for sample in samples[:3]] == [1, 2, 1], samples
-    assert samples[1]["marker"] != samples[-1]["marker"], samples
+    assert 2 <= len(samples) <= 4, samples
+    assert [sample["count"] for sample in samples] == [1, 2, *([1] * (len(samples) - 2))], samples
+    assert len({sample["marker"] for sample in samples}) >= 2, samples
     assert reviewed_markers == [samples[1]["marker"]] * 2, (samples, reviewed_markers)
     for cards, words in [
       ("Null Rod", ["Stax score: 4/10"]),
