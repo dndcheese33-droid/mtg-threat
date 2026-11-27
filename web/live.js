@@ -136,6 +136,35 @@
     return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
   };
 
+  window.cardFrameGlare = (frame, boxes) => {
+    if (!boxes.length) return 0;
+    const reduced = document.createElement('canvas');
+    const scale = Math.min(1, 640 / Math.max(frame.width, frame.height));
+    const width = reduced.width = Math.max(1, Math.round(frame.width * scale));
+    const height = reduced.height = Math.max(1, Math.round(frame.height * scale));
+    const context = reduced.getContext('2d', {willReadFrequently: true});
+    context.drawImage(frame, 0, 0, width, height);
+    const rgba = context.getImageData(0, 0, width, height).data;
+    let clipped = 0, samples = 0;
+    for (const box of boxes) {
+      const [topLeft, topRight, bottomRight, bottomLeft] = window.cardOutline(box, width, height);
+      // Sample within the card edges so a light playmat does not count as glare.
+      for (let row = 1; row < 24; row++) for (let column = 1; column < 16; column++) {
+        const u = column / 16, v = row / 24;
+        const interpolate = axis => (1-v) * ((1-u)*topLeft[axis] + u*topRight[axis]) +
+          v * ((1-u)*bottomLeft[axis] + u*bottomRight[axis]);
+        const x = Math.floor(interpolate(0)), y = Math.floor(interpolate(1));
+        if (x < 0 || x >= width || y < 0 || y >= height) continue;
+        const i = 4 * (y * width + x);
+        const min = Math.min(rgba[i], rgba[i+1], rgba[i+2]);
+        const max = Math.max(rgba[i], rgba[i+1], rgba[i+2]);
+        if (min >= 235 && max - min <= 18) clipped++;
+        samples++;
+      }
+    }
+    return samples ? clipped / samples : 0;
+  };
+
   async function canonicalCrop(image, bbox, highDetail) {
     const crop = document.createElement('canvas');
     const [x, y, w, h] = bbox;
