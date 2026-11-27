@@ -1,1 +1,1 @@
-Add print-aware review, commander combo sections and multiplayer threat summaries
+Fix Battle for Zendikar basic recognition and add card rotation in review

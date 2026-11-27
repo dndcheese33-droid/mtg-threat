@@ -87,6 +87,8 @@ Optional value scoring uses transient Scryfall named-card API prices only when `
 ## Recognition artwork input
 
 The Scryfall Unique Artwork manifest advertises 39,387,242 compressed bytes for the 2026-11-25 snapshot. An artwork index run streams small card renders individually into memory and retains only derived descriptors and printing IDs. Network traffic scales with artwork count. Card art belongs to its respective rights holders and is excluded from web assets. [Scryfall bulk data](https://scryfall.com/docs/api/bulk-data) · [Scryfall image documentation](https://scryfall.com/docs/api/images)
+
+The November 25 Scryfall Oracle Tags bulk manifest reports 6,135,828 compressed bytes. Scryfall distributes these community annotations through its public API. The manifest does not specify a standalone license. The raw archive stays local. The web app uses an index of tag slugs and card assignments with links back to their source. [Oracle Tags manifest](https://api.scryfall.com/bulk-data/oracle-tags) · [Scryfall API documentation](https://scryfall.com/docs/api)
 ## Optional recognition experiment input
 
 SqueezeNet 1.1 opset 7 ONNX is a 4,956,208-byte pretrained ImageNet model from the ONNX Model Zoo. The repository uses Apache-2.0. This model runs locally for a separate development benchmark. It is not included in the browser or production recognizer. [Model Zoo entry](https://github.com/onnx/models/tree/main/validated/vision/classification/squeezenet) · [Repository license](https://github.com/onnx/models/blob/main/LICENSE)

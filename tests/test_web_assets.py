@@ -4,6 +4,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BFZ_MOUNTAIN_268 = "11c94acd-ad60-4aec-b11b-f4dc4a9adfbc"
 
 
 class ElementIdParser(HTMLParser):
@@ -25,6 +26,17 @@ def read_script_payload(path, global_name):
     prefix = f"window.{global_name} = "
     assert script.startswith(prefix)
     return json.loads(script[len(prefix):].rstrip().removesuffix(";"))
+
+
+def test_full_art_battle_for_zendikar_prints_are_exported():
+    rows = read_script_payload(ROOT / "web/data/basic_land_art.js", "MTG_BASIC_LAND_ART")
+    prints = {row[3]: (row[0], row[4]) for row in rows if len(row) == 5}
+    assert len({row[3] for row in rows}) == len(rows)
+    assert prints[BFZ_MOUNTAIN_268][0] == "Mountain"
+    assert len(prints) == 25
+    for name in ("Plains", "Island", "Swamp", "Mountain", "Forest"):
+        assert sum(land == name for land, _ in prints.values()) == 5
+    assert all(len(bytes.fromhex(grid)) == 16 * 20 for _, grid in prints.values())
 
 
 def test_static_web_assets_are_bounded_and_consistent():

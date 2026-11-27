@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from test_web_assets import BFZ_MOUNTAIN_268
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -82,6 +83,7 @@ with sync_playwright() as p:
     page.locator("#analyze").click()
     missing_lattice = page.locator('#combo-details a[href$="/combo/3263-5089/"]')
     assert missing_lattice.inner_text(timeout=35000) == "Mycosynth Lattice"
+    page.close()
     closeup.goto((root / "web/index.html").as_uri())
     command_tower = min(root / "data/card-images" / (row["scryfall_id"] + ".jpg")
                         for row in entries if row["name"] == "Command Tower"
@@ -91,14 +93,22 @@ with sync_playwright() as p:
     if not closeup.get_by_role("button", name="Edit Command Tower", exact=True).count():
         closeup.get_by_role("button", name="Command Tower", exact=True).click(timeout=20000)
     assert closeup.locator("#cards").input_value() == "Command Tower"
+    closeup.close()
 
     saved_board = root / ".cache/live_scan/nexigo_highres.png"
     if saved_board.is_file():
         real = edge.new_page()
+        # Test the exact reference match even when the OCR CDN is unavailable.
+        real.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+            window.scanCardTitle = async () => [];
+        });""")
         real.goto((root / "web/index.html").as_uri())
+        real.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
         real.locator("#upload").set_input_files(saved_board)
         real.locator("#suggestions h3").wait_for(timeout=80000)
         assert "cards found" in real.locator("#status").inner_text()
+        mountain = real.get_by_role("button", name="Edit Mountain", exact=True)
+        mountain.wait_for()
         for _ in range(20):
             if real.get_by_role("button", name="Edit Magda, Brazen Outlaw").count():
                 break
@@ -111,6 +121,10 @@ with sync_playwright() as p:
                 break
             skip.click()
         assert "Magda, Brazen Outlaw" in real.locator("#reviewed-list").inner_text()
+        mountain.click()
+        mountain_preview = real.get_by_role("button", name="Mountain", exact=True).locator("img")
+        assert BFZ_MOUNTAIN_268 in mountain_preview.get_attribute("src")
+        real.close()
 
     # A second upload made during a scan must discard the first result.
     upload_page = edge.new_page()
@@ -134,6 +148,7 @@ with sync_playwright() as p:
     upload_page.locator("#upload").set_input_files(uploads[1])
     upload_page.get_by_role("button", name="Edit Command Tower", exact=True).wait_for(timeout=15000)
     assert upload_page.locator("#cards").input_value() == "Command Tower"
+    upload_page.close()
     guess_page = edge.new_page(viewport={"width": 390, "height": 844})
     guess_page.goto((root / "web/index.html").as_uri())
     guess_page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
@@ -144,7 +159,14 @@ with sync_playwright() as p:
       window.recognizeCardBox = async (_, box) => box[0] < .3
         ? {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]}
         : {name:'', candidates:[{name:'Command Tower',score:.70}]};
+      window.matchCard = async (image, catalog, ocr) => {
+        window.rematched.push([image.width, image.height, ocr]);
+        return image.width > image.height
+          ? {name:'', candidates:[{name:'Arcane Signet',score:.74}]}
+          : {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]};
+      };
       const draw = CanvasRenderingContext2D.prototype.rotate;
+      window.rematched = [];
       window.angles = [];
       CanvasRenderingContext2D.prototype.rotate = function(angle) {
         if (this.canvas.id === 'frozen') window.angles.push(angle);
@@ -166,6 +188,19 @@ with sync_playwright() as p:
         "images => images.map(image => image.src)"))
     assert crop.bounding_box()["x"] < guess_page.locator(".choices").bounding_box()["x"]
     assert guess_page.evaluate("angles.some(angle => Math.abs(angle) > .05)")
+    original_crop = crop.evaluate("canvas => canvas.toDataURL()")
+    rotate = guess_page.get_by_role("button", name="Rotate and rematch", exact=True)
+    rotate.click()
+    guess_page.get_by_role("heading", name="Best guess: Arcane Signet").wait_for()
+    assert crop.get_attribute("width") == "504"
+    assert crop.get_attribute("height") == "360"
+    assert crop.evaluate("canvas => canvas.toDataURL()") != original_crop
+    assert guess_page.locator("#reviewed-list li").count() == 0
+    rotate.click()
+    guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
+    assert crop.get_attribute("width") == "360"
+    assert crop.get_attribute("height") == "504"
+    assert guess_page.evaluate("window.rematched") == [[504, 360, True], [360, 504, True]]
     guess_page.get_by_role("button", name="Arcane Signet", exact=True).click()
     guess_page.get_by_role("heading", name="Best guess: Command Tower").wait_for()
     guess_page.get_by_role("combobox", name="Enter another card name").fill("Island")
@@ -183,6 +218,7 @@ with sync_playwright() as p:
     assert guess_page.locator("#reviewed-list li").count() == 1
     assert guess_page.locator("#reviewed-list li button").last.inner_text() == "\u00d7"
     assert not guess_page.locator("#scan").count()
+    guess_page.close()
     table = edge.new_page()
     table.goto((root / "web/index.html").as_uri())
     table.get_by_role("heading", name="Player 1's Board", exact=True).wait_for()

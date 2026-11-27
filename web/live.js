@@ -204,6 +204,34 @@
   window.cardReviewCrop = async (result, frame, bbox) =>
     reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
 
+  function rotatedCrop(crop, quarterTurns) {
+    const rotated = document.createElement('canvas');
+    const sideways = quarterTurns % 2;
+    rotated.width = sideways ? crop.height : crop.width;
+    rotated.height = sideways ? crop.width : crop.height;
+    const context = rotated.getContext('2d');
+    context.translate(rotated.width / 2, rotated.height / 2);
+    context.rotate(quarterTurns * Math.PI / 2);
+    context.drawImage(crop, -crop.width / 2, -crop.height / 2);
+    return rotated;
+  }
+
+  async function matchPartialCard(crop, catalog, region) {
+    const candidates = (await window.cardTextCandidates(crop, catalog, region, true))
+      .filter(candidate => candidate.score >= .72);
+    const first = candidates[0];
+    const name = region === 'visible-title' && first?.score === 1 && first.ocrConfidence >= 75 ? first.name : '';
+    return {name, candidates};
+  }
+
+  window.rotateCardMatch = async (crop, catalog, partial) => {
+    const rotated = rotatedCrop(crop, 1);
+    const result = partial ? await matchPartialCard(rotated, catalog, partial) :
+      await window.matchCard(rotated, catalog, true);
+    reviewCrops.set(result, rotated);
+    return result;
+  };
+
   window.splitVisibleCards = async (frame, box) => {
     if (!box.quad || box.partial) return [box];
     const quad = window.cardOutline(box, frame.width, frame.height);
@@ -263,24 +291,13 @@
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (bbox.partial) {
-        const titleOnly = bbox.partial === 'visible-title';
-        const candidates = (await window.cardTextCandidates(crop, catalog, bbox.partial, true))
-          .filter(candidate => candidate.score >= .72);
-        const first = candidates[0];
-        return withCrop({name: titleOnly && first?.score === 1 && first.ocrConfidence >= 75 ? first.name : '',
-          candidates}, crop);
+        return withCrop(await matchPartialCard(crop, catalog, bbox.partial), crop);
       }
       let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
       if (primary.name || !ocr) return withCrop(primary, crop);
 
       let oriented = crop;
-      const inverted = document.createElement('canvas');
-      inverted.width = crop.width;
-      inverted.height = crop.height;
-      const flipped = inverted.getContext('2d');
-      flipped.translate(crop.width, crop.height);
-      flipped.rotate(Math.PI);
-      flipped.drawImage(crop, 0, 0);
+      const inverted = rotatedCrop(crop, 2);
       const rotated = await window.matchCardArtwork(inverted);
       if (rotated[0]?.score >= .71 && rotated[0].score > (primary.candidates[0]?.score || 0) + .02) {
         const result = await window.matchCard(inverted, catalog, true, false, expanded);

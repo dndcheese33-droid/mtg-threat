@@ -58,8 +58,9 @@
   }
   const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
   const indexes = new Map();
+  const decodeBytes = hex => Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16));
   const decode = ([name, hex, penalty = 0, printId]) =>
-    [name, Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)), penalty, printId];
+    [name, decodeBytes(hex), penalty, printId];
   function loadIndex(expanded) {
     const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
     const shards = expanded ? window.MTG_AUG_SHARDS : window.MTG_ART_SHARDS;
@@ -82,9 +83,16 @@
     }
     return indexes.get(key);
   }
-  window.matchCardArtwork = async (image, expanded = false) => {
+  window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false) => {
     const entries = await loadIndex(expanded);
-    return artworkRanks(image, entries);
+    let ranked = artworkRanks(image, entries);
+    if (expanded) return ranked;
+    if (checkFullBleed && (ranked[0]?.score || 0) < .87) {
+      const land = fullArtLand(image, ranked);
+      if (land) ranked = [land, ...ranked.filter(item => item.name !== land.name)].slice(0, 15);
+    }
+    const printing = fullArtPrinting(image, ranked[0]);
+    return printing ? [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
   };
   function artworkRanks(image, entries, fullBleed = false, shortlist) {
     if (!entries.length) return [];
@@ -114,6 +122,7 @@
   let basicLandIndex;
   function fullArtLand(image, artwork) {
     basicLandIndex ??= (window.MTG_BASIC_LAND_ART || []).map(decode);
+    if (!basicLandIndex.length) return null;
     const inset = document.createElement('canvas');
     inset.width = image.width;
     inset.height = image.height;
@@ -130,6 +139,89 @@
     const score = Math.min(.91, lead.score - .012);
     return score > (artwork[0]?.score || 0) ? {...lead, score} : null;
   }
+
+  const gridWidth = 16, gridHeight = 20;
+  const basicNames = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes']);
+  let fullArtPrintings;
+
+  function normalized(values) {
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const centered = values.map(value => value - mean);
+    const norm = Math.sqrt(centered.reduce((sum, value) => sum + value * value, 0));
+    return norm ? centered.map(value => value / norm) : centered;
+  }
+
+  function artFeatures(grid) {
+    const horizontal = [], vertical = [];
+    for (let i = 0; i < grid.length; i++) {
+      if (i % gridWidth) horizontal.push(grid[i] - grid[i - 1]);
+      if (i >= gridWidth) vertical.push(grid[i] - grid[i - gridWidth]);
+    }
+    return [normalized(grid), normalized(horizontal), normalized(vertical)];
+  }
+
+  const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+
+  function artSampler(image) {
+    const width = 160, height = 224, stride = width + 1;
+    const rgba = pixels(image, 0, 0, image.width, image.height, width, height);
+    const sums = new Float64Array(stride * (height + 1));
+    for (let y = 0; y < height; y++) {
+      let row = 0;
+      for (let x = 0; x < width; x++) {
+        const i = 4 * (y * width + x);
+        row += .299 * rgba[i] + .587 * rgba[i+1] + .114 * rgba[i+2];
+        const index = (y+1) * stride + x + 1;
+        sums[index] = sums[index - stride] + row;
+      }
+    }
+    return (inset, dx, dy) => {
+      const scale = 1 - 2 * inset;
+      const left = (inset + dx) * width + 22 * scale;
+      const top = (inset + dy) * height + 29 * scale;
+      const stepX = 116 * scale / gridWidth, stepY = 155 * scale / gridHeight;
+      const grid = [];
+      for (let y = 0; y < gridHeight; y++) {
+        const y0 = Math.round(top + y * stepY), y1 = Math.round(top + (y+1) * stepY);
+        for (let x = 0; x < gridWidth; x++) {
+          const x0 = Math.round(left + x * stepX), x1 = Math.round(left + (x+1) * stepX);
+          const sum = sums[y1*stride+x1] - sums[y1*stride+x0] - sums[y0*stride+x1] + sums[y0*stride+x0];
+          grid.push(sum / ((x1-x0) * (y1-y0)));
+        }
+      }
+      return artFeatures(grid);
+    };
+  }
+
+  function fullArtPrinting(image, first) {
+    if (first?.score >= .80 && !basicNames.has(first.name)) return null;
+    fullArtPrintings ??= (window.MTG_BASIC_LAND_ART || []).filter(row => row[4]).map(([name, , , printId, grid]) =>
+      ({name, printId, features: artFeatures(Array.from(decodeBytes(grid)))}));
+    if (!fullArtPrintings.length) return null;
+
+    // Match the light and dark structure inside the art. A few offsets allow
+    // for glossy sleeve edges and perspective crops that include the playmat.
+    const sample = artSampler(image);
+    const scores = fullArtPrintings.map(() => -1);
+    for (const inset of [0, .025, .05]) {
+      for (const [dx, dy] of [[0, 0], [-.025, 0], [.025, 0], [0, -.035], [0, .035]]) {
+        const [light, across, down] = sample(inset, dx, dy);
+        fullArtPrintings.forEach(({features: [refLight, refAcross, refDown]}, i) => {
+          const lightMatch = dot(light, refLight);
+          if (lightMatch < .70) return;
+          const score = .65 * lightMatch + .175 * (dot(across, refAcross) + dot(down, refDown));
+          scores[i] = Math.max(scores[i], score);
+        });
+      }
+    }
+    const [lead, second] = scores.map((score, i) => ({score, i})).sort((a, b) => b.score - a.score);
+    if (lead.score < .75 || lead.score - (second?.score ?? -1) < .07) return null;
+    const {name, printId} = fullArtPrintings[lead.i];
+    const score = .64 + .26 * lead.score;
+    if (first && first.name !== name && first.score >= score) return null;
+    return {name, printId, score: first?.name === name ? Math.max(first.score, score) : score};
+  }
+
   let ocrRetryAfter = 0;
   window.cardTextCandidates = async (image, catalog, region = '', sleeveCrop = false) => {
     if (Date.now() < ocrRetryAfter) return [];
@@ -146,11 +238,7 @@
     finally { clearTimeout(timer); }
   };
   window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
-    let artwork = await window.matchCardArtwork(image);
-    if (ocr && (artwork[0]?.score || 0) < .87 && window.MTG_BASIC_LAND_ART?.length) {
-      const land = fullArtLand(image, artwork);
-      if (land) artwork = [land, ...artwork.filter(item => item.name !== land.name)].slice(0, 15);
-    }
+    let artwork = await window.matchCardArtwork(image, false, ocr);
     // Keep the live pass on the compact index. Capture and uploads can check
     // difficult synthetic views when the clean artwork score is inconclusive.
     if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {

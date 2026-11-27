@@ -359,3 +359,9 @@ The user found Karn, the Great Creator + Mycosynth Lattice absent from the web s
 - Artwork index: Full artwork index exported to web/data/art.
 
 - Iteration completed. Verified 49,928 local artwork rows across 32,723 legal names and a 25-shard web index. Completed frozen full-reference evaluation, saved-photo scoring, 29 tests and Edge fixture replay.
+
+## November 27 full-art basic-land follow-up
+
+The browser recognized the Mountain in the saved NexiGo board photo and opened the Battle for Zendikar #268 printing in review. The 33-test unit suite passed. The Edge diagnostic results and their scope are recorded in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md).
+
+Card review now has a Rotate and rematch button for uploaded photos and captured camera frames. Each click turns the selected crop 90° clockwise and refreshes its matches.

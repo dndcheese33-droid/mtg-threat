@@ -26,6 +26,7 @@
     .captured-card { margin: 0; min-width: 0; }
     .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
     .captured-card canvas { width: 100%; height: auto; margin: 0; max-height: none; }
+    .rotate-card { width: 100%; margin-top: .35rem; }
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
@@ -265,14 +266,14 @@
       button.append(title);
       return button;
     }
-    function compareCards(crop, choices) {
+    function compareCards(crop, choices, rotate) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
       captured.className = 'captured-card';
       const caption = document.createElement('figcaption');
       caption.textContent = 'Captured card';
-      captured.append(caption);
+      captured.append(caption, rotate);
       const guesses = document.createElement('div');
       const heading = document.createElement('span');
       heading.className = 'choices-label';
@@ -281,8 +282,11 @@
       comparison.append(captured, guesses);
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
-        captured.append(image);
-      }).catch(() => { caption.textContent = 'Captured card preview unavailable'; });
+        captured.insertBefore(image, rotate);
+      }).catch(() => {
+        rotate.remove();
+        caption.textContent = 'Captured card preview unavailable';
+      });
       return comparison;
     }
     const bestGuess = result => result.candidates[0]?.score >= .65 ? result.candidates[0].name : '';
@@ -471,7 +475,32 @@
           button.onclick = () => finish(name);
           choices.append(button);
         }
-        panel.append(compareCards(window.cardReviewCrop(card, frame, boxes[selected]), choices));
+        const index = selected;
+        const crop = window.cardReviewCrop(card, frame, boxes[index]);
+        const rotate = document.createElement('button');
+        rotate.type = 'button';
+        rotate.className = 'rotate-card';
+        rotate.textContent = 'Rotate and rematch';
+        rotate.onclick = async () => {
+          rotate.disabled = true;
+          rotate.textContent = 'Rematching…';
+          try {
+            const result = await window.rotateCardMatch(await crop, catalog, boxes[index].partial);
+            if (!current() || !panel.contains(rotate)) return;
+            result.guess = result.name ? '' : bestGuess(result);
+            cards[index] = result;
+            syncNames();
+            renderReview();
+            panel.querySelector('.rotate-card')?.focus();
+          } catch (_) {
+            if (current() && panel.contains(rotate)) {
+              $('status').textContent = 'Could not rematch this card. Try again or enter its name.';
+              rotate.textContent = 'Rotate and rematch';
+              rotate.disabled = false;
+            }
+          }
+        };
+        panel.append(compareCards(crop, choices, rotate));
         const form = document.createElement('form');
         const input = document.createElement('input');
         input.setAttribute('list', 'card-names');

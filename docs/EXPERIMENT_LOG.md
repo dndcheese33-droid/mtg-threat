@@ -613,3 +613,16 @@ Edge ranked all six tested full-art Mountains first in the 14-card diagnostic se
 Browser references now retain printing IDs so matching Magda or Metallic Mimic artwork opens the corresponding full-card scan. OCR title and rules candidates can narrow a second artwork search. The wider land check uses original and inset crops. On the saved NexiGo image, the stack split changed from three title fragments to two, plus the separate Cavern region. This establishes region separation on that frame, while reliable OCR of those narrow strips is unverified. Your specific physical full-art Mountain was not available as a labeled fixture.
 
 The browser fixtures exercised auto upload, editing and removing reviewed entries, print IDs, combo source links, Game Changer bracket signals, two isolated player boards, and Path to Exile advice against a visible ward creature. The score grid separates stats from explanatory notes. Synergy now uses Clock of Omens artifact targeting, Roaming Throne's conditional Dwarf trigger, and Hoverbike crew costs. No combo shards were regenerated.
+
+## Battle for Zendikar full-art printing check
+
+Edge ran the artwork matcher with OCR disabled. The 25 Battle for Zendikar full-art basics were present in the reference index, so this diagnostic measures same-print matching. The simulated sleeve cases added blur, reduced contrast and saturation, and added an uneven border.
+
+| Input | Confident correct name | Exact printing ranked first | Median match latency |
+|---|---:|---:|---:|
+| Resized to 140 × 195 | 25/25 | 25/25 | 47.5 ms |
+| Resized to 108 × 151 before simulated sleeve | 25/25 | 25/25 | 51.3 ms |
+
+Edge ranked no Battle for Zendikar reference first on the 118 other-print controls. The saved NexiGo board upload identified Mountain and showed the #268 preview. These checks used a local image fixture in place of the remote preview response. A fresh physical-camera capture is still pending. Top-five accuracy was not measured in this diagnostic.
+
+An Edge check started with the #268 reference image rendered upside down at 140 × 196. The first manual rematch produced a 196 × 140 crop. The second identified Mountain and ranked #268 first with OCR disabled. This same-print check uses an indexed image and does not measure upside-down recognition accuracy across the catalog.
