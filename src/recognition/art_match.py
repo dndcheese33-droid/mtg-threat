@@ -67,10 +67,10 @@ def _load_augmented(stamp):
 @lru_cache(maxsize=1)
 def _load_lands(stamp):
     with LANDS.open(encoding="utf-8") as source:
-        rows = [json.loads(line) for line in source if line.endswith("\n")]
+        rows = {row[0]: row[:3] for line in source if line.endswith("\n") and (row := json.loads(line))}
     if not rows:
         return (), (), np.empty((0, 52), dtype=np.uint8)
-    ids, labels, vectors = zip(*rows)
+    ids, labels, vectors = zip(*rows.values())
     data = np.frombuffer(b"".join(map(bytes.fromhex, vectors)), dtype=np.uint8).reshape(-1, 52)
     return ids, labels, data
 
