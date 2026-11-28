@@ -134,9 +134,9 @@
       return box;
     }
 
-    function sourceBox({points, turns}) {
+    function sourceBox({points, turns, frame}) {
       const original = turns ? points.map(point => rotatePoint(point, 4 - turns)) : points;
-      return cropBox(original, session.frame);
+      return cropBox(original, frame);
     }
 
     const chosenTurns = crop => crop.orientationChosen ? crop.turns : undefined;
@@ -185,7 +185,7 @@
         width: `${size}px`, height: `${size}px`});
       const pixels = Math.round((size - 4) * Math.min(2, window.devicePixelRatio || 1));
       if (loupeCanvas.width !== pixels) loupeCanvas.width = loupeCanvas.height = pixels;
-      const {frame} = session;
+      const {frame} = draft;
       const [sourceX, sourceY] = rotatePoint([x, y], (4 - draft.turns) % 4);
       const ctx = loupeContext, middle = pixels / 2, density = pixels / (size - 4);
       const scale = density * Math.max(1.25, 2.8 * photo.width / draft.width);
@@ -440,7 +440,7 @@
     });
 
     function setOrientation(turns) {
-      const {frame} = session;
+      const {frame} = draft;
       const sideways = turns % 2;
       const width = sideways ? frame.height : frame.width;
       const height = sideways ? frame.width : frame.height;
@@ -452,13 +452,14 @@
       layer.classList.toggle('rotated-photo', Boolean(turns));
     }
 
-    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0} = {}) {
+    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0, frame = session.frame} = {}) {
       const turns = ((quarterTurns % 4) + 4) % 4;
-      draft = {scan, trigger, preview};
+      draft = {scan, trigger, preview, frame};
       setOrientation(turns);
       draft.points = boxCorners(box, draft.width, draft.height, turns);
-      const {frame} = session;
       frame.setAttribute('aria-hidden', 'true');
+      layer.querySelector('canvas.crop-source')?.remove();
+      frame.classList.add('crop-source');
       layer.prepend(frame);
       settleZoom();
       syncVisibility();
@@ -514,7 +515,7 @@
     return {
       setFrame(frame, scan, {preview, onEditing} = {}) {
         const previous = session;
-        if (previous?.frame.parentElement === layer) previous.frame.remove();
+        layer.querySelector('canvas.crop-source')?.remove();
         session = {frame, scan, preview, onEditing};
         draft = null;
         start.disabled = false;
@@ -527,7 +528,7 @@
       },
       reset() {
         const previous = session;
-        if (previous?.frame.parentElement === layer) previous.frame.remove();
+        layer.querySelector('canvas.crop-source')?.remove();
         session = null;
         draft = null;
         syncVisibility(previous);

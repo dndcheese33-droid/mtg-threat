@@ -427,7 +427,6 @@
     reviewCrops.set(result, crop);
     return result;
   }
-  window.readReviewCard = matchReviewCrop;
   window.rotateCardMatch = (crop, catalog, partial) => matchReviewCrop(rotatedCrop(crop, 1), catalog, partial);
 
   window.splitVisibleCards = async (frame, box) => {

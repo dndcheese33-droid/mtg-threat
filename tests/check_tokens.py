@@ -53,6 +53,7 @@ def check_tokens(browser):
     board.fill(f"2 × {TOKEN}\nGaea's Cradle")
     page.get_by_role("button", name="Analyze board", exact=True).click()
     page.get_by_text("Tokens: 2", exact=True).wait_for()
+    assert page.get_by_text("Tokens in play: 2 × Dwarf Berserker", exact=True).is_visible()
     assert page.get_by_text("Cards: 1", exact=True).is_visible()
     assert page.get_by_text("Complete combos: 0", exact=True).is_visible()
     assert page.get_by_text("Gaea's Cradle scales with the 2 creature card(s) on this board.", exact=True).is_visible()

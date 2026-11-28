@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iTyrant scan receiver</title>
+<style>
+  body { color-scheme: light dark; max-width: 26rem; margin: 2rem auto; padding: 1rem; font: 1rem system-ui; }
+</style>
+<h1>iTyrant scan receiver</h1>
+<p role="status">Open this receiver from Send reviewed scans in iTyrant.</p>
+<script>
+  (() => {
+    const source = new URLSearchParams(location.search).get('source');
+    const status = document.querySelector('[role="status"]');
+    const sender = window.opener;
+    if (!sender || !/^https?:\/\//.test(source || '') || new URL(source).origin !== source) return;
+    status.textContent = 'Waiting for the reviewed scans…';
+    async function receive(event) {
+      if (event.source !== sender || event.origin !== source || event.data?.type !== 'ityrant-scan' ||
+          !(event.data.bytes instanceof ArrayBuffer)) return;
+      window.removeEventListener('message', receive);
+      status.textContent = 'Saving reviewed scans…';
+      try {
+        const reply = await fetch('/receive', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'},
+          body: event.data.bytes, signal: AbortSignal.timeout(45000)});
+        if (!reply.ok) throw new Error(reply.status === 401 ? 'The pairing link expired. Pair with this computer again.' :
+          reply.status === 413 ? 'The scan is too large. Try a shorter set of frames.' : 'The computer could not save this scan.');
+        const bytes = await reply.arrayBuffer();
+        sender.postMessage({type: 'ityrant-scan-saved', bytes}, source, [bytes]);
+        status.textContent = 'Reviewed scans saved. You can return to iTyrant.';
+      } catch (error) {
+        status.textContent = error.message;
+        sender.postMessage({type: 'ityrant-scan-error', message: error.message}, source);
+      }
+    }
+    window.addEventListener('message', receive);
+    sender.postMessage({type: 'ityrant-scan-ready'}, source);
+  })();
+</script>
+</html>

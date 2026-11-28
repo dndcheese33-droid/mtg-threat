@@ -264,7 +264,7 @@
         <div id="guide-panel" hidden>
           <canvas id="guide-overview" aria-label="Full board with the next scan area highlighted"></canvas>
           <select id="guide-target" aria-label="Close-up target"></select>
-          <div><button id="guide-skip" type="button">Skip area</button><button id="guide-done" type="button">Review scans</button></div>
+          <div><button id="guide-skip" type="button">Skip card</button><button id="guide-done" type="button">Review scans</button></div>
         </div>
         <div class="camera-controls">
           <p id="camera-status" role="status"></p>
@@ -320,6 +320,15 @@
     </div>
     <button id="download-scan-summary" type="button" hidden>Download scan summary</button>
     <button id="download-training" type="button" title="Includes the reviewed frames and their corrections" hidden>Download training data</button>
+    <div id="send-reviewed-scans" hidden>
+      <button id="send-scan" type="button">Send reviewed scans</button>
+      <details id="scan-connection">
+        <summary>Computer connection</summary>
+        <label>Computer pairing link <input id="scan-pair" type="password" autocomplete="off"></label>
+        <p>Sending includes the scan list and any photo frames you labeled or corrected.</p>
+      </details>
+      <p id="scan-send-status" role="status"></p>
+    </div>
     <button id="cancel-video-scan" type="button" hidden>Stop video scan</button>
   </section>
   <section>
@@ -389,10 +398,12 @@
   <script src="data/basic_land_art.js"></script>
   <script src="art.js"></script>
   <script src="live.js"></script>
+  <script src="card-region.js"></script>
   <script src="data/board-box-verifier.js"></script>
   <script src="board-boxes.js"></script>
   <script src="board-guide.js"></script>
   <script src="training-video.js"></script>
+  <script src="scan-share.js"></script>
   <script src="board-orientation.js"></script>
   <script src="manual-crop.js"></script>
   <script src="camera-tracking.js"></script>
@@ -430,9 +441,18 @@
     }
     let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null, photoZone = 'battlefield';
     const reviewFrames = [];
-    let activeReview = null, reviewOpening = null, lastDismissal = null, videoScan = null;
+    let activeReview = null, reviewOpening = null, refreshScanReview = null, lastDismissal = null, videoScan = null;
     const scanCards = () => reviewFrames.flatMap(review => review.cards);
     const trainingReviews = () => reviewFrames.filter(review => Number.isFinite(review.timestamp));
+    const pairingInput = $('scan-pair');
+    pairingInput.value = window.scanShare.pairingLink();
+    window.scanShare.savePairing(pairingInput.value);
+    pairingInput.onchange = () => {
+      try {
+        window.scanShare.savePairing(pairingInput.value.trim());
+        $('scan-send-status').textContent = '';
+      } catch (error) { $('scan-send-status').textContent = error.message; }
+    };
     function pendingScanCards() {
       const identity = card => {
         const choice = cardChoice(card);
@@ -615,8 +635,9 @@
       if (zone === 'graveyard') cards.forEach(card => updateScanName(card));
       else writeScanNames(cards, true, zone);
     }
-    function sameScannedRegion(a, b) {
-      if (a.partial !== b.partial || window.boardGuide.iou(a, b) < .82) return false;
+    function sameScannedRegion(a, b, frame) {
+      if (a.partial !== b.partial) return Boolean(frame && window.cardRegion.panelOf(frame, a.partial ? a : b, a.partial ? b : a));
+      if (window.boardGuide.iou(a, b) < .82) return false;
       const first = window.cardOutline(a, 1, 1), second = window.cardOutline(b, 1, 1);
       const dx = .12 * Math.min(a[2], b[2]), dy = .12 * Math.min(a[3], b[3]);
       return first.every(([x, y], i) => Math.abs(x - second[i][0]) <= dx && Math.abs(y - second[i][1]) <= dy);
@@ -640,10 +661,11 @@
       return reviewFrames.flatMap(review => {
         const items = review.cards.map((card, index) => ({card, review, index})).filter(({card}) => eligible(card));
         items.sort(({card: a}, {card: b}) => Number(edited(b)) - Number(edited(a)) ||
+          Number(Boolean(a.box.partial)) - Number(Boolean(b.box.partial)) ||
           Number(Boolean(b.linkedCloseup)) - Number(Boolean(a.linkedCloseup)) || confidence(b) - confidence(a));
         const kept = [];
         return items.filter(({card}) => {
-          if (!edited(card) && kept.some(prior => prior.name === card.name && sameScannedRegion(prior.box, card.box))) return true;
+          if (!edited(card) && kept.some(prior => prior.name === card.name && sameScannedRegion(prior.box, card.box, review.frame))) return true;
           kept.push(card);
           return false;
         });
@@ -658,6 +680,7 @@
       reviewFrames.length = 0;
       activeReview = null;
       reviewOpening = null;
+      refreshScanReview = null;
       lastDismissal = null;
       $('undo-card-dismissal').hidden = true;
       manualCrop.reset();
@@ -671,6 +694,8 @@
       $('pending-scans').hidden = true;
       $('download-scan-summary').hidden = true;
       $('download-training').hidden = true;
+      $('send-reviewed-scans').hidden = true;
+      $('scan-send-status').textContent = '';
       $('continue-chain').hidden = true;
     }
     $('undo-card-dismissal').onclick = () => {
@@ -699,7 +724,7 @@
       $('status').textContent = reviewFrames.some(review => review.guided) ? 'Kept the identified cards in their selected zones.' :
         graveyard.length ? 'Exported reviewed cards to their selected zones.' : 'Exported reviewed cards to the board.';
     };
-    $('download-scan-summary').onclick = () => {
+    function scanSummary() {
       const cards = scanCards().filter(card => !card.skipped).map(card => {
         const choice = cardChoice(card);
         return {
@@ -709,9 +734,37 @@
           zone: cardZone(card),
         };
       });
-      if (!cards.length) return;
       const selectedSettings = {detector: 'board', matcher: 'standard'};
-      downloadScanJSON({selectedSettings, cards}, 'ityrant-scan-summary.json');
+      return {selectedSettings, cards};
+    }
+    $('download-scan-summary').onclick = () => {
+      const summary = scanSummary();
+      if (summary.cards.length) downloadScanJSON(summary, 'ityrant-scan-summary.json');
+    };
+    $('send-scan').onclick = async () => {
+      const button = $('send-scan');
+      const status = $('scan-send-status');
+      const pair = pairingInput.value.trim();
+      if (!pair) {
+        $('scan-connection').open = true;
+        pairingInput.focus();
+        return;
+      }
+      const version = photoVersion;
+      const summary = scanSummary();
+      const reviews = reviewFrames.slice();
+      button.disabled = true;
+      status.textContent = 'Sending reviewed scans…';
+      try {
+        window.scanShare.savePairing(pair);
+        const receipt = await window.scanShare.send(pair, async () => {
+          const training = await window.scanTrainingVideo.makeExport(reviews);
+          return {version: 1, summary, training: training.frames.length ? training : null};
+        });
+        if (version === photoVersion) status.textContent = `Saved on your computer. Receipt ${receipt.id}.`;
+      } catch (error) {
+        if (version === photoVersion) status.textContent = error.message;
+      } finally { button.disabled = false; }
     };
     function downloadScanJSON(data, filename) {
       const blob = new Blob([JSON.stringify(data), '\n'], {type: 'application/json'});
@@ -1336,26 +1389,20 @@
     async function finishBoardGuide(session) {
       const {guide, zone} = session;
       if (!guide || cameraSession !== session) return;
-      const next = [guide.review, ...guide.extras];
+      const review = guide.review;
       closeCamera();
       const version = ++photoVersion;
       photo = photoFrame = null;
       clearReview();
-      reviewFrames.push(...next);
-      const cards = next.flatMap(review => review.cards);
-      if (cards.length) saveNewScan(cards, zone);
-      if (version === photoVersion) await showPendingOr(guide.review);
+      reviewFrames.push(review);
+      if (review.cards.length) saveNewScan(review.cards, zone);
+      await showPendingOr(review);
+      if (version === photoVersion) void readGuidedReview(review, version);
     }
 
-    const needsCloseup = card => card && !card.name && !card.linkedCloseup;
     function guideStep(session) {
       const {guide} = session;
-      while (guide.steps[guide.index]?.card && !needsCloseup(guide.steps[guide.index].card)) guide.index++;
       const step = guide.steps[guide.index];
-      if (!step) {
-        void finishBoardGuide(session);
-        return;
-      }
       guide.previous = null;
       guide.lastProbe = 0;
       const overview = $('guide-overview');
@@ -1365,31 +1412,32 @@
       overview.height = Math.max(1, Math.round(frame.height * scale));
       const context = overview.getContext('2d');
       context.drawImage(frame, 0, 0, overview.width, overview.height);
-      const rect = step.box.map((value, i) => value * (i % 2 ? overview.height : overview.width));
-      context.fillStyle = 'rgba(0, 0, 0, .40)';
-      context.fillRect(0, 0, overview.width, overview.height);
-      context.drawImage(frame, step.box[0] * frame.width, step.box[1] * frame.height, step.box[2] * frame.width,
-        step.box[3] * frame.height, ...rect);
+      const onOverview = box => box.map((value, i) => value * (i % 2 ? overview.height : overview.width));
+      if (step) {
+        context.fillStyle = 'rgba(0, 0, 0, .40)';
+        context.fillRect(0, 0, overview.width, overview.height);
+        context.drawImage(frame, step.box[0] * frame.width, step.box[1] * frame.height, step.box[2] * frame.width,
+          step.box[3] * frame.height, ...onOverview(step.box));
+        context.strokeStyle = '#f5c65f';
+        context.lineWidth = 3;
+        context.strokeRect(...onOverview(step.box));
+      }
       context.strokeStyle = '#f1f6f3';
       context.lineWidth = 1;
-      for (const target of guide.steps.slice(guide.index)) {
-        if (!needsCloseup(target.card)) continue;
-        context.strokeRect(...target.card.box.map((value, i) => value * (i % 2 ? overview.height : overview.width)));
-      }
-      context.strokeStyle = '#f5c65f';
-      context.lineWidth = 3;
-      context.strokeRect(...rect);
+      for (const target of guide.steps.slice(guide.index + 1)) context.strokeRect(...onOverview(target.box));
       $('guide-panel').hidden = false;
       const select = $('guide-target');
-      select.replaceChildren(...guide.steps.flatMap((target, index) => index < guide.index || target.card && !needsCloseup(target.card) ? [] :
-        [new Option(target.card?.guess || `${target.card ? 'Card' : 'Area'} ${index + 1}`, index)]));
+      select.replaceChildren(...guide.steps.slice(guide.index).map((target, offset) =>
+        new Option(target.card?.name || target.card?.guess || `Card ${guide.index + offset + 1}`, guide.index + offset)));
       select.hidden = select.options.length < 2;
-      const saved = guide.review.cards.filter(card => card.linkedCloseup).length +
-        guide.extras.reduce((count, review) => count + review.cards.length, 0);
-      const count = saved ? `${saved} ${saved === 1 ? 'crop' : 'crops'} saved. ` : '';
-      $('camera-status').textContent = `${count}Area ${guide.index + 1} of ${guide.steps.length}. Center a card. Hold still or tap the shutter.`;
+      $('guide-skip').hidden = !step;
+      const saved = guide.review.cards.filter(card => card.linkedCloseup).length;
+      const count = saved ? `${saved} ${saved === 1 ? 'close-up' : 'close-ups'} saved. ` : '';
+      $('camera-status').textContent = count + (step ?
+        `Card ${guide.index + 1} of ${guide.steps.length}. Center the highlighted card.` :
+        'Tap a card on the overview to add a close-up, or review scans.');
       shutter.setAttribute('aria-label', 'Capture close-up now');
-      shutter.disabled = false;
+      shutter.disabled = !step;
       scheduleCameraOutlines(0);
     }
     function selectGuideTarget(session, target) {
@@ -1411,10 +1459,13 @@
       const geometry = window.boardGuide;
       const rect = event.currentTarget.getBoundingClientRect();
       const point = [(event.clientX - rect.x) / rect.width, (event.clientY - rect.y) / rect.height];
-      const steps = guide.steps.slice(guide.index);
-      const target = steps.find(step => needsCloseup(step.card) && geometry.inside(step.card.box, point)) ||
-        steps.find(step => !step.card && geometry.inside(step.box, point));
-      if (!target) return;
+      let target = guide.steps.slice(guide.index).find(step => geometry.inside(step.box, point));
+      if (!target) {
+        const card = guide.review.cards.filter(item => geometry.inside(item.box, point))
+          .sort((a, b) => geometry.area(a.box) - geometry.area(b.box))[0];
+        target = {card, box: card?.box || geometry.cardAt(guide.review.frame, guide.review.cards, point)};
+        guide.steps.push(target);
+      }
       selectGuideTarget(session, target);
     };
     $('guide-skip').onclick = () => {
@@ -1441,8 +1492,8 @@
         const review = await readBoardMatches(oriented.frame, oriented.boxes, current, session.zone, {quick: true});
         if (!review || !current()) return;
         review.guided = true;
-        const steps = window.boardGuide.targets(review.frame, review.cards);
-        const guide = session.guide = {review, steps, index: 0, extras: [], alignment: null};
+        const steps = window.boardGuide.targets(review.cards);
+        const guide = session.guide = {review, steps, index: 0, alignment: null};
         if (steps.length) {
           const alignment = await window.boardGuide.registration(review.frame).catch(() => null);
           if (!current()) {
@@ -1460,13 +1511,11 @@
       }
     }
 
-    async function linkGuideCard(guide, card, frame, box, existing, current) {
-      const crop = await window.cardReviewCrop(card, frame, card.box).catch(() => null);
-      if (!current()) return false;
-      card.linkedPartial = card.box.partial;
+    function linkGuideCard(guide, card, frame, box, existing) {
+      card.closeup = window.cardRegion.capture(frame, card.box, card.fallbackBox);
+      card.closeup.initial = {...card.initial, selection: window.scanTrainingVideo.boxRecord(card.closeup.box)};
       card.box = box;
       card.linkedCloseup = true;
-      card.linkedCrop = crop;
       if (existing) {
         const index = guide.review.cards.indexOf(existing);
         const region = guide.review.regions.find(item => item.owner === index && item.box === existing.box);
@@ -1479,7 +1528,50 @@
         guide.review.regions.push({box, owner: guide.review.cards.length});
         guide.review.cards.push(card);
       }
-      return true;
+    }
+
+    function textCandidate(item, partial) {
+      if (item.tokenId || cardNames.has(item.name.toLowerCase())) return item;
+      const exact = item.title === 1 || (partial === 'visible-title' && item.score === 1 && item.ocrConfidence >= 75);
+      const token = exact && tokenForName(item.name);
+      return token ? {...item, ...token} : null;
+    }
+
+    async function readGuidedReview(review, version) {
+      const textCatalog = [...catalog, ...[...tokensByName.values()].filter(({name}) => !cardNames.has(name.toLowerCase()))];
+      const readNext = card => version === photoVersion && !cameraSession && !card.humanReviewed && !card.geometryReviewed &&
+        !card.skipped && review.cards.includes(card);
+      const cards = review.cards.filter(card => !card.tokenId && (!card.name || (card.candidates[0]?.score || 0) < .91));
+      for (const card of cards) {
+        if (!readNext(card)) continue;
+        const closeup = card.closeup;
+        const frame = closeup?.frame || review.frame;
+        const box = closeup?.box || card.box;
+        if (box.partial === 'visible-art') continue;
+        const fallback = closeup ? closeup.fallback : card.fallbackBox;
+        try {
+          const whole = await window.recognizeCardBox(frame, box, textCatalog, true, true);
+          if (!readNext(card)) continue;
+          const strip = !whole.name && fallback ? await window.recognizeCardBox(frame, fallback, textCatalog, true, true) : null;
+          if (!readNext(card)) continue;
+          const candidates = [...whole.candidates.map(item => textCandidate(item, box.partial)),
+            ...(strip?.candidates || []).map(item => textCandidate(item, fallback.partial))].filter(Boolean);
+          const confirmed = candidates.find(item => item.name === (whole.name || strip?.name));
+          const exact = confirmed?.rulesConfirmed || (confirmed?.title === 1 && confirmed.score >= .90);
+          const merged = new Map(card.candidates.map(item => [entryLabel(item), item]));
+          for (const item of candidates) {
+            const key = entryLabel(item);
+            const previous = merged.get(key);
+            if ((previous?.score || 0) <= item.score) merged.set(key, previous?.tokenId ? {...item, tokenId: previous.tokenId} : item);
+          }
+          card.candidates = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+          if (confirmed && (!card.name || card.name === confirmed.name || exact)) {
+            Object.assign(card, {name: confirmed.name, tokenId: confirmed.tokenId, tokenTypes: confirmed.types, guess: ''});
+          } else if (!card.name) card.guess = bestGuess(card);
+          updateScanName(card);
+          refreshScanReview?.(card);
+        } catch (_) { /* An unreadable crop stays available for review. */ }
+      }
     }
 
     async function checkGuideFrame(session, frame, manual = false) {
@@ -1490,11 +1582,11 @@
       const current = () => cameraSession === session && step === guide.steps[guide.index];
       const geometry = window.boardGuide;
       let alignment;
-      if (!manual || !step.card) {
+      if (!manual) {
         try { alignment = guide.alignment?.align(frame); }
         catch (_) { /* Manual capture is available when registration fails. */ }
       }
-      const overTarget = alignment && geometry.inside(step.box, alignment.center, .08) &&
+      const overTarget = alignment && geometry.inside(alignment.coverage, geometry.center(step.box), .04) &&
         geometry.area(alignment.coverage) <= .65;
       if (!manual && !overTarget) {
         guide.previous = null;
@@ -1514,58 +1606,35 @@
         if (!current()) return;
         liveOutlines = {width: frame.width, height: frame.height, boxes, captured: []};
         drawCameraOutlines();
-        let resolved = false;
-        if (overTarget) {
-          for (const box of boxes.slice(0, 10)) {
-            if (!current()) return;
-            const mapped = geometry.projectBox(box, alignment.project);
-            if (!mapped || !geometry.inside(step.box, geometry.center(mapped), .06)) continue;
-            const overlaps = guide.review.cards.map(card => ({card, overlap: geometry.iou(card.box, mapped)}))
-              .filter(({card, overlap}) => overlap >= .35 ||
-                geometry.intersection(card.box, mapped) >= Math.max(geometry.area(card.box), geometry.area(mapped)) * .62)
-              .sort((a, b) => b.overlap - a.overlap);
-            const [nearest, other] = overlaps;
-            if (!manual && other && nearest.overlap - other.overlap < .10) continue;
-            const existing = nearest?.card;
-            if ((existing && !needsCloseup(existing)) || (step.card && existing !== step.card)) continue;
-            const card = await readDetectedCard(frame, box, zone, true);
-            if (!current()) return;
-            if (!manual && !existing && !card.name && !card.guess) continue;
-            if (await linkGuideCard(guide, card, frame, mapped, existing, current)) resolved = true;
-          }
+        let box;
+        if (manual) box = chooseChainBox(boxes.filter(item => geometry.area(item) >= .025), frame.width, frame.height) || centeredCardBox(frame);
+        else {
+          const mapped = boxes.map(box => ({box, mapped: geometry.projectBox(box, alignment.project)}))
+            .filter(item => item.mapped).map(item => ({...item, score: geometry.iou(step.box, item.mapped)}))
+            .filter(item => item.score >= .30 && !guide.review.cards.some(other => other !== step.card &&
+              geometry.iou(other.box, item.mapped) > item.score + .05))
+            .sort((a, b) => b.score - a.score);
+          if (mapped[0] && mapped[0].score - (mapped[1]?.score || 0) >= .10) box = mapped[0].box;
         }
-        if (manual && !resolved) {
-          const usable = boxes.filter(box => geometry.area(box) >= .025).slice(0, 10);
-          if (step.card) {
-            const box = chooseChainBox(usable, frame.width, frame.height) || centeredCardBox(frame);
-            const card = await readDetectedCard(frame, box, zone, true);
-            if (!current()) return;
-            resolved = await linkGuideCard(guide, card, frame, step.card.box, step.card, current);
-          } else {
-            const regionsToRead = usable.length ? usable : [centeredCardBox(frame)];
-            const review = await readBoardMatches(frame, regionsToRead, current, zone, {quick: true});
-            if (!current() || !review?.cards.length) return;
-            const source = await window.scanTrainingVideo.encodedFrame(frame);
-            if (!current()) return;
-            if (source) guide.extras.push({source, cards: review.cards, regions: review.regions, zone, guided: true});
-            resolved = Boolean(source);
-          }
-        }
-        if (!current()) return;
-        if (resolved) {
-          guide.index++;
-          guideStep(session);
-        } else {
+        if (!box) {
           guide.previous = null;
-          $('camera-status').textContent = 'Center a card and tap the shutter, or skip this area.';
+          $('camera-status').textContent = 'Center the highlighted card and tap the shutter, or skip it.';
+          return;
         }
+        const card = await readDetectedCard(frame, box, zone, true, boxes);
+        if (!current()) return;
+        const placement = alignment && geometry.projectBox(card.box, alignment.project) || step.box;
+        linkGuideCard(guide, card, frame, placement, step.card);
+        guide.index++;
+        guideStep(session);
       } finally {
         guide.busy = false;
         if (cameraSession === session) {
-          shutter.disabled = false;
+          shutter.disabled = !guide.steps[guide.index];
           $('guide-skip').disabled = false;
           $('guide-target').disabled = false;
         }
+        scheduleCameraOutlines();
       }
     }
 
@@ -1741,26 +1810,46 @@
     async function readScanCard(frame, box, turns, zone, quick = false) {
       const result = await window.recognizeCardBox(frame, box, catalog, true, !quick, turns, {quick})
         .catch(() => ({name: '', candidates: []}));
+      return scanResult(result, box, turns, zone);
+    }
+    function scanResult(result, box, turns, zone) {
       return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
         quantity: 1, counters: new Map(), box, zone, pileTitles: 0, cropTurns: turns ?? result.cropTurns,
         initial: {selection: window.scanTrainingVideo.boxRecord(box), name: result.name || null,
           suggestions: result.candidates.slice(0, 5).map(({name, score}) => ({name, score}))}});
     }
-    async function readDetectedCard(frame, box, zone, quick = false) {
-      const card = await readScanCard(frame, box, undefined, zone, quick);
-      if (card.name || box.partial || box.stackFace) return card;
-      const layout = window.cropRegionLayout(frame, box);
-      const wide = box[2] * frame.width >= 1.2 * box[3] * frame.height;
-      if (layout === 'portrait' && (quick || !wide)) return card;
-      const partialBox = Object.assign([...box], box, {partial: layout === 'portrait' ? 'visible-rules' : layout});
-      const partial = await readScanCard(frame, partialBox, undefined, zone, quick);
-      const [rules] = partial.candidates, [original] = card.candidates;
-      if (layout !== 'portrait' && !partial.name && !partial.guess && original) {
-        partial.candidates = card.candidates;
-        partial.guess = card.guess;
+    async function readDetectedCard(frame, box, zone, quick = false, adjacent = []) {
+      if (box.stackFace || box.partial || window.cardRegion.looksWhole(frame, box)) {
+        return readScanCard(frame, box, undefined, zone, quick);
       }
-      if (layout !== 'portrait') return partial;
-      return partial.name || (rules?.rulesRead && (!original?.rulesRead || rules.score > original.score)) ? partial : card;
+      const layout = window.cropRegionLayout(frame, box);
+      if (layout === 'portrait') {
+        const full = await readScanCard(frame, box, undefined, zone, quick);
+        if (full.name || quick || box[2] * frame.width < 1.2 * box[3] * frame.height) return full;
+        const strip = Object.assign([...box], box, {partial: 'visible-rules'});
+        const partial = await readScanCard(frame, strip, undefined, zone);
+        const [lead] = partial.candidates, [prior] = full.candidates;
+        return partial.name || (lead?.rulesRead && (!prior?.rulesRead || lead.score > prior.score)) ? partial : full;
+      }
+      const partialBox = Object.assign([...box], box, {partial: layout});
+      const expanded = [];
+      for (const whole of window.cardRegion.expand(frame, partialBox).slice(0, 3)) {
+        if (adjacent.some(other => other !== box && window.cardRegion.looksWhole(frame, other) && window.boardGuide.iou(whole, other) > .68)) continue;
+        const result = await window.recognizeCardBox(frame, whole, catalog, false).catch(() => null);
+        if (result) expanded.push({whole, result});
+      }
+      const strong = expanded.filter(({result}) => result.name && result.candidates[0]?.art >= .83 &&
+        result.candidates[0].score - (result.candidates[1]?.score || 0) >= .04)
+        .sort((a, b) => b.result.candidates[0].score - a.result.candidates[0].score)[0];
+      const supported = strong || expanded.find(({whole}) => whole.borderScore >= .90);
+      if (!supported) return readScanCard(frame, partialBox, undefined, zone, quick);
+      const full = strong || quick ? scanResult(supported.result, supported.whole, undefined, zone) :
+        await readScanCard(frame, supported.whole, undefined, zone);
+      if (full.name || quick) return Object.assign(full, {fallbackBox: partialBox});
+      const partial = await readScanCard(frame, partialBox, undefined, zone, quick);
+      if (!partial.name && !partial.guess) return Object.assign(full, {fallbackBox: partialBox});
+      const combined = scanResult({...partial}, supported.whole, undefined, zone);
+      return Object.assign(combined, {initial: partial.initial, fallbackBox: partialBox});
     }
     async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false} = {}) {
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
@@ -1782,7 +1871,7 @@
         if (pile) cards.push(pile);
         for (const box of group) {
           if (!current()) return;
-          const card = box === frontBox ? front : await readDetectedCard(frame, box, zone, quick);
+          const card = box === frontBox ? front : await readDetectedCard(frame, box, zone, quick, detections);
           const sameLand = box.partial === 'visible-title' && (!card.name || !card.tokenId && card.name === landName);
           if (pile && (card === pile || sameLand)) {
             if (card !== pile) {
@@ -1797,6 +1886,18 @@
         }
       }
       if (!current()) return;
+      if (quick) {
+        // A rules panel can have a separate outline inside the same named card.
+        const kept = new Map();
+        const distinct = cards.filter((card, i) => {
+          if (card.name && card.box.partial && !card.tokenId && cards.some(other => !other.tokenId &&
+              other.name === card.name && window.cardRegion.panelOf(frame, card.box, other.box))) return false;
+          kept.set(i, kept.size);
+          return true;
+        });
+        return {frame, cards: distinct, regions: regions.filter(item => kept.has(item.owner))
+          .map(item => ({...item, owner: kept.get(item.owner)})), zone};
+      }
       return {frame, cards, regions, zone};
     }
     async function showBoardMatches(frame, detections, current, zone) {
@@ -2044,15 +2145,16 @@
       showFrozen(frame);
       $('continue-chain').hidden = false;
       const recognize = (box, turns) => readScanCard(frame, box, turns, review.zone);
-      const canonicalTurns = box => {
+      const canonicalTurns = (box, source = frame) => {
         if (!box.quad) return 0;
-        const [[x, y], [right, bottom]] = window.cardOutline(box, frame.width, frame.height);
+        const [[x, y], [right, bottom]] = window.cardOutline(box, source.width, source.height);
         return Math.round(Math.atan2(bottom - y, right - x) / (Math.PI / 2)) - (box.stackInverted ? 2 : 0);
       };
-      const turnsFor = (box, viewTurns) => Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box)) % 4 : undefined;
-      const previewGuess = async (box, turns) => {
+      const turnsFor = (box, viewTurns, source = frame) =>
+        Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box, source)) % 4 : undefined;
+      const previewGuess = async (box, turns, source = frame) => {
         if (!current()) return '';
-        const result = await window.recognizeCardBox(frame, box, catalog, false, false, turns);
+        const result = await window.recognizeCardBox(source, box, catalog, false, false, turns);
         return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
       };
       const updateStatus = () => countStatus(scanCards(), reviewFrames.reduce((sum, item) => sum + item.regions.length, 0));
@@ -2160,6 +2262,7 @@
         $('pending-scans').hidden = !pending.children.length;
         $('download-scan-summary').hidden = !reviewed.children.length && !pending.children.length;
         $('download-training').hidden = !trainingReviews().some(item => item.cards.some(window.scanTrainingVideo.hasLabel));
+        $('send-reviewed-scans').hidden = !all.some(card => !card.skipped || window.scanTrainingVideo.hasLabel(card));
         renderCommanderSuggestions();
       }
       function renderOutlines(editing = false) {
@@ -2218,22 +2321,24 @@
           choices.append(button);
         }
         const index = selected;
-        const crop = card.linkedCrop ? Promise.resolve(card.linkedCrop) : window.cardReviewCrop(card, frame, card.box);
-        const cropPartial = card.linkedCloseup ? card.linkedPartial : card.box.partial;
+        const source = card.closeup?.frame || frame;
+        const sourceBox = card.closeup?.box || card.box;
+        const crop = window.cardReviewCrop(card, source, sourceBox);
+        const cropPartial = sourceBox.partial;
         const adjust = document.createElement('button');
         adjust.type = 'button';
         adjust.className = 'adjust-edges';
         adjust.textContent = 'Adjust edges';
         const cropMode = box => Object.assign(box, {partial: box.partial ||
-          (card.box.partial === 'visible-rules' ? undefined : card.box.partial),
-          stackFace: card.box.stackFace, stackInverted: card.box.stackInverted});
-        const editorTurns = card.rotationEdited ? (4 + card.cropTurns - canonicalTurns(card.box)) % 4 : undefined;
+          (sourceBox.partial === 'visible-rules' ? undefined : sourceBox.partial),
+          stackFace: sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
+        const editorTurns = card.rotationEdited ? (4 + card.cropTurns - canonicalTurns(sourceBox, source)) % 4 : undefined;
         // A changed quad can have a different canonical top edge.
-        const adjustedTurnsFor = (box, viewTurns) => turnsFor(box, viewTurns ?? editorTurns);
-        adjust.onclick = () => manualCrop.edit(card.box, async (box, viewTurns) => {
+        const adjustedTurnsFor = (box, viewTurns) => turnsFor(box, viewTurns ?? editorTurns, source);
+        adjust.onclick = () => manualCrop.edit(sourceBox, async (box, viewTurns) => {
           const adjustedBox = cropMode(box);
           const adjustedTurns = adjustedTurnsFor(adjustedBox, viewTurns);
-          const updated = await recognize(adjustedBox, adjustedTurns);
+          const updated = await readScanCard(source, adjustedBox, adjustedTurns, review.zone);
           if (!current() || cards[index] !== card || card.skipped) return;
           // An uncertain re-scan can still offer choices for the edited crop.
           if (!updated.name && card.name) Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
@@ -2241,6 +2346,11 @@
           Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles,
             initial: card.initial, humanReviewed: card.humanReviewed && updated.name === card.name,
             geometryReviewed: true, rotationEdited: Number.isInteger(adjustedTurns)});
+          if (card.closeup) {
+            updated.closeup = {...card.closeup, box: updated.box, fallback: undefined};
+            updated.linkedCloseup = true;
+            updated.box = card.box;
+          }
           const row = scanBoardRows.get(card.box);
           if (row) {
             scanBoardRows.delete(card.box);
@@ -2252,10 +2362,10 @@
           renderTargets();
           if (selected === index) openCard(index);
           else renderReview();
-        }, adjust, {guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
+        }, adjust, {frame: source, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
           preview: (box, viewTurns) => {
             const adjustedBox = cropMode(box);
-            return previewGuess(adjustedBox, adjustedTurnsFor(adjustedBox, viewTurns));
+            return previewGuess(adjustedBox, adjustedTurnsFor(adjustedBox, viewTurns), source);
           }, quarterTurns: editorTurns});
         const rotate = document.createElement('button');
         rotate.type = 'button';
@@ -2270,7 +2380,7 @@
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
               quantity: card.quantity, counters: card.counters, box: card.box, zone: card.zone, pileTitles: card.pileTitles,
               initial: card.initial, humanReviewed: card.humanReviewed && result.name === card.name,
-              geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup, linkedPartial: card.linkedPartial,
+              geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup, closeup: card.closeup,
               cropTurns: ((card.cropTurns || 0) + 1) % 4});
             syncNames(cards[index]);
             renderReview();
@@ -2289,43 +2399,6 @@
         skip.textContent = 'Not a card';
         skip.onclick = () => dismissCard(review, index, true);
         panel.append(compareCards(crop, choices, rotate, adjust, skip, card.linkedCloseup));
-        if (review.guided && !card.humanReviewed && cropPartial !== 'visible-art') {
-          const readText = document.createElement('button');
-          readText.type = 'button';
-          readText.textContent = 'Read card text';
-          readText.onclick = async () => {
-            readText.disabled = true;
-            readText.textContent = 'Reading card…';
-            try {
-              const textCatalog = [...catalog, ...[...tokensByName.values()].filter(({name}) => !cardNames.has(name.toLowerCase()))];
-              const result = await window.readReviewCard(await crop, textCatalog, cropPartial);
-              if (!current() || !panel.contains(readText)) return;
-              const merged = new Map(card.candidates.map(item => [entryLabel(item), item]));
-              for (const item of result.candidates) {
-                const exactTitle = item.title === 1 ||
-                  (cropPartial === 'visible-title' && item.score === 1 && item.ocrConfidence >= 75);
-                const token = exactTitle && !item.tokenId && !cardNames.has(item.name.toLowerCase()) && tokenForName(item.name);
-                if (!item.tokenId && !cardNames.has(item.name.toLowerCase()) && !token) continue;
-                const candidate = token ? {...item, ...token} : item;
-                const key = entryLabel(candidate), prior = merged.get(key);
-                if ((prior?.score || 0) <= candidate.score) {
-                  merged.set(key, token && prior?.tokenId ? {...candidate, tokenId: prior.tokenId} : candidate);
-                }
-              }
-              card.candidates = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, 5);
-              if (!card.name) card.guess = bestGuess(card);
-              syncNames(card);
-              renderReview();
-              panel.querySelector('h3').focus();
-            } catch (_) {
-              if (current() && panel.contains(readText)) $('status').textContent = 'Could not read the card text. Try adjusting the crop.';
-            } finally {
-              readText.disabled = false;
-              readText.textContent = 'Read card text';
-            }
-          };
-          panel.append(readText);
-        }
         const rulesRead = card.candidates.find(item => item.name === active?.name && !item.tokenId)?.rulesRead;
         if (rulesRead) {
           const details = document.createElement('details');
@@ -2354,9 +2427,22 @@
       updateStatus();
       renderTargets();
       renderReview();
+      refreshScanReview = card => {
+        if (!current()) return;
+        updateStatus();
+        const heading = suggestions.querySelector('h3');
+        const focused = document.activeElement;
+        if (cards[selected] === card && !suggestions.inert && (focused === heading || !suggestions.contains(focused))) {
+          renderReview();
+          if (focused === heading) suggestions.querySelector('h3')?.focus({preventScroll: true});
+        } else {
+          renderReviewedCards();
+          renderOutlines(suggestions.inert);
+        }
+      };
       if (focus) $('suggestions').querySelector('h3')?.focus();
       manualCrop.setFrame(frame, async (box, viewTurns) => {
-        if (!box.partial) {
+        if (!box.partial && !window.cardRegion.looksWhole(frame, box)) {
           const layout = window.cropRegionLayout(frame, box);
           if (layout !== 'portrait') box.partial = layout;
         }
@@ -2739,8 +2825,9 @@
         `Roles: ${combo.roles.join(', ') || 'none indexed'}`,
 
       ];
-      if (tokenTotal) lines.splice(1, 0, `Tokens: ${tokenTotal}`);
-      if (graveyardTotal) lines.splice(1 + Number(Boolean(tokenTotal)), 0, `Graveyard cards: ${graveyardTotal}`);
+      if (tokenTotal) lines.splice(1, 0, `Tokens: ${tokenTotal}`,
+        `Tokens in play: ${[...tokens].map(([name, quantity]) => withQuantity(name, quantity)).join(', ')}`);
+      if (graveyardTotal) lines.splice(tokenTotal ? 3 : 1, 0, `Graveyard cards: ${graveyardTotal}`);
       const notes = [explanation, ...combo.warnings, ...counterNotes];
       if (latticeLock) notes.push('Mycosynth Lattice makes lands artifacts. The artifact-ability restriction shuts off their activated mana abilities for the affected players.');
       if (commander && !fits(boardColors, commanders.get(commander))) notes.push(

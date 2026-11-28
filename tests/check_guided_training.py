@@ -54,7 +54,7 @@ def page_for(browser):
 
 
 def guide(browser, mode="auto"):
-    manual = mode in {"manual", "no-outline", "area"}
+    manual = mode in {"manual", "no-outline", "missing"}
     page = page_for(browser)
     page.evaluate("""async ({images, boxes, right, mode, manual}) => {
       const [wide, zoom] = await Promise.all(images.map(async url => {
@@ -71,7 +71,7 @@ def guide(browser, mode="auto"):
       const fit = alignment.align(drawFrame(zoom));
       if (fit) window.registeredCenter = fit.center;
       alignment.dispose();
-      if (mode === 'area') boardGuide.registration = async () => ({
+      if (mode === 'missing') boardGuide.registration = async () => ({
         align() { throw new Error('Fixture alignment failed'); }, dispose() {},
       });
       else if (manual) boardGuide.registration = async () => null;
@@ -82,27 +82,25 @@ def guide(browser, mode="auto"):
       const zoomBox = withQuad([(1000*x-right[0])/500,(600*y-right[1])/300,w*2,h*2]);
       window.useZoom = false;
       window.guidedIDCalls = [];
-      window.detectBoardPhotoBoxes = async () => mode === 'area' ? [] : boxes.map(box => withQuad([...box]));
+      window.detectBoardPhotoBoxes = async () => mode === 'missing' ? [] : boxes.map(box => withQuad([...box])).reverse();
       window.detectCardBoxes = async () => {
-        if (mode === 'area' && window.useZoom) return [[.16,.16,.26,.60], [.58,.18,.26,.60]];
+        if (mode === 'missing' && window.useZoom) return [[.36,.18,.26,.60], [.70,.16,.26,.60]];
         return window.useZoom ? (mode === 'no-outline' ? [] : [zoomBox]) : boxes.map(box => withQuad([...box]));
       };
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async (frame, box, catalog, ocr, expanded, turns, options) => {
         window.guidedIDCalls.push({quick: options?.quick, expanded});
-        if (mode === 'area') return box[0] < .5 ?
-          {name: 'The Reality Chip', candidates: [{name: 'The Reality Chip', score: .96}]} : {name: '', candidates: []};
+        if (mode === 'missing') {
+          const token = !options?.quick && catalog.find(entry => entry.name === 'Construct' && entry.tokenId);
+          return token ? {name: token.name, candidates: [{name: token.name, title: 1, score: .91}]} : {name: '', candidates: []};
+        }
+        if (!options?.quick && frame.width < 900) {
+          return {name: 'Arcane Signet', candidates: [{name: 'Arcane Signet', title: 1, score: .95}]};
+        }
         const close = box[2] > .20;
         if (close && mode === 'no-outline') return {name: '', candidates: []};
         const name = close ? 'Arcane Signet' : box[0] < .5 ? 'Sol Ring' : 'Command Tower';
         return {name: close && mode === 'auto' ? name : '', candidates: [{name, score: close ? .99 : .73}]};
-      };
-      window.readReviewCard = async (_, catalog) => {
-        if (mode === 'area') {
-          const token = catalog.find(entry => entry.name === 'Construct' && entry.tokenId);
-          return {name: token?.name || '', candidates: token ? [{name: token.name, score: .90, title: 1}] : []};
-        }
-        return {name: 'Arcane Signet', candidates: [{name: 'Arcane Signet', score: .95}]};
       };
       const originalCrop = window.cardReviewCrop;
       window.cardReviewCrop = async (result, frame, box) => {
@@ -134,21 +132,26 @@ def guide(browser, mode="auto"):
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     camera.get_by_role("button", name="Capture full board", exact=True).tap()
     target = camera.get_by_label("Close-up target", exact=True)
-    expect(target).to_be_visible()
-    if mode == "area":
+    overview = camera.locator("#guide-overview")
+    expect(overview).to_be_visible()
+    if mode == "missing":
+        expect(camera.get_by_role("status")).to_contain_text("Tap a card on the overview")
+        expect(target).to_be_hidden()
+        size = overview.bounding_box()
+        overview.tap(position={"x": size["width"] * .67, "y": size["height"] * .40})
         page.evaluate("window.useZoom = true")
         page.wait_for_function("window.zoomDrawn")
         camera.get_by_role("button", name="Capture close-up now", exact=True).tap()
-        expect(camera.get_by_role("status")).to_contain_text("2 crops saved.")
+        expect(camera.get_by_role("status")).to_contain_text("1 close-up saved.")
         camera.get_by_role("button", name="Review scans", exact=True).tap()
-        expect(page.get_by_role("heading", name="Choose a card", exact=True)).to_be_visible()
-        page.get_by_role("button", name="Read card text", exact=True).tap()
-        page.get_by_role("button", name="Construct (token)", exact=True).tap()
-        assert page.locator("#cards").input_value().splitlines() == ["The Reality Chip", "Construct (token)"]
-        assert page.evaluate("guidedIDCalls.length === 2 && guidedIDCalls.every(call => call.quick && !call.expanded)")
+        expect(page.get_by_role("button", name="Edit Construct (token)", exact=True)).to_be_visible()
+        assert page.locator("#cards").input_value().splitlines() == ["Construct (token)"]
+        assert page.evaluate("guidedIDCalls.map(call => call.expanded)") == [False, True]
+        expect(page.get_by_role("button", name="Read card text", exact=True)).to_have_count(0)
         page.close()
         return
-    overview = camera.locator("#guide-overview")
+    expect(target).to_be_visible()
+    assert target.locator("option:checked").inner_text() == "Sol Ring"
     size = overview.bounding_box()
     overview.tap(position={"x": size["width"] * .705, "y": size["height"] * .40})
     assert target.locator("option:checked").inner_text() == "Command Tower"
@@ -163,15 +166,8 @@ def guide(browser, mode="auto"):
     page.wait_for_function("document.querySelector('#guide-target option:checked')?.textContent === 'Sol Ring'", timeout=20000)
     camera.get_by_role("button", name="Review scans", exact=True).tap()
     camera.wait_for(state="hidden")
-    assert page.evaluate("guidedIDCalls.length >= 3 && guidedIDCalls.every(call => call.quick && !call.expanded)")
-    if mode == "no-outline":
-        page.get_by_role("button", name="Review unidentified card 2", exact=True).tap()
-        expect(page.get_by_role("heading", name="Choose a card", exact=True)).to_be_visible()
-        page.get_by_role("button", name="Read card text", exact=True).tap()
-    if mode != "auto":
-        expect(page.get_by_role("heading", name="Best guess: Arcane Signet", exact=True)).to_be_visible()
-        expect(page.get_by_text("Linked close-up", exact=True)).to_be_visible()
-        page.get_by_role("button", name="Arcane Signet", exact=True).tap()
+    assert page.evaluate("guidedIDCalls.slice(0,3).every(call => call.quick && !call.expanded)")
+    expect(page.get_by_role("button", name="Read card text", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Edit Arcane Signet", exact=True)).to_be_visible()
     linked = page.get_by_role("button", name="Open Arcane Signet from scan", exact=True)
     expect(linked).to_be_visible()
@@ -179,8 +175,12 @@ def guide(browser, mode="auto"):
     linked.tap()
     preview = page.get_by_label("Captured card preview", exact=True)
     expect(preview).to_be_visible()
-    assert .25 < float(preview.get_attribute("data-fixture-crop-left")) < .4
-    assert page.locator("#cards").input_value().splitlines() == ["Sol Ring", "Arcane Signet"]
+    assert .08 < float(preview.get_attribute("data-fixture-crop-left")) < .21
+    page.get_by_role("button", name="Adjust edges", exact=True).tap()
+    source = page.locator("#manual-crop canvas.crop-source")
+    assert int(source.get_attribute("width")) < 900
+    page.get_by_role("button", name="Cancel", exact=True).tap()
+    assert sorted(page.locator("#cards").input_value().splitlines()) == ["Arcane Signet", "Sol Ring"]
     expect(page.get_by_role("button", name="Download training data", exact=True)).to_be_hidden()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()
@@ -246,6 +246,42 @@ def layout(browser):
         .map(rect => cropRegionLayout(canvas, box(...rect)));
     }""")
     assert cases == ["visible-rules", "visible-art", "portrait"], cases
+    page.close()
+
+
+def whole_card_first(browser):
+    page = page_for(browser)
+    page.evaluate("""() => {
+      const full = [.22,.1,.52,.32];
+      const panel = [.23,.57,.45,.12];
+      const detached = [.12,.9,.28,.08];
+      window.detectBoardPhotoBoxes = async () => [full, panel, detached];
+      window.orientBoardFrame = (frame, boxes) => ({frame, boxes});
+      window.splitVisibleCards = async (_, box) => [box];
+      window.cropRegionLayout = () => 'visible-rules';
+      window.cardRegion.expand = (_, box) => box[1] < .8 ?
+        [Object.assign([.20,.45,.50,.43], {borderScore: .95})] : [];
+      window.regionReads = [];
+      window.recognizeCardBox = async (_, box, catalog, ocr) => {
+        regionReads.push({position: box[1], partial: box.partial || null, ocr});
+        const name = box === full ? 'Krark-Clan Ironworks' : box.partial ? 'Mycosynth Lattice' : 'Encroaching Mycosynth';
+        return {name, candidates: [{name, score: .96, art: .90}]};
+      };
+    }""")
+    frame = BytesIO()
+    Image.new("RGB", (500, 500), "#dfe3d1").save(frame, "JPEG")
+    page.locator("#upload").set_input_files({"name": "partial-crops.jpg", "mimeType": "image/jpeg", "buffer": frame.getvalue()})
+    page.get_by_role("button", name="Open Mycosynth Lattice from scan", exact=True).wait_for()
+    assert page.evaluate("regionReads") == [
+        {"position": .1, "partial": None, "ocr": True},
+        {"position": .45, "partial": None, "ocr": False},
+        {"position": .9, "partial": "visible-rules", "ocr": True},
+    ]
+    full = page.get_by_role("button", name="Open Encroaching Mycosynth from scan", exact=True)
+    assert full.evaluate("element => parseFloat(element.style.height)") == 43
+    assert page.locator("#cards").input_value().splitlines() == [
+        "Krark-Clan Ironworks", "Encroaching Mycosynth", "Mycosynth Lattice",
+    ]
     page.close()
 
 
@@ -341,8 +377,9 @@ def main():
     checks = {"guide": guide, "guide-manual": lambda browser: guide(browser, "manual"),
               "guide-uncertain": lambda browser: guide(browser, "uncertain"),
               "guide-no-outline": lambda browser: guide(browser, "no-outline"),
-              "guide-area": lambda browser: guide(browser, "area"), "duplicates": duplicate_boxes,
-              "layout": layout, "video": video, "record": lambda browser: video(browser, record=True)}
+              "guide-missing": lambda browser: guide(browser, "missing"), "duplicates": duplicate_boxes,
+              "layout": layout, "whole-card": whole_card_first, "video": video,
+              "record": lambda browser: video(browser, record=True)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("check", choices=checks)
     args = parser.parse_args()

@@ -24,3 +24,5 @@ checkpoints/
 
 NOTIFY.txt
 .notify_topic
+/ityrant-scan-summary*.json
+/ityrant-training-data*.json

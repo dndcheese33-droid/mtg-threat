@@ -86,7 +86,12 @@ def import_export(source, destination):
     if manifest_path.is_file():
         return manifest_path
 
-    frames = list(load_frames(json.loads(raw)))
+    data = json.loads(raw)
+    if "summary" in data:
+        data = data.get("training")
+        if data is None:
+            raise ValueError("The scan export contains no reviewed training frames")
+    frames = list(load_frames(data))
     output.mkdir(parents=True, exist_ok=True)
     metadata = []
     for index, (image, notes) in enumerate(frames, 1):

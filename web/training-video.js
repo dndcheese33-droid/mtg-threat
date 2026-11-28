@@ -111,22 +111,30 @@
   const hasLabel = card => card.notCard || !card.skipped && (card.humanReviewed || card.geometryReviewed);
   async function makeExport(reviews) {
     const frames = [];
-    for (const review of reviews) {
-      const annotations = review.cards.filter(hasLabel).map(card => ({
+    async function addFrame(source, cards, timestamp) {
+      if (!cards.length) return;
+      const image = await source;
+      if (!image) return;
+      const annotations = cards.map(card => ({
         label: card.notCard ? 'not-a-card' : card.humanReviewed ? 'confirmed' : 'geometry-reviewed',
         name: card.notCard || !card.humanReviewed ? null : card.name,
         tokenId: card.humanReviewed && card.tokenId || null,
         zone: card.zone || 'battlefield',
         quantity: card.quantity,
-        selection: boxRecord(card.box),
-        initial: card.initial || null,
+        selection: boxRecord(card.closeup?.box || card.box),
+        initial: card.closeup?.initial || card.initial || null,
         quarterTurns: card.cropTurns || 0,
         geometryReviewed: Boolean(card.geometryReviewed),
       }));
-      if (!annotations.length) continue;
-      const source = review.source || await encodedFrame(review.frame);
-      if (!source) continue;
-      frames.push({timestamp: review.timestamp ?? null, image: await dataURL(source), annotations});
+      frames.push({timestamp: timestamp ?? null, image: await dataURL(image), annotations});
+    }
+    for (const review of reviews) {
+      const labeled = review.cards.filter(hasLabel);
+      const overview = labeled.filter(card => !card.closeup);
+      if (overview.length) await addFrame(review.source || encodedFrame(review.frame), overview, review.timestamp);
+      for (const card of labeled) {
+        if (card.closeup) await addFrame(encodedFrame(card.closeup.frame), [card], review.timestamp);
+      }
     }
     return {version: 1, coordinateSpace: 'normalized image', frames};
   }

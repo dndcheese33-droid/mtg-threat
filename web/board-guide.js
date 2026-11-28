@@ -16,43 +16,24 @@
     x >= box[0] - padding && x <= box[0] + box[2] + padding &&
     y >= box[1] - padding && y <= box[1] + box[3] + padding;
 
-  function pad(box, minimum) {
-    const [x, y] = center(box);
-    const width = Math.max(minimum, box[2] * 1.65);
-    const height = Math.max(minimum, box[3] * 1.65);
-    const left = Math.max(0, x - width / 2), top = Math.max(0, y - height / 2);
-    return [left, top, Math.min(1, x + width / 2) - left, Math.min(1, y + height / 2) - top];
+  function targets(cards) {
+    const pending = cards.filter(card => !card.name && !card.skipped)
+      .map(card => ({card, box: card.box, center: center(card.box)}))
+      .sort((a, b) => a.center[1] - b.center[1]);
+    const rows = [];
+    for (const step of pending) {
+      const row = rows.at(-1);
+      if (row && step.center[1] - row[0].center[1] <= .42 * Math.max(step.box[3], row[0].box[3])) row.push(step);
+      else rows.push([step]);
+    }
+    return rows.flatMap(row => row.sort((a, b) => a.center[0] - b.center[0]));
   }
 
-  function targets(frame, cards) {
-    const pending = cards.filter(card => !card.name && !card.skipped).map(card => ({card, box: pad(card.box, .29)}));
-    const canvas = document.createElement('canvas');
-    canvas.width = 96;
-    canvas.height = 72;
-    const context = canvas.getContext('2d', {willReadFrequently: true});
-    context.drawImage(frame, 0, 0, canvas.width, canvas.height);
-    const {data} = context.getImageData(0, 0, canvas.width, canvas.height);
-    const occupied = cards.map(card => pad(card.box, 0));
-    const columns = frame.width / frame.height >= 1.25 ? 3 : 2;
-    const rows = frame.height / frame.width >= 1.25 ? 3 : 2;
-    for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
-      const box = [col / columns, row / rows, 1 / columns, 1 / rows];
-      if (pending.some(step => intersection(box, step.box) >= .5 * area(box))) continue;
-      let edges = 0, count = 0;
-      const gray = index => .299 * data[index] + .587 * data[index + 1] + .114 * data[index + 2];
-      for (let y = Math.max(1, Math.ceil(box[1] * canvas.height)); y < (box[1] + box[3]) * canvas.height; y++) {
-        for (let x = Math.max(1, Math.ceil(box[0] * canvas.width)); x < (box[0] + box[2]) * canvas.width; x++) {
-          if (occupied.some(known => inside(known, [x / canvas.width, y / canvas.height]))) continue;
-          const index = 4 * (y * canvas.width + x);
-          const change = Math.abs(gray(index) - gray(index - 4)) +
-            Math.abs(gray(index) - gray(index - 4 * canvas.width));
-          if (change >= 28) edges++;
-          count++;
-        }
-      }
-      if (!cards.length || (count >= 100 && edges >= Math.max(18, .15 * count))) pending.push({box});
-    }
-    return pending;
+  function cardAt(frame, cards, [x, y]) {
+    const widths = cards.filter(card => !card.box.partial).map(card => card.box[2]).sort((a, b) => a - b);
+    const width = Math.min(.26, widths[Math.floor(widths.length / 2)] || .16);
+    const height = Math.min(.33, width * frame.width / frame.height * 1.4);
+    return [Math.max(0, Math.min(1 - width, x - width / 2)), Math.max(0, Math.min(1 - height, y - height / 2)), width, height];
   }
 
   function features(cv, orb, frame, limit) {
@@ -171,5 +152,5 @@
     return Object.assign(mapped, {quad, partial: box.partial});
   }
 
-  window.boardGuide = {targets, registration, projectBox, center, inside, iou, area, intersection};
+  window.boardGuide = {targets, cardAt, registration, projectBox, center, inside, iou, area, intersection};
 })();
