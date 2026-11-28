@@ -10,6 +10,8 @@ from robust_joint_identity import CENTERED_WEIGHTS, PartIdentityIndex
 WIDTH, HEIGHT = 88, 124
 PADDING = 16
 SHIFT = 7
+RANK_MARGIN = .10
+SHORTLIST_NAMES = 5
 SCALES = ((.84, .89), (.89, .92), (.93, .96), (.97, .98), (1., 1.), (1.06, 1.06), (1.13, 1.13))
 LOCAL_DRIFT = np.ones((3, 3), dtype=np.uint8)
 REGIONS = (
@@ -73,6 +75,7 @@ class SpatialCropIdentity:
     def __init__(self, records):
         records = list(records)
         self.baseline = PartIdentityIndex(records, centered=True)
+        self.names = np.asarray(self.baseline.names)
         self.banks = []
         for *_, path in records:
             with Image.open(path) as image:
@@ -93,5 +96,14 @@ class SpatialCropIdentity:
 
     def rank_names(self, crop, *, limit=5):
         baseline = self.baseline.features(crop) @ CENTERED_WEIGHTS
-        spatial = self.spatial_features(crop)
-        return self.baseline._rank(.35 * baseline + .65 * spatial, limit)
+        ranked = self.baseline._rank(baseline, len(self.names))
+        rival = baseline[self.names != ranked[0]].max(initial=-np.inf)
+        if baseline.max() - rival > RANK_MARGIN:
+            return ranked[:limit]
+
+        candidates = np.flatnonzero(np.isin(self.names, ranked[:SHORTLIST_NAMES]))
+        spatial = self.spatial_features(crop, candidates=candidates)
+        scores = .35 * baseline[candidates] + .65 * spatial
+        order = np.argsort(-scores, kind="stable")
+        names = tuple(dict.fromkeys(self.names[candidates[order]]))
+        return (names + ranked[SHORTLIST_NAMES:])[:limit]

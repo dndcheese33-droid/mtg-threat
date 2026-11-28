@@ -1,1 +1,1 @@
-Reach perfect fixed-board detection and naming with spatial artwork verification
+Verify perfect synthetic board detection and identification with crop landmarks

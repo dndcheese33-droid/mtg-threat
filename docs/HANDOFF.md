@@ -120,6 +120,12 @@ The controls beside Zoom in and Zoom out are labeled Rotate left and Rotate righ
 
 verified with fixtures; phone untested
 
+## Synthetic scanner benchmark
+
+The offline v5 scanner reached 192/192 detections, 192/192 planted-crop names, and 192/192 names from detector crops with zero extra boxes across 48 simulated boards. This includes the original fixed test and three challenge batches. The final two challenge batches were opened after v5 was frozen. All four used a gallery of 11 clean printings and included cards with at least 35% of their projected area visible. The browser and phone use the existing scanner. [Experiment details](EXPERIMENT_LOG.md#fixed-synthetic-detector-and-identity-benchmark) [Per-board results](../results/feature-scanner-benchmark.json)
+
+The v5 evaluator flags are `--calibrated --centered --interior-evidence --crop-landmarks`. The [benchmark](../src/recognition/feature_scanner_benchmark.py) uses saved reference images from the local corpus. Given a completed perfect report for the same sources, the [challenge runner](../src/recognition/run_feature_scanner_challenges.py) generates separate seeds, applies a 60-second limit per board and preserves prior reports. Check the saved fixed and challenge results under `.cache/feature-scanner-joint/`. The benchmark needs broader gallery and real-photo tests before it can support a browser release.
+
 ## Table boards and structured results
 
 Uploads and captures now scan automatically. Not a card discards false regions. The reviewed entry opens editing, while the X on its right removes that entry. Photo review uses the best matching printing ID when available. The saved Mountain stack now splits into two exposed title regions and one foreground Cavern of Souls. Partial cards may still need typed names.
