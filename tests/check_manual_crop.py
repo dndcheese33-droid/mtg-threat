@@ -745,15 +745,15 @@ def check_scan_summary(browser):
     expected = {
         "selectedSettings": {"detector": "rotated", "matcher": "partscan"},
         "cards": [
-            {"name": "Sol Ring", "status": "identified", "quantity": 2},
-            {"name": "Island", "status": "guess", "quantity": 1},
+            {"name": "Sol Ring", "status": "identified", "quantity": 2, "zone": "battlefield"},
+            {"name": "Island", "status": "guess", "quantity": 1, "zone": "battlefield"},
         ],
     }
     assert download(lambda: summary.press("Enter")) == expected
     assert undo.is_visible()
     undo.tap()
     unknown.wait_for()
-    expected["cards"].append({"name": None, "status": "unknown", "quantity": 1})
+    expected["cards"].append({"name": None, "status": "unknown", "quantity": 1, "zone": "battlefield"})
     assert download(summary.tap) == expected
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()

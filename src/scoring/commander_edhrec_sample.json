@@ -1,0 +1,43 @@
+{
+  "asOf": "2026-11-28",
+  "profiles": {
+    "Urza, Lord High Artificer": {
+      "slug": "urza-lord-high-artificer",
+      "total": 21208,
+      "cards": {
+        "Unwinding Clock": 13900,
+        "Fabricate": 13800,
+        "Etherium Sculptor": 13100,
+        "Sapphire Medallion": 12900,
+        "Hullbreaker Horror": 12800,
+        "Isochron Scepter": 12800,
+        "Basalt Monolith": 12000,
+        "Sol Ring": 20100
+      }
+    },
+    "Emry, Lurker of the Loch": {
+      "slug": "emry-lurker-of-the-loch",
+      "total": 6890,
+      "cards": {
+        "Etherium Sculptor": 5730,
+        "Mirran Spy": 5200,
+        "Mishra's Bauble": 5150,
+        "Foundry Inspector": 4940,
+        "Aether Spellbomb": 4770
+      }
+    },
+    "Magda, Brazen Outlaw": {
+      "slug": "magda-brazen-outlaw",
+      "total": 18336,
+      "cards": {
+        "Xorn": 14700,
+        "Axgard Cavalry": 12000,
+        "Lightning Bolt": 10600,
+        "Chaos Warp": 10100,
+        "Galvanic Blast": 7670,
+        "Cavern of Souls": 6720,
+        "Grinding Station": 1890
+      }
+    }
+  }
+}

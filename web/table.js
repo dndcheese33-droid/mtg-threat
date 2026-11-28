@@ -79,7 +79,7 @@
       return;
     }
     appendList(panel, ranked.map(({seat, board, closers}) =>
-      `Player ${seat}${board.commander ? ` · ${board.commander}` : ''}. ${closers ? `${closers} potential finishing line(s). ` : ''}${board.complete.length} complete combo(s), stax ${board.stax}/10, synergy ${board.value.toFixed(1)}%.`));
+      `Player ${seat}${board.commander ? ` · ${board.commander}${board.commanderInferred ? ' (inferred)' : ''}` : ''}. ${closers ? `${closers} potential finishing line(s). ` : ''}${board.complete.length} complete combo(s), stax ${board.stax}/10, synergy ${board.value.toFixed(1)}%.`));
     const removal = document.createElement('h3');
     removal.textContent = 'Disrupt each board';
     panel.append(removal);

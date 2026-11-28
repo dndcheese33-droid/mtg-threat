@@ -30,11 +30,11 @@
     }
     return detectorPromise;
   };
+  window.cardVision = loadDetector;
 
-  window.detectCardBoxes = async (frame, {current} = {}) => {
+  window.detectCardBoxes = async (frame, {current, rotated = false} = {}) => {
     const {cv} = await loadDetector();
     if (current && !current()) return [];
-    const rotated = document.querySelector('#scan-detector')?.value === 'rotated';
     const reduced = document.createElement('canvas');
     const longest = Math.max(frame.width, frame.height);
     const scale = Math.min(1, (longest >= 1400 ? 1920 : 1000) / longest);
@@ -140,6 +140,63 @@
     if (bbox.partial) first = 1 - first;
     if (points[first][1] + points[(first+1)%4][1] > points[(first+2)%4][1] + points[(first+3)%4][1]) first += 2;
     return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
+  };
+
+  window.cropRegionLayout = (frame, box) => {
+    const quad = window.cardOutline(box, frame.width, frame.height);
+    const length = (i, j) => Math.hypot(quad[i][0] - quad[j][0], quad[i][1] - quad[j][1]);
+    const sides = [(length(0, 1) + length(2, 3)) / 2, (length(1, 2) + length(3, 0)) / 2];
+    const ratio = Math.max(...sides) / Math.max(1, Math.min(...sides));
+    if (ratio < 1.62) return 'portrait';
+    const [x, y, w, h] = box;
+    if (w <= 0 || h <= 0 || x < -.05 || y < -.05 || x + w > 1.05 || y + h > 1.05) return 'portrait';
+    const width = 72, height = Math.max(16, Math.min(54, Math.round(width / ratio)));
+    const patch = document.createElement('canvas');
+    const scale = Math.min(1, 200 / Math.max(w * frame.width, h * frame.height));
+    patch.width = Math.max(1, Math.round(w * frame.width * scale));
+    patch.height = Math.max(1, Math.round(h * frame.height * scale));
+    const context = patch.getContext('2d', {willReadFrequently: true});
+    context.drawImage(frame, x * frame.width, y * frame.height, w * frame.width,
+      h * frame.height, 0, 0, patch.width, patch.height);
+    const {data} = context.getImageData(0, 0, patch.width, patch.height);
+    const region = window.cardOutline(Object.assign([...box], box, {partial: 'visible-rules'}), frame.width, frame.height);
+    const points = region.map(([px, py]) => [Math.round((px / frame.width - x) / w * (patch.width - 1)),
+      Math.round((py / frame.height - y) / h * (patch.height - 1))]);
+    const gray = new Float32Array(width * height);
+    let light = 0, chroma = 0;
+    for (let row = 0; row < height; row++) for (let col = 0; col < width; col++) {
+      const u = .06 + .88 * col / (width - 1), v = .05 + .90 * row / (height - 1);
+      const at = axis => (1 - v) * (points[0][axis] * (1 - u) + points[1][axis] * u) +
+        v * (points[3][axis] * (1 - u) + points[2][axis] * u);
+      const i = 4 * (Math.max(0, Math.min(patch.height - 1, Math.round(at(1)))) * patch.width +
+        Math.max(0, Math.min(patch.width - 1, Math.round(at(0)))));
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const value = .299 * r + .587 * g + .114 * b;
+      gray[row * width + col] = value;
+      if (value > 153) light++;
+      chroma += Math.max(r, g, b) - Math.min(r, g, b);
+    }
+    const rowEdges = [];
+    let texture = 0;
+    for (let row = 1; row < height; row++) {
+      const index = row * width;
+      let signed = 0, change = 0;
+      for (let col = 1; col < width; col++) {
+        const i = index + col;
+        const vertical = gray[i] - gray[i - width];
+        change += Math.abs(gray[i] - gray[i - 1]);
+        signed += vertical;
+      }
+      texture += change;
+      rowEdges.push(Math.abs(signed) / width);
+    }
+    const size = width * height;
+    const peaks = rowEdges.filter((edge, i) => edge >= 7 && edge > (rowEdges[i - 1] || 0) &&
+      edge >= (rowEdges[i + 1] || 0)).length;
+    const mean = rowEdges.reduce((sum, edge) => sum + edge, 0) / rowEdges.length;
+    if (light / size > .35 && peaks >= 3 && mean >= 3.5 && chroma / size < 67) return 'visible-rules';
+    if (ratio >= 1.72 && chroma / size > 23 && texture / size > 7) return 'visible-art';
+    return 'portrait';
   };
 
   window.cardFrameGlare = (frame, boxes) => {
@@ -314,6 +371,14 @@
   }
 
   async function matchPartialCard(crop, catalog, region, ocr = true) {
+    if (region === 'visible-art') {
+      const sample = document.createElement('canvas');
+      sample.width = 160;
+      sample.height = 224;
+      sample.getContext('2d').drawImage(crop, 16, 32, 128, 84);
+      const candidates = (await window.matchCardArtwork(sample)).slice(0, 5);
+      return {name: '', candidates};
+    }
     const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true))
       .filter(candidate => candidate.score >= .72) : [];
     const [first, second] = candidates;
@@ -328,15 +393,9 @@
     return {name, candidates};
   }
 
-  const scanMode = () => document.querySelector('#scan-matcher')?.value;
-  const experimentalMode = mode => mode === 'cnnscan' || mode === 'partscan';
-  const matchTrialCrop = (crop, catalog, mode) => window.matchExperimentalScan(crop, mode, catalog)
-    .catch(() => ({name: '', candidates: [], scanError: mode}));
   const matchOrientedCrop = (crop, catalog, partial, ocr, expanded) => {
     if (partial) return matchPartialCard(crop, catalog, partial, ocr);
-    const mode = scanMode();
-    return experimentalMode(mode) ? matchTrialCrop(crop, catalog, mode) :
-      window.matchCard(crop, catalog, ocr, false, expanded);
+    return window.matchCard(crop, catalog, ocr, false, expanded);
   };
 
   async function matchRulesFallback(crop, catalog, result) {
@@ -354,7 +413,7 @@
   window.rotateCardMatch = async (crop, catalog, partial) => {
     const rotated = rotatedCrop(crop, 1);
     let result = await matchOrientedCrop(rotated, catalog, partial, true, true);
-    if (!partial && !result.name && !experimentalMode(scanMode())) {
+    if (!partial && !result.name) {
       result = await matchRulesFallback(rotated, catalog, result);
     }
     reviewCrops.set(result, rotated);
@@ -487,20 +546,6 @@
     };
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
-      const mode = scanMode();
-      if (!bbox.partial && experimentalMode(mode)) {
-        const turns = Number.isInteger(explicitTurns) ? explicitTurns : 0;
-        const oriented = turns ? rotatedCrop(crop, turns) : crop;
-        const result = await matchTrialCrop(oriented, catalog, mode);
-        if (!Number.isInteger(explicitTurns) && !result.name && !result.scanError) {
-          const inverted = rotatedCrop(oriented, 2);
-          const alternate = await matchTrialCrop(inverted, catalog, mode);
-          if ((alternate.candidates[0]?.score ?? -1) > (result.candidates[0]?.score ?? -1)) {
-            return withCrop(alternate, inverted, 2);
-          }
-        }
-        return withCrop(result, oriented, turns);
-      }
       if (Number.isInteger(explicitTurns)) {
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
         let result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
@@ -564,7 +609,7 @@
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);
         if (bbox.stackFace) merged = await corroborateStackFace(oriented, catalog, merged);
         if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged);
-        if (!merged.name && (mode === 'crop-retry' || window.MTG_CROP_RETRY === true)) {
+        if (!merged.name && window.MTG_CROP_RETRY === true) {
           merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged);
         }
       }
