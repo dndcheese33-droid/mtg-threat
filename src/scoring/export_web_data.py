@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "recognition"))
 from build_catalog import OUTPUT as CATALOG_PATH
+from export_oracle_rules import export_oracle_rules
 from roles import tag_oracle_text
 
 WEB_DATA = ROOT / "web" / "data"
@@ -60,6 +61,7 @@ def main():
     manifest = write_script(WEB_DATA / "board_index.js", "window.MTG_BOARD_INDEX = ",
                             {"names": names, "by_card": by_card, "roles": roles, "shard_count": SHARD_COUNT})
     catalog_size = export_catalog(catalog)
+    export_oracle_rules(catalog)
     for obsolete in ("board_index.json", "card_catalog.json"):
         (WEB_DATA / obsolete).unlink(missing_ok=True)
     print(f"{len(combos):,} combos in {SHARD_COUNT} shards; {sum(sizes):,} shard bytes, "

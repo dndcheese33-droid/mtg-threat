@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v0e9dccb5</title>
+  <title>iTyrant · v7523f236</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -180,6 +180,7 @@
     #suggestions .quantity-stepper button { margin: 0; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.15rem; }
     .quantity-stepper button:disabled { opacity: .5; cursor: default; }
     .pile-estimate { margin: 0; font-size: .9rem; }
+    .scan-rules-read { white-space: pre-wrap; overflow-wrap: anywhere; }
     .card-state fieldset { min-width: 0; margin: 0; padding: .4rem .65rem .65rem;
       border: 1px solid #30443a; border-radius: 9px; }
     .card-state legend { padding: 0 .25rem; }
@@ -216,7 +217,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v0e9dccb5</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v7523f236</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -336,13 +337,13 @@
   <script src="data/commanders.js"></script>
   <script src="data/card_links.js"></script>
   <script src="data/interaction.js"></script>
-  <script src="data/rules_text.js"></script>
   <script src="data/popular_combos.js"></script>
   <script src="data/value_cards.js"></script>
   <script src="value.js"></script>
   <script src="data/card_catalog.js"></script>
   <script src="data/tokens.js"></script>
   <script src="data/token_art.js"></script>
+  <script src="oracle-match.js"></script>
   <script src="scan.js"></script>
   <script src="data/art/manifest.js"></script>
   <script src="data/augmented/manifest.js"></script>
@@ -916,7 +917,8 @@
       try {
         frame = sampleCameraFrame(session.autoChainRunning ? 1920 : 1200);
         if (!frame) return;
-        const boxes = await window.detectCardBoxes(frame, {current});
+        let boxes = await window.detectCardBoxes(frame, {current});
+        if (current() && session.tracker) boxes = await splitChainDetections(frame, boxes, current);
         if (current()) {
           let available = boxes, captured = [];
           if (session.tracker) {
@@ -1200,6 +1202,16 @@
       tracked.available = tracked.available.filter(candidate => candidate !== box);
       tracked.captured = [...tracked.captured, box];
     }
+    async function splitChainDetections(frame, boxes, current) {
+      const groups = await Promise.all(boxes.map(async box => {
+        if (!current()) return [box];
+        try {
+          const split = await window.splitVisibleCards(frame, box);
+          return split.some(region => region.partial === 'visible-rules') ? split : [box];
+        } catch (_) { return [box]; }
+      }));
+      return current() ? groups.flat() : [];
+    }
     async function captureChainCard(session) {
       const frame = sampleCameraFrame();
       if (!frame) return 'Camera frame unavailable. Try again.';
@@ -1212,6 +1224,7 @@
           const closeup = await findCameraCard(frame, current);
           if (closeup.length) boxes = closeup;
         }
+        if (current()) boxes = await splitChainDetections(frame, boxes, current);
         if (!current()) return '';
         const tracked = session.tracker.update(frame, boxes);
         const box = chooseChainBox(tracked.available, frame.width, frame.height, target);
@@ -1294,12 +1307,13 @@
       return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
         quantity: 1, counters: new Map(), box, pileTitles: 0, cropTurns: turns ?? result.cropTurns});
     }
-    async function readChainCard(frame, box) {
+    async function readDetectedCard(frame, box) {
       const card = await readScanCard(frame, box);
-      if (card.name || box.partial || box[2] * frame.width < 1.2 * box[3] * frame.height) return card;
+      if (card.name || box.partial || box.stackFace || box[2] * frame.width < 1.2 * box[3] * frame.height) return card;
       const rulesBox = Object.assign([...box], box, {partial: 'visible-rules'});
       const partial = await readScanCard(frame, rulesBox);
-      return partial.name ? partial : card;
+      const [rules] = partial.candidates, [original] = card.candidates;
+      return partial.name || (rules?.rulesRead && (!original?.rulesRead || rules.score > original.score)) ? partial : card;
     }
     async function showBoardMatches(frame, detections, current) {
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
@@ -1319,7 +1333,7 @@
         if (pile) cards.push(pile);
         for (const box of group) {
           if (!current()) return;
-          const card = box === frontBox ? front : await readScanCard(frame, box);
+          const card = box === frontBox ? front : await readDetectedCard(frame, box);
           const sameLand = box.partial === 'visible-title' && (!card.name || !card.tokenId && card.name === landName);
           if (pile && (card === pile || sameLand)) {
             if (card !== pile) {
@@ -1328,7 +1342,7 @@
             }
             regions.push({box, owner: pileIndex});
           } else {
-            regions.push({box, owner: cards.length});
+            regions.push({box: card.box, owner: cards.length});
             cards.push(card);
           }
         }
@@ -1360,7 +1374,7 @@
           const source = await capture.source;
           const frame = await decodeChainFrame(source);
           if (!current()) return;
-          const card = await readChainCard(frame, box);
+          const card = await readDetectedCard(frame, box);
           frame.width = frame.height = 0;
           next.push({source, cards: [card], regions: [{box: card.box, owner: 0}], chain: chainStart + next.length + 1});
         }
@@ -1716,6 +1730,17 @@
           }
         };
         panel.append(compareCards(crop, choices, rotate, adjust));
+        const rulesRead = card.candidates.find(item => item.name === active?.name && !item.tokenId)?.rulesRead;
+        if (rulesRead) {
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = 'Text read from the crop';
+          const text = document.createElement('p');
+          text.className = 'scan-rules-read';
+          text.textContent = rulesRead;
+          details.append(summary, text);
+          panel.append(details);
+        }
         panel.append(cardStateEditor(card, () => {
           syncNames(card);
           renderReviewedCards();

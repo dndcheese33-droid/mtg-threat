@@ -53,17 +53,13 @@ def main():
                     or "can be your commander" in card.get("oracle_text", "").lower()):
                 commanders[card["name"]] = "".join(card.get("color_identity", []))
             metadata[card["name"]] = [kind for kind in TYPES if re.search(rf"\b{kind}\b", front)]
-    roles, value, rules_text, interaction = {}, {}, {}, {}
+    roles, value, interaction = {}, {}, {}
     for card in cards:
         name = card["name"]
         text = card["oracle_text"]
         profile = interaction_profile(text)
         if any(profile):
             interaction[name] = profile
-        fragments = [line.strip() for line in re.split(r"\n|\. ", text)
-                     if len(re.findall(r"[a-zA-Z]{4,}", line)) >= 5]
-        if fragments:
-            rules_text[name] = fragments
         tags = tag_oracle_text(text)
         if tags:
             roles[name] = tags
@@ -89,7 +85,6 @@ def main():
         (ROOT / "web/data/roles.js", "MTG_CARD_ROLES", roles),
         (ROOT / "web/data/value_cards.js", "MTG_VALUE_CARDS", value),
         (ROOT / "web/data/commanders.js", "MTG_COMMANDERS", commanders),
-        (ROOT / "web/data/rules_text.js", "MTG_RULES_TEXT", rules_text),
         (ROOT / "web/data/card_links.js", "MTG_CARD_REFERENCE", {"edhrec": card_links, "gameChangers": sorted(set(game_changers))}),
         (ROOT / "web/data/interaction.js", "MTG_INTERACTION", interaction),
     ):

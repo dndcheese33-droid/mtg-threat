@@ -741,3 +741,23 @@ All eight Equipment views and one of four Aura views were confirmed. The remaini
 An Edge replay measured the canvas label anchor and baseline on a tilted region. It verified the top edge after each of two clockwise rematches and after the confirmed card was reopened by tapping its outline. The manual crop replay verified both rotation controls, preservation of source-corner positions, orientation-aware guesses in the yellow caption, and reopening the crop at the saved angle. It sampled the magnifier on each side of a known color boundary to check alignment in normal and rotated zoomed views.
 
 The name-picker replay used a touch-enabled 390 × 844 viewport. A partial name kept the card pending until a result was tapped. The tap confirmed the card and advanced review. Keyboard checks covered Enter on an exact name and selecting a result with the arrow keys. A separate replay of the saved Magda photo still found a card region and ranked Magda third. The fixture stayed unconfirmed under automatic matching and each explicit quarter turn.
+
+## Oracle text fallback for uncertain crops
+
+The browser compares OCR text with 33,130 face records across 32,300 Commander-legal card names. The 6.96 MB asset loads on demand. The matcher aligns words in order, tolerates short gaps and single-character errors, and checks for exact rules phrases that distinguish a card across the corpus. A confidently read type line filters candidates, with the type kept alongside its own face’s text for double-faced cards. Common text needs more evidence, and the review keeps the transcription with matching candidates. [Matcher](../web/oracle-match.js) [Reproducible export](../src/recognition/export_oracle_rules.py)
+
+The Edge replay ran actual Tesseract on six cached printings with their upper 53% covered, with an upright and a perspective view for each. It also reused six explicitly bounded attachment strips. Deadeye used rendered Oracle text because a photograph was unavailable locally. This evaluates recognition given crop boundaries. [Replay](../tests/check_rules_fallback.py) [Detailed results](../results/oracle-text-ocr-fallback-v1.json)
+
+| Crop group | Confirmed, before → after | Top 1, before → after | Top 5, before → after | Median recognition, before → after |
+|---|---:|---:|---:|---:|
+| Covered printings (12) | 0 → 2 | 0 → 8 | 0 → 8 | 1.60 → 1.32 s |
+| Marked attachment strips (6) | 5 → 5 | 6 → 6 | 6 → 6 | 0.99 → 1.14 s |
+| Rendered Deadeye rules (2) | 0 → 2 | 1 → 2 | 1 → 2 | 0.97 → 0.71 s |
+
+Both runs made zero wrong confirmations, including three generic or name-mention controls. A separate text-only replay covered wrong-type exclusions, noisy phrases, identical rules shared by several names, and the Tibalt face of Valki. [Text-matching replay](../tests/check_oracle_match.py)
+
+The full earlier attachment suite also ranked the right name first in all 12 views. It confirmed 11 of them and left all four short generic controls unnamed. [Attachment replay](../tests/check_visible_rules.py)
+
+## Separate Chain capture for exposed rules
+
+The Edge detector produced one tall combined contour for each of 15 composited overlaps made from three printed attachments. The existing overlap splitter found the visible-rules region in all 15. A live replay used a simulated stream of the saved composite and the real detector and OCR. Both Chain modes captured and identified the exposed Splinter Twin. A check of nine ordinary close-ups and the ten-box NexiGo board found no false rules split. Handheld iPhone behavior remains unverified. [Chain replay](../tests/check_chain_covered.py)

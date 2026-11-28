@@ -17,6 +17,24 @@
   const runtime = packageRoot + 'tesseract.js@5.1.1/dist/';
   const ruleTokens = text => text.normalize('NFKD').toLowerCase().replace(/\{[^}]*\}/g, ' ')
     .replace(/['’]/g, '').match(/[a-z]+|\d+/g) || [];
+  const cardTypes = new Set(['artifact', 'battle', 'creature', 'enchantment', 'instant', 'kindred',
+    'land', 'planeswalker', 'sorcery', 'tribal']);
+  const supertypes = new Set(['basic', 'legendary', 'ongoing', 'snow', 'world']);
+  function scanTypeLine(data) {
+    const lines = data.lines?.length ? data.lines : data.text.trim().split(/\n+/)
+      .map(text => ({text, confidence: data.confidence}));
+    for (const {text, confidence} of lines.slice(0, 2)) {
+      if (!(confidence >= 62)) continue;
+      const [prefix, subtype = ''] = text.trim().toLowerCase().split(/\s*[-–—]+\s*/, 2);
+      const types = prefix.split(/\s+/);
+      const attachment = /\b(aura|equipment)\b/.exec(subtype)?.[1] ||
+        (/^(aura|equipment)$/.test(types.at(-1)) ? types.pop() : undefined);
+      if (!types.some(type => cardTypes.has(type)) ||
+          !types.every(type => cardTypes.has(type) || supertypes.has(type))) continue;
+      return {types, attachmentType: attachment};
+    }
+    return {};
+  }
   let attachmentRules;
   function loadAttachmentRules() {
     attachmentRules ??= new Promise((resolve, reject) => {
@@ -214,7 +232,7 @@
   }
 
   async function readTitles(photo, catalog, sleeveCrop, region) {
-    // The card should fill the image, with the title along the top edge.
+    // Full cards use fixed title and rules bands. Exposed strips fill the crop.
     const strip = document.createElement('canvas');
     const partial = region === 'visible-title' || region === 'visible-rules';
     const rules = region === 'rules' || region === 'visible-rules';
@@ -222,7 +240,7 @@
     const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
       region === 'visible-rules' ? [.055, .02, .89, .92] :
       partial ? [.035, .06, .87, .88] :
-      region === 'rules' ? [.06, .56, .88, .34] :
+      region === 'rules' ? [.055, .515, .89, .425] :
       sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
     const pad = band ? 12 : 0;
     strip.width = 720 + 2 * pad;
@@ -254,11 +272,18 @@
     }
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
-    if (region === 'visible-rules') {
-      const matches = await attachmentCandidates(data.text, data.confidence).catch(() => []);
-      if (matches.length) return matches;
+    if (rules) {
+      const attachments = partial ? await attachmentCandidates(data.text, data.confidence).catch(() => []) : [];
+      let oracle = [];
+      if (!attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
+        oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,
+          {confidence: data.confidence, partial, ...scanTypeLine(data)})).catch(() => []);
+      }
+      const matches = [...attachments, ...oracle].sort((a, b) => b.score - a.score);
+      const rulesRead = data.text.trim().slice(0, 1500);
+      return matches.filter((item, i) => matches.findIndex(other => other.name === item.name) === i)
+        .slice(0, 5).map(item => ({...item, rulesRead}));
     }
-    if (rules) return rulesCandidates(data.text);
     if (region !== 'visible-title') return rankTitle(data.text, data.confidence, catalog);
     const distinct = new Map();
     for (const {text, confidence} of titleWords(data, strip.width)) {
@@ -272,7 +297,6 @@
     return [...distinct.values()].sort((a, b) => b.score - a.score || b.ocrConfidence - a.ocrConfidence).slice(0, 3);
   }
 
-  const words = text => new Set(text.toLowerCase().match(/[a-z]{4,}/g) || []);
   async function attachmentCandidates(text, confidence) {
     const header = text.trim().split(/\n+/).slice(0, 2).join(' ');
     const kind = /\bartifact\b[^.]{0,25}\bequipment\b/i.test(header) ? 'Equipment' :
@@ -314,21 +338,6 @@
     const confirmed = Boolean(kind) && confidence >= 55 && first.unique && first.weight - (second?.weight || 0) >= 1;
     return ranked.slice(0, 5).map(({name, count}, i) => ({name, score: !i && confirmed ? .96 : Math.min(.85, .72 + .02 * count),
       rulesConfirmed: i === 0 && confirmed, ocrConfidence: confidence}));
-  }
-  function rulesCandidates(text) {
-    const query = words(text);
-    if (query.size < 5) return [];
-    const ranks = [];
-    for (const [name, fragments] of Object.entries(window.MTG_RULES_TEXT || {})) {
-      let best = 0;
-      for (const line of fragments) {
-        const tokens = words(line);
-        const matched = [...tokens].filter(token => query.has(token)).length;
-        if (matched >= 5) best = Math.max(best, matched / Math.sqrt(tokens.size * query.size));
-      }
-      if (best >= .52) ranks.push({name, score: best * .9});
-    }
-    return ranks.sort((a,b) => b.score - a.score).slice(0, 5);
   }
   // Tesseract shares one worker. Queue requests so a timed-out caller cannot
   // overlap a later recognition job on the same worker.

@@ -281,9 +281,22 @@
   const matchOrientedCrop = (crop, catalog, partial, ocr, expanded) => partial ?
     matchPartialCard(crop, catalog, partial, ocr) : window.matchCard(crop, catalog, ocr, false, expanded);
 
+  async function matchRulesFallback(crop, catalog, result) {
+    const rules = await window.cardTextCandidates(crop, catalog, 'rules', true);
+    if (!rules.length) return result;
+    const candidates = new Map(result.candidates.map(item => [item.tokenId || item.name, item]));
+    for (const item of rules) {
+      const prior = candidates.get(item.name);
+      candidates.set(item.name, {...prior, ...item, score: Math.max(item.score, prior?.score || 0)});
+    }
+    return {...result, name: rules[0].rulesConfirmed ? rules[0].name : '',
+      candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+  }
+
   window.rotateCardMatch = async (crop, catalog, partial) => {
     const rotated = rotatedCrop(crop, 1);
-    const result = await matchOrientedCrop(rotated, catalog, partial, true, true);
+    let result = await matchOrientedCrop(rotated, catalog, partial, true, true);
+    if (!partial && !result.name) result = await matchRulesFallback(rotated, catalog, result);
     reviewCrops.set(result, rotated);
     return result;
   };
@@ -416,10 +429,11 @@
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (Number.isInteger(explicitTurns)) {
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
-        const result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
+        let result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
         if (ocr && !result.name) {
           const repaired = await recoverNearbyCrop(frame, bbox, catalog, explicitTurns);
           if (repaired) return withCrop(repaired.result, repaired.crop, explicitTurns);
+          if (expanded && !bbox.partial) result = await matchRulesFallback(oriented, catalog, result);
         }
         return withCrop(result, oriented, explicitTurns);
       }
@@ -451,9 +465,10 @@
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
       const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
       const turns = oriented === inverted ? 2 : 0;
-      if (!alternate || alternate.name) return withCrop(alternate || primary, alternate?.name ? inner : oriented, turns);
+      if (alternate?.name) return withCrop(alternate, inner, turns);
       const [lead, runnerUp] = primary.candidates;
-      const [other, otherRunnerUp] = alternate.candidates;
+      const alternatives = alternate?.candidates || [];
+      const [other, otherRunnerUp] = alternatives;
       // Agreeing, separated appearance matches survive a small change to the
       // sleeve crop. Single weak matches still require the user to confirm.
       const confirmed = lead && other && lead.name === other.name &&
@@ -461,11 +476,11 @@
         lead.score - (runnerUp?.score || 0) >= .035 &&
         other.score - (otherRunnerUp?.score || 0) >= .035;
       const candidates = new Map();
-      for (const item of [...primary.candidates, ...alternate.candidates]) {
+      for (const item of [...primary.candidates, ...alternatives]) {
         const key = item.tokenId || item.name;
         if (!candidates.has(key) || candidates.get(key).score < item.score) candidates.set(key, item);
       }
-      const merged = {name: confirmed ? lead.name : '',
+      let merged = {name: confirmed ? lead.name : '',
         candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
       if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
@@ -473,8 +488,10 @@
       if (!merged.name) {
         const repaired = await recoverNearbyCrop(frame, bbox, catalog, turns);
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);
+        if (bbox.stackFace) merged = await corroborateStackFace(oriented, catalog, merged);
+        if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged);
       }
-      return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented, turns);
+      return withCrop(merged, oriented, turns);
     } catch (_) { return {name: '', candidates: []}; }
   };
 })();

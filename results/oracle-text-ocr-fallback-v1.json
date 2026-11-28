@@ -1,0 +1,1690 @@
+{
+  "protocol": "Actual local Edge Tesseract OCR on fixed printed card fixtures with the upper 53% masked, or explicit rules strips. Deadeye tests render its local Oracle text because its print image was not available locally. Controls are synthetic. No OCR responses were stubbed.",
+  "timing": "Recognition time starts before recognizeCardBox and includes image matching and OCR. Page setup and separate OCR model warm-up are excluded from per-case metrics but included in wall_ms.",
+  "metrics": {
+    "baseline": {
+      "covered_prints": {
+        "queries": 12,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 1602.85
+      },
+      "visible_rules_prints": {
+        "queries": 6,
+        "identified": 5,
+        "wrong": 0,
+        "top1": 6,
+        "top5": 6,
+        "median_ms": 994.2
+      },
+      "rendered_deadeye": {
+        "queries": 2,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 1,
+        "top5": 1,
+        "median_ms": 967.5
+      },
+      "generic_controls": {
+        "queries": 3,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 785.7
+      }
+    },
+    "current": {
+      "covered_prints": {
+        "queries": 12,
+        "identified": 2,
+        "wrong": 0,
+        "top1": 8,
+        "top5": 8,
+        "median_ms": 1315.0
+      },
+      "visible_rules_prints": {
+        "queries": 6,
+        "identified": 5,
+        "wrong": 0,
+        "top1": 6,
+        "top5": 6,
+        "median_ms": 1139.85
+      },
+      "rendered_deadeye": {
+        "queries": 2,
+        "identified": 2,
+        "wrong": 0,
+        "top1": 2,
+        "top5": 2,
+        "median_ms": 706.35
+      },
+      "generic_controls": {
+        "queries": 3,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 559.5
+      }
+    }
+  },
+  "runs": {
+    "baseline": {
+      "wall_ms": 36584.82,
+      "warmup_ms": 954,
+      "warmup_candidates": 0,
+      "rows": [
+        {
+          "name": "Lightning Greaves",
+          "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Sorin's Thirst",
+            "Thriving Isle",
+            "Silent Hallcreeper",
+            "Command Tower"
+          ],
+          "ms": 2170.9,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 75.4,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 815.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 85.5,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 539.7,
+              "best": "",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Command Tower",
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Weight of Conscience",
+            "Walker of the Grove"
+          ],
+          "ms": 2073.1,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 15.8,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 710.4,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 68,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 569.1,
+              "best": "",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Weight of Conscience",
+            "Sorin's Thirst",
+            "Reflecting Pool",
+            "Island",
+            "Phyrexian Negator"
+          ],
+          "ms": 1835.5,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 78.7,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 827.8,
+              "best": "Gingerbrute",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 62.1,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 763.3,
+              "best": "Invisible Stalker",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Weight of Conscience",
+            "Case of the Gorgon's Kiss",
+            "Mask of Avacyn",
+            "Tidings",
+            "Bloodchief Ascension"
+          ],
+          "ms": 1578.3,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 13.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 726.6,
+              "best": "Gingerbrute",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 62.2,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 637.3,
+              "best": "Invisible Stalker",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Marrow Bats",
+            "Reflecting Pool",
+            "Desolate Lighthouse",
+            "The Mindskinner"
+          ],
+          "ms": 1452.5,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 59.8,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 590.9,
+              "best": "Heat Shimmer",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 62.5,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 636.3,
+              "best": "Heat Shimmer",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Weight of Conscience",
+            "Command Tower",
+            "Mask of Avacyn",
+            "Walker of the Grove"
+          ],
+          "ms": 1423.2,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 10.1,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 570.2,
+              "best": "Heat Shimmer",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 60.2,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 653.3,
+              "best": "Heat Shimmer",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Exquisite Blood",
+          "printing": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Twilight Mire",
+            "Earth, Sector 001",
+            "Tranquil Cove",
+            "Island"
+          ],
+          "ms": 1502.9,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 82,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 670.4,
+              "best": "Exquisite Blood",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 62.3,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 576.1,
+              "best": "Exquisite Blood",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Exquisite Blood",
+          "printing": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Command Tower",
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Weight of Conscience",
+            "Force of Despair"
+          ],
+          "ms": 1511.5,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 11.5,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 654,
+              "best": "Exquisite Blood",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 97,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 613,
+              "best": "",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Fierce Guardianship",
+          "printing": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Phyrexian Negator",
+            "Earth, Sector 001",
+            "Weight of Conscience",
+            "Command Tower",
+            "Walker of the Grove"
+          ],
+          "ms": 1627.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 96,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 558.8,
+              "best": "Deflecting Swat",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 95.1,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 756.1,
+              "best": "Deflecting Swat",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Fierce Guardianship",
+          "printing": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Command Tower",
+            "Bloodchief Ascension",
+            "Weight of Conscience",
+            "Case of the Gorgon's Kiss",
+            "Mask of Avacyn"
+          ],
+          "ms": 1375.3,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 15,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 515.3,
+              "best": "Deflecting Swat",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 60.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 645.4,
+              "best": "Deflecting Swat",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Rhystic Study",
+          "printing": "043b2d30-a40f-4d47-933b-80544512f9c2",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Spire of Industry",
+            "Island"
+          ],
+          "ms": 2843.9,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 98.3,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 1194.9,
+              "best": "Rhystic Study",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 67.8,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 1361.5,
+              "best": "Rhystic Study",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Rhystic Study",
+          "printing": "043b2d30-a40f-4d47-933b-80544512f9c2",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Command Tower",
+            "Reflecting Pool",
+            "Noble Hierarch"
+          ],
+          "ms": 2705.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 10.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 1117.2,
+              "best": "Rhystic Study",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 62.9,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 1370.3,
+              "best": "Rhystic Study",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Lightning Greaves",
+          "top5": [
+            "Lightning Greaves"
+          ],
+          "ms": 1044.1,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1043.1,
+              "best": "Lightning Greaves",
+              "confirmed": true
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "Lightning Greaves",
+          "top5": [
+            "Lightning Greaves"
+          ],
+          "ms": 605.7,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 596.1,
+              "best": "Lightning Greaves",
+              "confirmed": true
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Swiftfoot Boots",
+          "top5": [
+            "Swiftfoot Boots"
+          ],
+          "ms": 1240.4,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1239.1,
+              "best": "Swiftfoot Boots",
+              "confirmed": true
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "Swiftfoot Boots",
+          "top5": [
+            "Swiftfoot Boots"
+          ],
+          "ms": 1109.6,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1102.8,
+              "best": "Swiftfoot Boots",
+              "confirmed": true
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Splinter Twin",
+          "top5": [
+            "Splinter Twin",
+            "Elemental Mastery",
+            "Flickerform",
+            "Ghoulish Impetus",
+            "Gift of Immortality"
+          ],
+          "ms": 944.3,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 943.1,
+              "best": "Splinter Twin",
+              "confirmed": true
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "",
+          "top5": [
+            "Splinter Twin",
+            "Trickster's Talisman",
+            "Elemental Mastery",
+            "Flickerform",
+            "Ghoulish Impetus"
+          ],
+          "ms": 822.9,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 814.8,
+              "best": "Splinter Twin",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Deadeye Navigator",
+          "condition": "rendered_oracle_self_name",
+          "id": "",
+          "top5": [
+            "Deadeye Navigator",
+            "Iroh, Dragon of the West",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Mystic Monastery"
+          ],
+          "ms": 1015.7,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 59.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 397,
+              "best": "Deadeye Navigator",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 61.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 395,
+              "best": "Deadeye Navigator",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "name": "Deadeye Navigator",
+          "condition": "rendered_oracle_partial_clause",
+          "id": "",
+          "top5": [
+            "Iroh, Dragon of the West",
+            "Trusted Forcemage",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Galvanic Alchemist"
+          ],
+          "ms": 919.3,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 78,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 335.7,
+              "best": "Druid's Familiar",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 88.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 284.1,
+              "best": "Druid's Familiar",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "condition": "generic_equip",
+          "id": "",
+          "top5": [
+            "Iroh, Dragon of the West",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Mystic Monastery",
+            "Reflecting Pool"
+          ],
+          "ms": 785.7,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 60.7,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 306.2,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 67,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 237.7,
+              "best": "",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "condition": "generic_draw_destroy",
+          "id": "",
+          "top5": [
+            "Iroh, Dragon of the West",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Mystic Monastery",
+            "Reflecting Pool"
+          ],
+          "ms": 665,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 92,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 259.9,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 98.2,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 89.8,
+              "best": "",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "condition": "name_reference_only",
+          "id": "",
+          "top5": [
+            "Coveted Prize",
+            "Lagomos, Hand of Hatred",
+            "Servant of the Stinger",
+            "Mastermind's Acquisition",
+            "Illicit Shipment"
+          ],
+          "ms": 1053.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 114.8,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 364.6,
+              "best": "Lagomos, Hand of Hatred",
+              "confirmed": false
+            },
+            {
+              "region": "title",
+              "ms": 95.6,
+              "best": "",
+              "confirmed": false
+            },
+            {
+              "region": "rules",
+              "ms": 355,
+              "best": "Lagomos, Hand of Hatred",
+              "confirmed": false
+            }
+          ]
+        }
+      ]
+    },
+    "current": {
+      "wall_ms": 27659.05,
+      "warmup_ms": 824.3,
+      "warmup_candidates": 0,
+      "rows": [
+        {
+          "name": "Lightning Greaves",
+          "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Lightning Greaves",
+            "Bloodchief Ascension",
+            "Sorin's Thirst",
+            "Thriving Isle",
+            "Silent Hallcreeper"
+          ],
+          "ms": 1454,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 48.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 53.3,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 748.6,
+              "best": "Lightning Greaves",
+              "confirmed": false,
+              "confidence": 86,
+              "rulesRead": "IW ACIS de C7]\nArtifact \u2014 Equipment \u00ae\n4\nEquipped creature has haste and\nshroud. (It can\u2019t be the target of spells or\nabilities.)\nEquip 0 I\nThe Consulate may be gone, but a |\nsavvy street artist still needs to evade\ndisgruntled property owners."
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Lightning Greaves",
+            "Command Tower",
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Weight of Conscience"
+          ],
+          "ms": 1339.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 17.1,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 69.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 647.4,
+              "best": "Lightning Greaves",
+              "confirmed": false,
+              "confidence": 90,
+              "rulesRead": "Artifact \u2014 Equipment oe\n\n\u00a7\nEquipped creature has haste and |\nshroud. (Tr can\u2019t be the target of spells or\nabilities.)\n\nEquip 0\n\nThe Consulate may be gone, but a\n\nsavvy street artist still needs to evade\ndisgruntled property owners."
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Swiftfoot Boots",
+            "Shredder's Armor",
+            "Cranial Plating",
+            "Weight of Conscience",
+            "Sorin's Thirst"
+          ],
+          "ms": 1159.8,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 63.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 62.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 945.2,
+              "best": "Swiftfoot Boots",
+              "confirmed": false,
+              "confidence": 76,
+              "rulesRead": "Jl ar Seon 3\n(| Artifact \u2014 Equipment DA? :\n4 Equipped creature has hexproof and\n\n| haste. (It can\u2019t be the target of spells or\n\n| abilities your opponents control, and it\n\n{ can attack and \u00a9 as soon as it comes E\n| under your control.)\n\n1 Equip 1 ('1:Awach to target creature\nyou control. Equip only as a sorcery.) :\nET A A Ee"
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Weight of Conscience",
+            "Case of the Gorgon's Kiss",
+            "Mask of Avacyn",
+            "Tidings",
+            "Bloodchief Ascension"
+          ],
+          "ms": 1363.9,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 13.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 86.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 1072.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Splinter Twin",
+            "Next of Kin",
+            "Elemental Mastery",
+            "Flickerform",
+            "Ghoulish Impetus"
+          ],
+          "ms": 1290.6,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 78,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 76.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 980.2,
+              "best": "Splinter Twin",
+              "confirmed": false,
+              "confidence": 70,
+              "rulesRead": "Enchantment \u2014 Aura ;\n3 P:\n4 Enchant creature\n# Enchanted creature has \u201c&: Put a token\n4 that\u2019s a copy of this creature onto the \u00a5\nbattlefield. That token has haste. Exile it J\n4 at the beginning of the next end step.\u201d F\n8 \u201cI know just the person for that job.\u201d A\nRTs + 1 Sate PAI 5s an th ANC ge"
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Weight of Conscience",
+            "Command Tower",
+            "Mask of Avacyn",
+            "Walker of the Grove"
+          ],
+          "ms": 1168.2,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 16.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 89.9,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 853.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "name": "Exquisite Blood",
+          "printing": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Bloodchief Ascension",
+            "Twilight Mire",
+            "Earth, Sector 001",
+            "Tranquil Cove",
+            "Island"
+          ],
+          "ms": 1211.8,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 96.9,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 93.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 837.1,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "name": "Exquisite Blood",
+          "printing": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Command Tower",
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Weight of Conscience",
+            "Force of Despair"
+          ],
+          "ms": 939.5,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 150.7,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 95,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 457.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "name": "Fierce Guardianship",
+          "printing": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+          "condition": "covered",
+          "id": "Fierce Guardianship",
+          "top5": [
+            "Fierce Guardianship",
+            "Deadly Rollick",
+            "Deflecting Swat",
+            "Flawless Maneuver",
+            "Obscuring Haze"
+          ],
+          "ms": 803.8,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 73.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 79.5,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 505,
+              "best": "Fierce Guardianship",
+              "confirmed": true,
+              "confidence": 90,
+              "rulesRead": "If you control a commander, you may cast\nthis spell without paying its mana cost.\nCounter target noncreature spell. |\n\u201cHunt somewhere else. This is your only warning.\u201d\n\u2014Gauvi, nest warden\n\n\u00a2"
+            }
+          ]
+        },
+        {
+          "name": "Fierce Guardianship",
+          "printing": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+          "condition": "covered_perspective",
+          "id": "Fierce Guardianship",
+          "top5": [
+            "Fierce Guardianship",
+            "Deadly Rollick",
+            "Deflecting Swat",
+            "Flawless Maneuver",
+            "Obscuring Haze"
+          ],
+          "ms": 1351.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 21.2,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 247.9,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 769.7,
+              "best": "Fierce Guardianship",
+              "confirmed": true,
+              "confidence": 90,
+              "rulesRead": "If you control a commander, you may cast\nthis spell without paying its mana cost\nCounter target noncreature spell.\n\u201cHunt somewhere else. This is your only warming.\nGan, nest warden\n[J"
+            }
+          ]
+        },
+        {
+          "name": "Rhystic Study",
+          "printing": "043b2d30-a40f-4d47-933b-80544512f9c2",
+          "condition": "covered",
+          "id": "",
+          "top5": [
+            "Rhystic Study",
+            "Mystic Remora",
+            "Hunting Grounds",
+            "Chancellor of the Annex",
+            "Unstable Glyphbridge // Sandswirl Wanderglyph"
+          ],
+          "ms": 2330.6,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 135.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 123.3,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 1759.4,
+              "best": "Rhystic Study",
+              "confirmed": false,
+              "confidence": 78,
+              "rulesRead": "V/ td aT AIREY\nEnchantment 2D\nWhenever an opponent casts a spell, you\nmay draw a GEL lees that player pays (18\n\u201cDespite her father\u2019s warnings, Valtry\u2019s\nfascination with the surface only grew.\n\nShe collected things that fell to the bottom,\ndaydreaming of life on land.\u201d\n\u2014The Merfolk Who Walked\n\n\u2014\u2014\u2014\u2014 ARR) \u2014\u2014\u2014\u2014\u2014"
+            }
+          ]
+        },
+        {
+          "name": "Rhystic Study",
+          "printing": "043b2d30-a40f-4d47-933b-80544512f9c2",
+          "condition": "covered_perspective",
+          "id": "",
+          "top5": [
+            "Rhystic Study",
+            "Mystic Remora",
+            "Bloodchief Ascension",
+            "Mystifying Maze",
+            "Command Tower"
+          ],
+          "ms": 1894.9,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 14.7,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 99.3,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 1504.7,
+              "best": "Rhystic Study",
+              "confirmed": false,
+              "confidence": 79,
+              "rulesRead": "nz pa\nWhenever an ent casts a spell, you\nmay draw a cach alin that player pays (13\n\u201cDespite her father's warmngs, Valtry's\nfascination with the surface only gree.\nShe collected things that fell to the bottom,\ndaydreaming of life on land.\u201d\n\n~The Merfolk Who Walked\n\nRE oo B"
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Lightning Greaves",
+          "top5": [
+            "Lightning Greaves"
+          ],
+          "ms": 1349,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1347,
+              "best": "Lightning Greaves",
+              "confirmed": true,
+              "confidence": 89,
+              "rulesRead": "\u2014\nArtifact \u2014 Equipment oo\n\u2014_\u2014\nEquipped creature has haste and shroud.\n(It can\u2019t be the target of spells or abilities.)\nEquip 0\n\u201cRun. Run, you clever boy. And remember.\u201d\n\u2014Clara Oswald\n\n\\\nU 0243 \u00a9 BBC\nWHO \u00abEN % KIERAN YANNER \u2122 & \u00a9 2023 Wizards of the Coast"
+            }
+          ]
+        },
+        {
+          "name": "Lightning Greaves",
+          "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "Lightning Greaves",
+          "top5": [
+            "Lightning Greaves"
+          ],
+          "ms": 785.9,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 767.3,
+              "best": "Lightning Greaves",
+              "confirmed": true,
+              "confidence": 83,
+              "rulesRead": "| _-. ah,\n( Artifact \u2014 Equipment N)\nEquipped creature has haste and shroud.\n(It can\u2019t be the target of spells or abilities.)\nEquip 0\n\u201cRun. Run, you clever boy. And remember.\u201d\nClara Oswald"
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Swiftfoot Boots",
+          "top5": [
+            "Swiftfoot Boots"
+          ],
+          "ms": 1412.4,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1410.3,
+              "best": "Swiftfoot Boots",
+              "confirmed": true,
+              "confidence": 69,
+              "rulesRead": "Jer, Re\nArtifact \u2014 Equipment DY?) }\n2 3\n{ Equipped creature has hexproof and |;\n| haste. (It can\u2019t be the target of spells or\n: abilities your opponents control, and it\n1 can attack and \u00a9 as soon as it comes &\n| under your control.) :\nEquip 1 ('1:Auwnach to target creature\n| you control. Equip only as a sorcery.) \u00a7\nfs ZoSSvetlin Velinov. + 4 APNE AA Be bl\nEa 1993-2011 Wisards of the Coast LLC 2197249 XE A bE"
+            }
+          ]
+        },
+        {
+          "name": "Swiftfoot Boots",
+          "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "Swiftfoot Boots",
+          "top5": [
+            "Swiftfoot Boots"
+          ],
+          "ms": 1208.1,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1191.5,
+              "best": "Swiftfoot Boots",
+              "confirmed": true,
+              "confidence": 73,
+              "rulesRead": "me RN\nArtifact \u2014 Equipment 3\n| N\nEquipped creature has hexproof and\nhaste. (It can\u2019t be the target of spells or\n| abilities your opponents control, and it\ncan attack and \u00a9 as soon as it comes\n| under your control.) i\nEquip 1 (1:Aunach to target creature |}\nN vou control. Equip only as a sorcery.)\nati Velingy PRC APC\nON vee Vol Vk"
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "upright",
+          "partial": "visible-rules",
+          "id": "Splinter Twin",
+          "top5": [
+            "Splinter Twin",
+            "Elemental Mastery",
+            "Flickerform",
+            "Ghoulish Impetus",
+            "Gift of Immortality"
+          ],
+          "ms": 1071.6,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 1069,
+              "best": "Splinter Twin",
+              "confirmed": true,
+              "confidence": 71,
+              "rulesRead": "Enchantment \u2014 Aura >:\n; P:\n4 Enchant creature \u00a2\n4 Enchanted creature has \u201c\u00a2: Put a token\n4 that\u2019s a copy of this creature onto the 3\n4 battlefield. That token has haste. Exile it\n4 at the beginning of the next end step.\u201d\n3 x &\nA \u201cI know just the person for that job.\u201d\nTR ER PUBS cv IE RT ASA Rm\nNoth ape RINT"
+            }
+          ]
+        },
+        {
+          "name": "Splinter Twin",
+          "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+          "condition": "perspective",
+          "partial": "visible-rules",
+          "id": "",
+          "top5": [
+            "Splinter Twin",
+            "Elemental Mastery",
+            "Flickerform",
+            "Ghoulish Impetus",
+            "Trickster's Talisman"
+          ],
+          "ms": 888.1,
+          "ocr_passes": [
+            {
+              "region": "visible-rules",
+              "ms": 875.7,
+              "best": "Splinter Twin",
+              "confirmed": false,
+              "confidence": 73,
+              "rulesRead": "Enchant creature |\nEnchanted creature has \u201c\u00ae: Put a token\n\nHd that\u2019s a copy of this creature onto the \u00a5\nbattlefield. That token has haste. Exile it [\u00a7\nat the beginning of the next end step.\u201d :\n\u201cI know just the person for that job.\u201d\n\nPI enGoran Jost = Prt\nAR A ! ES"
+            }
+          ]
+        },
+        {
+          "name": "Deadeye Navigator",
+          "condition": "rendered_oracle_self_name",
+          "id": "Deadeye Navigator",
+          "top5": [
+            "Deadeye Navigator",
+            "Breathkeeper Seraph",
+            "Stonewright",
+            "Mirage Phalanx",
+            "Doom Weaver"
+          ],
+          "ms": 838.3,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 208.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 77.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 370.6,
+              "best": "Deadeye Navigator",
+              "confirmed": true,
+              "confidence": 94,
+              "rulesRead": "As long as Deadeye Navigator is paired with another\ncreature, each of those creatures has \"{1}{U}: Exile this\ncreature, then return it to the battlefield under your control.\u201d"
+            }
+          ]
+        },
+        {
+          "name": "Deadeye Navigator",
+          "condition": "rendered_oracle_partial_clause",
+          "id": "Deadeye Navigator",
+          "top5": [
+            "Deadeye Navigator",
+            "Stonewright",
+            "Breathkeeper Seraph",
+            "Doom Weaver",
+            "Galvanic Alchemist"
+          ],
+          "ms": 574.4,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 93.2,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 86,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 248.3,
+              "best": "Deadeye Navigator",
+              "confirmed": true,
+              "confidence": 93,
+              "rulesRead": "As long as Deadeye Navigator is paired with another creature,\neach of those creatures has"
+            }
+          ]
+        },
+        {
+          "condition": "generic_equip",
+          "id": "",
+          "top5": [
+            "Iroh, Dragon of the West",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Mystic Monastery",
+            "Reflecting Pool"
+          ],
+          "ms": 559.5,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 175.6,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 79,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 161.3,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "condition": "generic_draw_destroy",
+          "id": "",
+          "top5": [
+            "Iroh, Dragon of the West",
+            "Phyrexian Negator",
+            "Command Tower",
+            "Mystic Monastery",
+            "Reflecting Pool"
+          ],
+          "ms": 455.6,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 82.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 95.2,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 113.7,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            }
+          ]
+        },
+        {
+          "condition": "name_reference_only",
+          "id": "",
+          "top5": [
+            "Avarax",
+            "Daru Cavalier",
+            "Embermage Goblin",
+            "Infectious Bloodlust",
+            "Screaming Seahawk"
+          ],
+          "ms": 614.6,
+          "ocr_passes": [
+            {
+              "region": "title",
+              "ms": 165.3,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "title",
+              "ms": 82.8,
+              "best": "",
+              "confirmed": false,
+              "confidence": null,
+              "rulesRead": ""
+            },
+            {
+              "region": "rules",
+              "ms": 215.7,
+              "best": "Avarax",
+              "confirmed": false,
+              "confidence": 95,
+              "rulesRead": "Search your library for a card named Deadeye Navigator.\nPut it into your hand, then shuffle."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

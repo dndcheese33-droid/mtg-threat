@@ -427,3 +427,9 @@ Captured-card masks can recover after both a pan and a change in scale. The trac
 Frozen-photo labels follow the top edge that the matcher used for each card and retain that orientation after confirmation. The crop editor has 90° clockwise and counterclockwise controls beside zoom. They turn the view while keeping the selected corners on the same source pixels. The yellow caption above the photo shows the current guess in the selected orientation.
 
 When a corner moves, a magnifier shows the source pixels under the corner with a green crosshair. It sits toward the center of the photo when space allows and avoids the touch location. In review, tapping a name in the search results confirms the entry and advances to the next card. Enter accepts an exact name or the result highlighted with the arrow keys. **Not a card** sits below the search field.
+
+### Oracle text fallback and covered Chain captures
+
+When artwork and title recognition leave a crop uncertain, iTyrant reads the lower text box and searches the bundled Scryfall Oracle corpus. The search allows small OCR errors and gaps. Clear type lines narrow the candidate set, and distinctive rules phrases or a self-reference in context can confirm an identity. **Text read from the crop** shows the OCR evidence in review.
+
+Chain Scan and Auto Chain Scan split combined contours that expose a second card’s rules. The exposed region can be captured and reviewed on its own. The rules corpus loads on demand and is generated alongside the static catalog.

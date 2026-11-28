@@ -1,1 +1,1 @@
-Preserve scan-label rotation and streamline crop and name review
+Identify uncertain cards from Oracle text and split covered Chain captures

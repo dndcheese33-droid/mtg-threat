@@ -317,16 +317,13 @@
       return {name: token.name, tokenId: token.tokenId,
         candidates: [...tokenSuggestions, ...artwork].sort((a, b) => b.score - a.score).slice(0, 5)};
     }
-    let titles = [], rules = [];
+    let titles = [];
     if (ocr && Date.now() >= ocrRetryAfter && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
       titles = await window.cardTextCandidates(image, catalog, '', sleeveCrop);
-      if (expanded && (titles[0]?.score || 0) < .88 && (artwork[0]?.score || 0) < .76)
-        rules = await window.cardTextCandidates(image, catalog, 'rules');
     }
-    if (!artwork.length && !tokenSuggestions.length && !titles.length && !rules.length) throw new Error('Recognition unavailable');
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(item => [item.name, item]));
-    const shortlist = new Set([...titles, ...rules].filter(item => item.score >= .68 && !artScores.get(item.name)?.printId)
+    const shortlist = new Set(titles.filter(item => item.score >= .68 && !artScores.get(item.name)?.printId)
       .map(item => item.name));
     for (const item of artwork.slice(0, 5)) if (!item.printId) shortlist.add(item.name);
     if (shortlist.size) {
@@ -336,8 +333,7 @@
         else if (!prior.printId) artScores.set(item.name, {...prior, printId: item.printId});
       }
     }
-    const ruleScores = new Map(rules.map(item => [item.name, item.score]));
-    const names = new Set([...artScores.keys(), ...titleScores.keys(), ...ruleScores.keys()]);
+    const names = new Set([...artScores.keys(), ...titleScores.keys()]);
     const corroborated = titles[0]?.score >= .90 && artwork[0]?.name === titles[0].name &&
       artwork[0].score >= .70 && artwork[0].score - (artwork[1]?.score || 0) >= .035;
     const exactTitle = titles[0]?.score === 1 && titles[0]?.ocrConfidence >= 80 && (titles[1]?.score || 0) < .91;
@@ -345,7 +341,6 @@
       const art = artScores.get(name)?.score || 0;
       const title = titleScores.get(name) || 0;
       let score = title >= .65 ? .74 * (art || .60) + .26 * title : art;
-      if (ruleScores.has(name)) score = Math.max(score, Math.min(.79, .68 * ruleScores.get(name) + .32 * (art || .60)));
       if (name === titles[0]?.name && (corroborated || exactTitle)) score = Math.max(score, .90);
       return {name, score, art, title, printId: artScores.get(name)?.printId};
     }).sort((a, b) => b.score - a.score).slice(0, 5);

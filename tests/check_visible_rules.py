@@ -103,8 +103,7 @@ REPLAY = """async ({fixtures, controls}) => {
 }"""
 
 
-def replay(browser, fixtures, baseline):
-    page = browser.new_page()
+def use_cached_ocr(page):
     page.route("https://**", lambda route: route.abort())
 
     def serve_local(route):
@@ -117,8 +116,15 @@ def replay(browser, fixtures, baseline):
         route.fulfill(path=path, headers={"Access-Control-Allow-Origin": "*", "Content-Type": mime})
 
     page.route("https://cdn.jsdelivr.net/npm/**", serve_local)
+
+
+def replay(browser, fixtures, baseline):
+    page = browser.new_page()
+    use_cached_ocr(page)
     page.goto((ROOT / "web/index.html").as_uri())
     if baseline:
+        rules_snapshot = ROOT / ".cache/rules-fallback-baseline-rules_text.js"
+        page.evaluate(rules_snapshot.read_text(encoding="utf-8"))
         for name in ("scan", "live"):
             path = ROOT / f".cache/bottom-rules-baseline-{name}.js"
             page.evaluate(path.read_text(encoding="utf-8"))
