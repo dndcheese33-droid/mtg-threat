@@ -41,3 +41,8 @@ Checked items have implementation/data artifacts in place. Runtime validation li
 - [x] Live camera capture/resume controls and fixture replay in web and local preview.
 - [x] Verify assets stay within per-file limits and preserve existing combo shards.
 - [x] Improve low-width detection and document measured tradeoffs on a frozen split.
+
+## Next
+
+1. Continue the RL filter experiment. Cap each fit, alignment, and evaluation item at 60 seconds and record timeouts in `docs/BLOCKERS.md`.
+2. After the experiment, add Rotate left and Rotate right controls to card scan review. Rematch at the selected orientation and preserve the crop geometry.

@@ -29,3 +29,7 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The downloaded unique-art manifest has 32,719 Commander-legal names with images. Four names in the earlier 32,643-name local Oracle snapshot have no row in this unique-art manifest. The exporter uses the Oracle snapshot for those four names.
 - The local interpreter has headless OpenCV and an incomplete Tcl runtime. The desktop preview now uses SDL via pygame, exercised with fixture frames and keyboard events. No camera was opened.
 - The configured notification topic file is absent from the workspace. An ntfy POST needs that file. Its contents are never included in logs.
+
+## November 27 session recovery
+
+- The earlier item 1 specification for the RL filter experiment is missing from the available checkout and history. Resume once the filter target and intended evaluation are identified.
