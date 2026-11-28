@@ -1,4 +1,4 @@
-"""Replay adding cards across two Chain Scan camera sessions in Edge."""
+"""Replay Chain Scan camera sessions and scan review in Edge."""
 import argparse
 from pathlib import Path
 
@@ -36,7 +36,9 @@ def check_chain_scan(browser):
         return classify(ctx.getImageData(0, 0, 1, 1).data);
       };
       window.chainTracks = [];
+      window.cameraRequests = [];
       navigator.mediaDevices.getUserMedia = async () => {
+        window.cameraRequests.push('camera');
         const frame = document.createElement('canvas');
         frame.width = 800;
         frame.height = 500;
@@ -111,7 +113,17 @@ def check_chain_scan(browser):
     assert page.get_by_label("Quantity", exact=True).input_value() == "2"
     assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
 
+    page.evaluate("""() => {
+      window.cameraRequests = [];
+      Object.defineProperty(window, 'DeviceMotionEvent', {configurable: true, value: {
+        requestPermission() {
+          window.cameraRequests.push(navigator.userActivation.isActive ? 'motion' : 'motion without gesture');
+          return new Promise(resolve => { window.finishMotionPermission = resolve; });
+        }
+      }});
+    }""")
     mass.click()
+    assert page.evaluate("window.cameraRequests") == ["camera"]
     assert dialog.get_by_role("radio", name="Mass Scan", exact=True).is_checked()
     assert dialog.get_by_role("radio", name="Auto Mass Scan", exact=True).is_visible()
     assert not dialog.get_by_role("radio", name="Chain Scan", exact=True).is_visible()
@@ -124,6 +136,8 @@ def check_chain_scan(browser):
 
     page.evaluate("window.recognizeCardBox = async () => ({name: '', candidates: []})")
     page.get_by_role("button", name="Continue Chain Scan", exact=True).click()
+    assert page.evaluate("window.cameraRequests.slice(-2)") == ["motion", "camera"]
+    page.evaluate("window.finishMotionPermission('denied')")
     assert dialog.get_by_role("radio", name="Chain Scan", exact=True).is_checked()
     capture("red", "Sol Ring", 1)
     done.click()
@@ -139,10 +153,7 @@ def check_chain_scan(browser):
 
     page.evaluate("""() => {
       window.chainColor = 'blue';
-      window.motionRequests = 0;
-      Object.defineProperty(window, 'DeviceMotionEvent', {configurable: true, value: {
-        requestPermission: async () => { window.motionRequests++; return 'granted'; }
-      }});
+      window.cameraRequests = [];
       window.recognizeCardBox = async image => {
         const color = image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data;
         const name = color[2] > color[0] ? 'Command Tower' : 'Sol Ring';
@@ -150,11 +161,14 @@ def check_chain_scan(browser):
       };
     }""")
     chain.click()
+    assert page.evaluate("window.cameraRequests") == ["motion", "camera"]
+    page.wait_for_function("document.querySelector('#video').readyState >= 2")
+    page.evaluate("window.finishMotionPermission('granted')")
     dialog.get_by_text("Auto Chain Scan", exact=True).click()
     start_auto = dialog.get_by_role("button", name="Start Auto Chain Scan", exact=True)
     stop_auto = dialog.get_by_role("button", name="Stop Auto Chain Scan", exact=True)
     start_auto.click()
-    page.wait_for_function("window.motionRequests === 1")
+    assert page.evaluate("window.cameraRequests") == ["motion", "camera"]
     scans = page.evaluate("""() => {
       const shake = () => {
         const event = new Event('devicemotion');
@@ -185,6 +199,44 @@ def check_chain_scan(browser):
     dialog.wait_for(state="hidden")
     page.get_by_role("button", name="Edit Sol Ring", exact=True).wait_for()
     assert board.input_value().splitlines() == ["Arcane Signet", "Island", "Command Tower", "Sol Ring"]
+
+    page.evaluate("""() => {
+      const [tokenName, tokenId] = window.MTG_TOKEN_FACES.find(([name]) => name === 'Dwarf Berserker');
+      const names = ['Sol Ring', 'Sol Ring', 'Command Tower', 'Command Tower', tokenName, tokenName,
+        'Arcane Signet', 'Arcane Signet', ''];
+      const boxes = names.map((_, i) => [(i % 5) * .2 + .02, Math.floor(i / 5) * .45 + .05, .15, .33]);
+      window.detectCardBoxes = async () => boxes;
+      window.orientBoardFrame = (frame, boxes) => ({frame, boxes});
+      window.recognizeCardBox = async (_, box) => {
+        const name = names[boxes.indexOf(box)];
+        return {name, tokenId: name === tokenName ? tokenId : undefined,
+          candidates: [{name: name || 'Sol Ring', score: name ? .99 : .8}]};
+      };
+    }""")
+    mass.click()
+    dialog.get_by_role("button", name="Take photo", exact=True).click()
+    cleanup = page.get_by_role("button", name="Remove duplicates (keep lands and tokens)", exact=True)
+    cleanup.wait_for()
+    signets = page.get_by_role("button", name="Edit Arcane Signet", exact=True)
+    signets.nth(1).click()
+    page.get_by_role("button", name="Increase quantity", exact=True).click()
+    page.get_by_label("Counter type", exact=True).fill("Energy")
+    page.get_by_label("Counter count", exact=True).fill("3")
+    page.get_by_role("button", name="Add counter", exact=True).click()
+    board.fill(board.input_value() + "\nSol Ring\nPlains")
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).nth(1).click()
+    cleanup.click()
+    assert cleanup.is_hidden()
+    assert page.get_by_text("Removed 2 duplicate scan entries.", exact=True).is_visible()
+    assert board.input_value().splitlines() == [
+        "Sol Ring", "Command Tower", "Command Tower", "Dwarf Berserker (token)", "Dwarf Berserker (token)",
+        "2 × Arcane Signet", "Sol Ring", "Sol Ring", "Plains",
+    ]
+    assert page.get_by_role("heading", name="Best guess: Sol Ring", exact=True).is_visible()
+    assert page.get_by_role("button", name="Edit Sol Ring", exact=True).count() == 1
+    signets.click()
+    assert page.get_by_label("Quantity", exact=True).input_value() == "2"
+    assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
     page.close()
 
 

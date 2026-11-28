@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v719f6c70</title>
+  <title>iTyrant · vf49e76fa</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -186,7 +186,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v719f6c70</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vf49e76fa</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -245,6 +245,7 @@
     <div id="pending-scans" hidden><h3>Cards to review</h3><ul id="pending-scan-list"></ul></div>
     <div id="reviewed" hidden><h3>Reviewed cards</h3><ul id="reviewed-list"></ul>
       <button id="export-reviewed" type="button">Export list to board scan</button>
+      <button id="remove-repeat-scans" type="button" hidden>Remove duplicates (keep lands and tokens)</button>
     </div>
   </section>
   <section>
@@ -496,6 +497,32 @@
       }
       board.value = lines.join('\n');
     }
+    function repeatScans() {
+      const lines = $('cards').value.split('\n').map(line => line.trim());
+      const metadata = window.MTG_VALUE_CARDS || {};
+      const linkedRows = new Map();
+      for (const row of scanBoardRows.values()) {
+        if (row.line === lines[row.index]) linkedRows.set(row.index, (linkedRows.get(row.index) || 0) + 1);
+      }
+      const eligible = scanCards().filter(card => {
+        if (!card.name || card.skipped || card.tokenId || card.name.includes(' // ')) return false;
+        const types = metadata[card.name]?.[0];
+        const row = scanBoardRows.get(card.box);
+        return types?.length && !types.includes('land') && row && row.line === lines[row.index] && linkedRows.get(row.index) === 1;
+      });
+      const edited = card => card.quantity !== 1 || card.counters.size > 0;
+      const kept = new Set(eligible.filter(edited).map(card => card.name));
+      return eligible.filter(card => {
+        if (edited(card)) return false;
+        if (kept.has(card.name)) return true;
+        kept.add(card.name);
+        return false;
+      });
+    }
+    function updateRepeatScansButton() {
+      $('remove-repeat-scans').hidden = !repeatScans().length;
+    }
+    $('cards').addEventListener('input', updateRepeatScansButton);
     function clearReview() {
       reviewFrames.length = 0;
       activeReview = null;
@@ -514,6 +541,7 @@
       const cards = scanCards();
       if (!cards.some(card => card.name)) return;
       writeScanNames(cards, false);
+      updateRepeatScansButton();
       $('cards').focus();
       $('status').textContent = 'Exported reviewed cards to the board.';
     };
@@ -966,14 +994,17 @@
       try {
         cameraView.showModal();
         cameraViewport(true);
+        // Request motion in the same gesture as the camera, before fullscreen consumes activation.
+        if (isChain) void enableCameraMotion(session);
+        const cameraAccess = navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'},
+          width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
         if (document.fullscreenEnabled && cameraSurface.requestFullscreen && !document.fullscreenElement) {
           void cameraSurface.requestFullscreen({navigationUI: 'hide'}).then(() => {
             if (cameraSession !== session && document.fullscreenElement === cameraSurface) return document.exitFullscreen();
             if (cameraSession === session) return preferPortrait();
           }).catch(() => {});
         }
-        const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'},
-          width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
+        const stream = await cameraAccess;
         if (cameraSession !== session) { stopStream(stream); return; }
         session.stream = stream;
         video.srcObject = stream;
@@ -1093,11 +1124,12 @@
     }
     function stageChainCard(frame, box) {
       const [x, y, w, h] = box;
-      // Keep each card at camera detail with a little context around its outline.
-      const left = Math.max(0, Math.floor((x - .08 * w) * frame.width));
-      const top = Math.max(0, Math.floor((y - .08 * h) * frame.height));
-      const width = Math.min(frame.width, Math.ceil((x + 1.08 * w) * frame.width)) - left;
-      const height = Math.min(frame.height, Math.ceil((y + 1.08 * h) * frame.height)) - top;
+      // Keep surrounding pixels available when review needs to recover clipped corners.
+      const margin = .20;
+      const left = Math.max(0, Math.floor((x - margin * w) * frame.width));
+      const top = Math.max(0, Math.floor((y - margin * h) * frame.height));
+      const width = Math.min(frame.width, Math.ceil((x + (1 + margin) * w) * frame.width)) - left;
+      const height = Math.min(frame.height, Math.ceil((y + (1 + margin) * h) * frame.height)) - top;
       const cropped = document.createElement('canvas');
       const scale = Math.min(1, 720 / Math.max(width, height));
       cropped.width = Math.max(1, Math.round(width * scale));
@@ -1140,8 +1172,7 @@
     }
     async function enableCameraMotion(session) {
       const Motion = window.DeviceMotionEvent;
-      if (session.motionRequested || typeof Motion?.requestPermission !== 'function') return;
-      session.motionRequested = true;
+      if (typeof Motion?.requestPermission !== 'function') return;
       try {
         const permission = await Motion.requestPermission();
         if (permission !== 'granted' || cameraSession !== session) return;
@@ -1160,7 +1191,6 @@
       if (!session || shutter.disabled) return;
       if (autoChainMode.checked) {
         session.autoChainRunning = !session.autoChainRunning;
-        if (session.autoChainRunning) void enableCameraMotion(session);
         modes.forEach(mode => { mode.disabled = session.autoChainRunning; });
         pauseCameraOutlines();
         updateCameraMode();
@@ -1330,6 +1360,21 @@
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
       }
+      function discardCard(card) {
+        card.name = card.guess = '';
+        card.skipped = true;
+        updateScanName(card);
+      }
+      $('remove-repeat-scans').onclick = () => {
+        if (!current()) return;
+        const repeats = repeatScans();
+        if (!repeats.length) return;
+        repeats.forEach(discardCard);
+        if (repeats.includes(cards[selected])) advanceReview();
+        else renderReview();
+        $('status').textContent = `Removed ${repeats.length} duplicate scan ${repeats.length === 1 ? 'entry' : 'entries'}.`;
+        $('export-reviewed').focus();
+      };
       function renderReviewedCards() {
         const reviewed = $('reviewed-list');
         const pending = $('pending-scan-list');
@@ -1356,9 +1401,8 @@
           remove.textContent = '\u00d7';
           remove.setAttribute('aria-label', `Remove ${name}`);
           remove.onclick = () => {
-            card.name = card.guess = '';
-            card.skipped = true;
-            syncNames(card);
+            discardCard(card);
+            updateStatus();
             if (itemReview === review && selected === index) advanceReview();
             else renderReview();
           };
@@ -1370,6 +1414,7 @@
           item.append(button, remove);
           reviewed.append(item);
         });
+        updateRepeatScansButton();
         $('reviewed').hidden = !reviewed.children.length;
         $('pending-scans').hidden = !pending.children.length;
       }

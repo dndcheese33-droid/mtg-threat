@@ -1,0 +1,165 @@
+"""Replay controlled corner errors against cached print and photograph fixtures."""
+
+import argparse
+import base64
+import json
+from pathlib import Path
+from statistics import median
+
+import cv2
+import numpy as np
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+UNIT = np.float32([[0, 0], [1, 0], [1, 1], [0, 1]])
+PERTURBATIONS = {
+    "clean": [[0, 0]] * 4,
+    "inward": [[.085, .075], [-.085, .075], [-.085, -.075], [.085, -.075]],
+    "outward": [[-.095, -.08], [.095, -.08], [.095, .08], [-.095, .08]],
+    "asymmetric": [[.15, -.05], [.03, .12], [-.12, -.08], [-.06, .03]],
+    "offset": [[.07, -.09]] * 4,
+}
+
+
+def fixtures(split):
+    frozen = json.loads((ROOT / "tests/synthetic_board_split.json").read_text(encoding="utf-8"))
+    source = [(name, ROOT / f"data/card-images/{id_}.jpg") for id_, name in frozen[split]]
+    if split == "final":
+        source += [("Dwarf Berserker", ROOT / ".cache/dwarf-berserker-tkhm-12.png"),
+                   ("Magda, Brazen Outlaw", ROOT / ".cache/magda-actual-crop.png")]
+    return [(name, path) for name, path in source if path.is_file()]
+
+
+def board(name, file, seed):
+    rng = np.random.default_rng(seed)
+    width, height = 540, 420
+    quad = np.float32([[143, 75], [318, 67], [336, 315], [162, 331]])
+    quad += rng.uniform(-8, 8, quad.shape).astype(np.float32)
+    background = rng.choice([[70, 118, 86], [153, 134, 104], [63, 56, 87]])
+    pixels = np.clip(background + rng.normal(0, 5, (height, width, 1)), 0, 255).astype(np.uint8)
+    with Image.open(file) as image:
+        source = np.asarray(image.convert("RGB").resize((178, 249)))
+    matrix = cv2.getPerspectiveTransform(UNIT, quad)
+    transform = matrix @ np.diag([1 / 177, 1 / 248, 1])
+    placed = cv2.warpPerspective(source, transform, (width, height))
+    mask = cv2.fillConvexPoly(np.zeros((height, width), np.uint8), np.int32(quad), 255)
+    pixels[mask > 0] = placed[mask > 0]
+    pixels = cv2.GaussianBlur(pixels, (0, 0), .55)
+    _, encoded = cv2.imencode(".jpg", cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 83])
+    quads = {}
+    for mode, offsets in PERTURBATIONS.items():
+        moved = cv2.perspectiveTransform(np.float32([UNIT + offsets]), matrix)[0]
+        quads[mode] = (moved / [width, height]).tolist()
+    return {"name": name, "file": str(file.relative_to(ROOT)), "quads": quads,
+            "image": "data:image/jpeg;base64," + base64.b64encode(encoded).decode()}
+
+
+REPLAY = """async fixtures => {
+  const toFrame = async url => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const frame = document.createElement('canvas');
+    frame.width = image.width;
+    frame.height = image.height;
+    frame.getContext('2d').drawImage(image, 0, 0);
+    return frame;
+  };
+  const warm = await toFrame(fixtures[0].image);
+  await detectCardBoxes(warm);
+  await matchCardArtwork(warm);
+  await matchCardArtwork(warm, true);
+  const rows = [];
+  for (const {name, file, image, quads} of fixtures) {
+    const frame = await toFrame(image);
+    for (const [mode, quad] of Object.entries(quads)) {
+      const x = Math.min(...quad.map(point => point[0])), y = Math.min(...quad.map(point => point[1]));
+      const box = [x, y, Math.max(...quad.map(point => point[0])) - x, Math.max(...quad.map(point => point[1])) - y];
+      box.quad = quad;
+      const start = performance.now();
+      const result = await recognizeCardBox(frame, box, MTG_CARD_CATALOG, true);
+      rows.push({name, file, mode, id: result.name, best: result.candidates[0]?.name || '',
+        token: result.tokenId || '', top5: result.candidates.map(candidate => candidate.name),
+        ms: +(performance.now() - start).toFixed(3)});
+    }
+  }
+  return rows;
+}"""
+
+
+def replay(browser, dataset, baseline, ocr):
+    page = browser.new_page()
+    page.route("https://**", lambda route: route.abort())
+    if ocr:
+        runtime = ROOT / ".cache/title-ocr-runtime"
+        saved = {file.name: file for file in runtime.iterdir() if file.is_file()}
+
+        def serve_cached(route):
+            file = saved.get(route.request.url.rsplit("/", 1)[-1])
+            if not file:
+                route.abort()
+                return
+            mime = "text/javascript" if file.suffix == ".js" else "application/octet-stream"
+            route.fulfill(path=file, headers={"Access-Control-Allow-Origin": "*", "Content-Type": mime})
+
+        page.route("https://cdn.jsdelivr.net/npm/**", serve_cached)
+    page.goto((ROOT / "web/index.html").as_uri())
+    if baseline:
+        page.evaluate(baseline.read_text(encoding="utf-8"))
+    if not ocr:
+        page.evaluate("window.scanCardTitle = async () => []")
+    result = page.evaluate(REPLAY, dataset)
+    page.close()
+    return result
+
+
+def counts(rows):
+    return {
+        "cases": len(rows),
+        "identified": sum(row["id"] == row["name"] for row in rows),
+        "wrong": sum(bool(row["id"]) and row["id"] != row["name"] for row in rows),
+        "top1": sum(row["best"] == row["name"] for row in rows),
+        "top5": sum(row["name"] in row["top5"] for row in rows),
+        "median_ms": round(median(row["ms"] for row in rows), 3),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split", choices=("dev", "final"), required=True)
+    parser.add_argument("--baseline", type=Path, help="Optional saved live.js for the before comparison.")
+    parser.add_argument("--name", help="Limit the diagnostic to one card name.")
+    parser.add_argument("--ocr", action="store_true", help="Use the cached browser OCR runtime.")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    cv2.setNumThreads(1)
+    seed_offset = 4210 if args.split == "dev" else 9915
+    dataset = [board(name, path, seed_offset + i) for i, (name, path) in enumerate(fixtures(args.split))
+               if not args.name or name == args.name]
+    if not dataset:
+        parser.error("No cached fixtures match that split and name.")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="msedge")
+        runs = {"before": replay(browser, dataset, args.baseline, args.ocr)} if args.baseline else {}
+        runs["current"] = replay(browser, dataset, None, args.ocr)
+        browser.close()
+    modes = {"clean", "perturbed", *PERTURBATIONS}
+    experiment = {
+        "split": args.split,
+        "method": "Cached prints rendered on a seeded synthetic playmat, then rectified from perturbed quads.",
+        "ocr": args.ocr,
+        "perturbations": PERTURBATIONS,
+        "metrics": {label: {
+            mode: counts([row for row in rows if row["mode"] == mode or (mode == "perturbed" and row["mode"] != "clean")])
+            for mode in sorted(modes)} for label, rows in runs.items()},
+        "cases": runs,
+    }
+    print(json.dumps(experiment["metrics"], indent=2))
+    if args.output:
+        args.output.write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

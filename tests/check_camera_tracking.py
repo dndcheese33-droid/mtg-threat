@@ -20,7 +20,7 @@ with sync_playwright() as playwright:
       const assert = (condition, label) => { if (!condition) throw new Error(label); };
       const tracker = createCameraTracker();
       const width = 820, height = 460, cardWidth = 118, cardHeight = 165;
-      function scene(dx = 0, dy = 0, replace = false) {
+      function scene(dx = 0, dy = 0, {replace = false, hide = false, plain = false} = {}) {
         const frame = document.createElement('canvas');
         frame.width = width;
         frame.height = height;
@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
         context.fillStyle = '#301f2a';
         context.fillRect(0, 0, width, height);
         context.translate(dx, dy);
-        for (let i = 0; i < 22; i++) {
+        for (let i = 0; !plain && i < 22; i++) {
           context.fillStyle = i % 2 ? '#946b7b' : '#763e61';
           context.fillRect(26 + i * 43, (i * 37) % 438, 22 + i % 5, 19);
         }
@@ -37,6 +37,7 @@ with sync_playwright() as playwright:
           const box = [(x + dx) / width, (y + dy) / height, cardWidth / width, cardHeight / height];
           box.quad = [[box[0], box[1]], [box[0] + box[2], box[1]],
             [box[0] + box[2], box[1] + box[3]], [box[0], box[1] + box[3]]];
+          if (hide && index === 0) return box;
           const newCard = replace && index === 0;
           context.fillStyle = newCard ? '#29aeed' : '#962629';
           context.fillRect(x, y, cardWidth, cardHeight);
@@ -70,16 +71,61 @@ with sync_playwright() as playwright:
       assert(result.captured.length === 1 && result.captured[0].quad, 'Estimate a missing quadrilateral');
       assert(Math.abs(result.captured[0][0] - nextPan.boxes[0][0]) < .02, 'Estimated mask position');
 
-      const replaced = scene(-129, 29, true);
+      const replaced = scene(-129, 29, {replace: true});
       result = tracker.update(replaced.frame, replaced.boxes);
       assert(result.captured.length === 0 && result.available.includes(replaced.boxes[0]), 'Different card at the same position');
       assert(!result.stable.includes(replaced.boxes[0]), 'Replacement needs its own second observation');
 
-      const manual = scene(-129, 29, true);
+      const manual = scene(-129, 29, {replace: true});
       tracker.markCaptured(manual.boxes[0], manual.frame);
       result = tracker.update(manual.frame, manual.boxes);
       assert(result.captured[0] === manual.boxes[0] && result.available[0] === manual.boxes[1],
         'Capturing from a fresh frame updates the existing track');
+
+      const fast = createCameraTracker();
+      fast.update(initial.frame, initial.boxes);
+      fast.markCaptured(initial.boxes[0], initial.frame);
+      const swept = scene(-238, 19);
+      result = fast.update(swept.frame, swept.boxes);
+      assert(result.captured.length === 1 && result.captured[0] === swept.boxes[0] &&
+        result.available[0] === swept.boxes[1], 'Fast pan keeps the correct identical card masked');
+
+      for (let i = 0; i < 5; i++) {
+        const hidden = scene(-238, 19, {hide: true});
+        result = fast.update(hidden.frame, [hidden.boxes[1]]);
+        assert(result.captured.length === 0 && result.available[0] === hidden.boxes[1],
+          'Occlusion does not mask an empty region or the identical neighbor');
+      }
+      const returned = scene(-104, 7);
+      result = fast.update(returned.frame, returned.boxes.slice().reverse());
+      assert(result.captured.length === 1 && result.captured[0] === returned.boxes[0] &&
+        result.available[0] === returned.boxes[1], 'Correct mask returns after five missed proposals');
+
+      const lost = document.createElement('canvas');
+      lost.width = width;
+      lost.height = height;
+      result = fast.update(lost, []);
+      assert(result.captured.length === 0, 'No mask on an unrelated view');
+      const originalView = scene(-104, 7);
+      result = fast.update(originalView.frame, originalView.boxes);
+      assert(result.captured[0] === originalView.boxes[0] && result.available[0] === originalView.boxes[1],
+        'Returning to the textured tabletop reattaches the correct mask');
+
+      fast.update(lost, []);
+      const changed = scene(-104, 7, {replace: true});
+      result = fast.update(changed.frame, changed.boxes);
+      assert(result.captured.length === 0 && result.available.includes(changed.boxes[0]),
+        'Appearance rejects a different card even after the same scene returns');
+
+      const ambiguous = createCameraTracker();
+      const unmarked = scene(0, 0, {plain: true});
+      ambiguous.update(unmarked.frame, unmarked.boxes);
+      ambiguous.markCaptured(unmarked.boxes[0], unmarked.frame);
+      ambiguous.update(lost, []);
+      const copyOnly = scene(-140, 0, {plain: true, hide: true});
+      result = ambiguous.update(copyOnly.frame, [copyOnly.boxes[1]]);
+      assert(result.captured.length === 0 && result.available[0] === copyOnly.boxes[1],
+        'An identical copy at the old position stays available without scene evidence');
     }""")
     browser.close()
-print("Camera tracking pan, identical cards, missed proposal, and changed crop passed.")
+print("Camera tracking pan, brief occlusion, changed crop, and identical-card checks passed.")

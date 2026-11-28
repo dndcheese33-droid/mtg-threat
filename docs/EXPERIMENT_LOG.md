@@ -689,3 +689,32 @@ A separate browser prototype recovered three dark-sleeve boxes on development fi
 The card identity experiment fits a classifier on 37,092 pairs from 1,200 synthetic training crops, covering 300 printings and 240 names. The final evaluation uses 260 rendered crops from 26 separate printings across 12 held-out names. It measures artwork retrieval without title OCR. When the exact query art was excluded from the gallery, the existing score found the right name in the top five once and the learned reranker did so zero times. The right name entered the 30-name shortlist only three times, giving the reranker very few positive cases. [Unseen-art metrics](../results/supervised-art-rerank-v1.json)
 
 A separate diagnostic indexed the exact clean art for each of those 26 query printings and reused the fitted model without tuning it. The existing score reached 195/260 top one and 207/260 top five. The learned score reached 177/260 and 188/260. Pair ROC AUC was .946 and .926 respectively. The pair metrics concern candidate/reference pairs while top-k counts concern one answer per query. The learned reranker stays offline. [Indexed-art metrics](../results/supervised-art-rerank-indexed-diagnostic.json) [Pair ROC and confusion figure](../results/supervised-art-rerank-indexed-diagnostic-roc.svg)
+
+## Imperfect crop recovery
+
+The Edge replay projected cached prints onto synthetic playmats, then shifted the planted corners inward, outward, asymmetrically, or together as an offset. These errors were generated independently of the detector. The 12 development prints and 12 final prints came from separate frozen lists. The final replay also included the cached Kaldheim Dwarf Berserker reference and a previously saved Magda crop. Both runs used the same browser indexes, including 50,293 standard art, 2,796 augmented, and 1,554 token references, and disabled OCR to isolate artwork matching. [Replay](../tests/check_imperfect_crops.py) [Per-crop results](../results/imperfect-crop-artwork-v1.json)
+
+| Final replay | Confirmed correct | Top 1 | Top 5 | Median per crop |
+|---|---:|---:|---:|---:|
+| Clean, previous | 13/14 | 13/14 | 14/14 | 57.7 ms |
+| Clean, with recovery | 13/14 | 13/14 | 14/14 | 49.7 ms |
+| Shifted corners, previous | 3/56 | 16/56 | 19/56 | 168.7 ms |
+| Shifted corners, with recovery | 33/56 | 38/56 | 38/56 | 179.5 ms |
+
+Both runs recorded zero incorrect confirmations on this sample. Dwarf Berserker improved from 0/4 to 2/4 confirmations for shifted corners. The saved Magda crop stayed unconfirmed with cached browser OCR enabled, including in its clean placement. The latest iPhone photo was unavailable for replay.
+
+### Supervised training with crop errors
+
+Two CPU rerankers trained on 56,700 candidate pairs each. Both used the same available cached views. The second replaced six ordinary crops per locally renderable training print with clipped, padded, or asymmetrically skewed crops. The added crop views cover 69 prints across nine names. Errors were projected from planted corners and reached 18% of card extent. The frozen 26 final prints are disjoint from training by identity and illustration. The final gallery uses 18,637 clean references across 12,983 names, including each query's exact print. [Experiment script](../src/recognition/evaluate_crop_robustness.py) [Metrics and confusion matrices](../results/supervised-crop-robustness.json) [Candidate ROC](../results/supervised-crop-robustness-roc.svg)
+
+| Final crops | Existing weighted score, top 1 / top 5 | Ordinary training, top 1 / top 5 | Bad-crop training, top 1 / top 5 |
+|---|---:|---:|---:|
+| Clean (26) | 26 / 26 | 26 / 26 | 26 / 26 |
+| Ordinary synthetic crops (234) | 169 / 181 | 165 / 177 | 160 / 170 |
+| Deliberately bad crops (702) | 48 / 82 | 19 / 34 | 25 / 49 |
+
+Bad-crop training improved the learned reranker's candidate-pair ROC AUC from .427 to .576. The weighted score reached .744. Median bad-crop ranking took 9.4 ms for the weighted score, 10.5 ms with ordinary training, and 10.5 ms with bad-crop training. The correct name reached the shared 30-name shortlist in 138 of 702 bad crops, which limits how many answers any reranker can recover. The offline run excludes OCR and edge recovery. The browser continues to use the weighted matcher with the new crop recovery step.
+
+## Camera permissions and repeat captures
+
+Edge replay verified that Chain Scan starts both requests from the launch tap, that the camera proceeds with motion access denied, that Auto Chain Scan reuses the permission, and that Mass Scan requests camera access alone. A textured-board replay tracked the correct card across a 29% one-frame pan and restored the grey mask after five missed detections. A separate control left an identical copy available when the playmat provided too little context. The review replay removed two repeated entries while preserving a pending guess, two lands, two Dwarf Berserker tokens, manual rows, and the surviving quantity and counter edits. The native permission prompts and handheld camera tracking remain unmeasured on an iPhone.

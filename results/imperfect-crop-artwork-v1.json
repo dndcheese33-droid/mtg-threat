@@ -1,0 +1,2444 @@
+{
+  "split": "final",
+  "method": "Cached prints rendered on a seeded synthetic playmat, then rectified from perturbed quads. OCR disabled to isolate artwork and token matching.",
+  "perturbations": {
+    "clean": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "inward": [
+      [
+        0.085,
+        0.075
+      ],
+      [
+        -0.085,
+        0.075
+      ],
+      [
+        -0.085,
+        -0.075
+      ],
+      [
+        0.085,
+        -0.075
+      ]
+    ],
+    "outward": [
+      [
+        -0.095,
+        -0.08
+      ],
+      [
+        0.095,
+        -0.08
+      ],
+      [
+        0.095,
+        0.08
+      ],
+      [
+        -0.095,
+        0.08
+      ]
+    ],
+    "asymmetric": [
+      [
+        0.15,
+        -0.05
+      ],
+      [
+        0.03,
+        0.12
+      ],
+      [
+        -0.12,
+        -0.08
+      ],
+      [
+        -0.06,
+        0.03
+      ]
+    ],
+    "offset": [
+      [
+        0.07,
+        -0.09
+      ],
+      [
+        0.07,
+        -0.09
+      ],
+      [
+        0.07,
+        -0.09
+      ],
+      [
+        0.07,
+        -0.09
+      ]
+    ]
+  },
+  "metrics": {
+    "before": {
+      "asymmetric": {
+        "cases": 14,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 1,
+        "median_ms": 152.4
+      },
+      "clean": {
+        "cases": 14,
+        "identified": 13,
+        "wrong": 0,
+        "top1": 13,
+        "top5": 14,
+        "median_ms": 57.65
+      },
+      "inward": {
+        "cases": 14,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 4,
+        "top5": 6,
+        "median_ms": 168.7
+      },
+      "offset": {
+        "cases": 14,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 179.8
+      },
+      "outward": {
+        "cases": 14,
+        "identified": 3,
+        "wrong": 0,
+        "top1": 12,
+        "top5": 12,
+        "median_ms": 175.25
+      },
+      "perturbed": {
+        "cases": 56,
+        "identified": 3,
+        "wrong": 0,
+        "top1": 16,
+        "top5": 19,
+        "median_ms": 168.7
+      }
+    },
+    "current": {
+      "asymmetric": {
+        "cases": 14,
+        "identified": 7,
+        "wrong": 0,
+        "top1": 7,
+        "top5": 7,
+        "median_ms": 174.85
+      },
+      "clean": {
+        "cases": 14,
+        "identified": 13,
+        "wrong": 0,
+        "top1": 13,
+        "top5": 14,
+        "median_ms": 49.7
+      },
+      "inward": {
+        "cases": 14,
+        "identified": 10,
+        "wrong": 0,
+        "top1": 11,
+        "top5": 11,
+        "median_ms": 182.75
+      },
+      "offset": {
+        "cases": 14,
+        "identified": 8,
+        "wrong": 0,
+        "top1": 8,
+        "top5": 8,
+        "median_ms": 182.3
+      },
+      "outward": {
+        "cases": 14,
+        "identified": 8,
+        "wrong": 0,
+        "top1": 12,
+        "top5": 12,
+        "median_ms": 158.1
+      },
+      "perturbed": {
+        "cases": 56,
+        "identified": 33,
+        "wrong": 0,
+        "top1": 38,
+        "top5": 38,
+        "median_ms": 179.45
+      }
+    }
+  },
+  "cases": {
+    "before": [
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "clean",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Infuriate",
+          "Latulla's Orders",
+          "Pinnacle Emissary",
+          "Gloryscale Viashino"
+        ],
+        "ms": 109.4
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Ancestral Blade",
+        "token": "",
+        "top5": [
+          "Ancestral Blade",
+          "Dramatic Reversal",
+          "Wild Wanderer",
+          "Intangible Virtue",
+          "Moment of Truth"
+        ],
+        "ms": 295.2
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "outward",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Aatchik, Emerald Radian",
+          "Fall of the Titans",
+          "Saurian Symbiote",
+          "Nyx-Fleece Ram"
+        ],
+        "ms": 216
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Roiling Regrowth",
+        "token": "",
+        "top5": [
+          "Roiling Regrowth",
+          "Fortified Rampart",
+          "Strip Bare",
+          "Bioplasm",
+          "Murmuring Bosk"
+        ],
+        "ms": 203.5
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Callous Dismissal",
+        "token": "",
+        "top5": [
+          "Callous Dismissal",
+          "Swift Maneuver",
+          "Seraph of the Suns",
+          "Wall of Mist",
+          "Kodama of the West Tree"
+        ],
+        "ms": 189.7
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "clean",
+        "id": "Esper Sentinel",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Thought Monitor",
+          "Sky Hussar",
+          "Palladium Myr",
+          "Sigarda, Host of Herons"
+        ],
+        "ms": 78.4
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Sandstorm",
+          "Swamp",
+          "Nissa, Ascended Animist",
+          "Orvar, the All-Form"
+        ],
+        "ms": 195.9
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Starnheim Unleashed",
+          "The World Tree",
+          "Forerunner of Slaughter",
+          "Spined Thopter"
+        ],
+        "ms": 207.8
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "King of the Pride",
+        "token": "",
+        "top5": [
+          "King of the Pride",
+          "Elsha of the Infinite",
+          "Caves of Koilos",
+          "Myrsmith",
+          "Ceta Disciple"
+        ],
+        "ms": 193.8
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Early Frost",
+        "token": "",
+        "top5": [
+          "Early Frost",
+          "Extraordinary Journey",
+          "Luminous Angel",
+          "Sage of the Falls",
+          "Garruk's Horde"
+        ],
+        "ms": 184.9
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "clean",
+        "id": "Exquisite Blood",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Tower of Calamities",
+          "Elvish Scout",
+          "Lochmere Serpent",
+          "Hero of Oxid Ridge"
+        ],
+        "ms": 43
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Olivia Voldaren",
+        "token": "",
+        "top5": [
+          "Olivia Voldaren",
+          "Plains",
+          "Skulduggery",
+          "Mist-Cloaked Herald",
+          "Trufflesnout"
+        ],
+        "ms": 175.4
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Control of the Court",
+          "Memnite",
+          "Ultron, Artificial Malevolence",
+          "Seller of Songbirds"
+        ],
+        "ms": 132.1
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Danitha Capashen, Paragon",
+        "token": "",
+        "top5": [
+          "Danitha Capashen, Paragon",
+          "Screamreach Brawler",
+          "Harmless Offering",
+          "Outnumber",
+          "Dog Walker"
+        ],
+        "ms": 122.7
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Command Tower",
+        "token": "",
+        "top5": [
+          "Command Tower",
+          "Compulsive Research",
+          "Desert of the Fervent",
+          "The Master, Multiplied",
+          "Bloodline Necromancer"
+        ],
+        "ms": 128.4
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "clean",
+        "id": "Fierce Guardianship",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Sheriff of Safe Passage",
+          "Portent Tracker",
+          "Island",
+          "Inga Rune-Eyes"
+        ],
+        "ms": 33
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Ancient Tomb",
+        "token": "",
+        "top5": [
+          "Ancient Tomb",
+          "Sibling Rivalry",
+          "Lathliss, Dragon Queen",
+          "Izzet Cluestone",
+          "Stonybrook Banneret"
+        ],
+        "ms": 117.3
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Peregrine Drake",
+          "Leonin Lightbringer",
+          "Darksteel Ingot",
+          "Dragon Engine"
+        ],
+        "ms": 114.8
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Beyeen Veil // Beyeen Coast",
+        "token": "",
+        "top5": [
+          "Beyeen Veil // Beyeen Coast",
+          "Stomping Ground",
+          "Retether",
+          "Dauntless Dismantler",
+          "Vigorspore Wurm"
+        ],
+        "ms": 134.3
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Break the Ice",
+        "token": "",
+        "top5": [
+          "Break the Ice",
+          "Guff Rewrites History",
+          "Revel Ruiner",
+          "Fleeting Memories",
+          "Capture Sphere"
+        ],
+        "ms": 124.8
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "clean",
+        "id": "Finale of Devastation",
+        "best": "Finale of Devastation",
+        "token": "",
+        "top5": [
+          "Finale of Devastation",
+          "Stegron the Dinosaur Man",
+          "Grabby Giant // That's Mine",
+          "Saint Traft and Rem Karolus",
+          "Action News Crew"
+        ],
+        "ms": 45.7
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Inspiring Veteran",
+        "token": "",
+        "top5": [
+          "Inspiring Veteran",
+          "Slagwurm Armor",
+          "Sealock Monster",
+          "Kinsbaile Aspirant",
+          "Brago's Representative"
+        ],
+        "ms": 126.9
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Finale of Devastation",
+        "token": "",
+        "top5": [
+          "Finale of Devastation",
+          "Lys Alana Informant",
+          "Dragon Moose",
+          "Dionus, Elvish Archdruid",
+          "Gladewalker Ritualist"
+        ],
+        "ms": 125.4
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Gift of Tusks",
+        "token": "",
+        "top5": [
+          "Gift of Tusks",
+          "Red Elemental Blast",
+          "Vindictive Warden",
+          "Greel's Caress",
+          "Benalish Marshal"
+        ],
+        "ms": 113.4
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Phyrexian Hydra",
+        "token": "",
+        "top5": [
+          "Phyrexian Hydra",
+          "Raph & Leo, Sibling Rivals",
+          "Captain's Call",
+          "Demanding Dragon",
+          "Owlin Shieldmage"
+        ],
+        "ms": 118.7
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "clean",
+        "id": "Force of Will",
+        "best": "Force of Will",
+        "token": "",
+        "top5": [
+          "Force of Will",
+          "Merry-Go-Round",
+          "Lavabelly Sliver",
+          "Sphinx Summoner",
+          "Sliver Overlord"
+        ],
+        "ms": 42
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Species Specialist",
+        "token": "",
+        "top5": [
+          "Species Specialist",
+          "Consecrate Land",
+          "Sunken Hollow",
+          "Apocalypse Hydra",
+          "Aziza, Mage Tower Captain"
+        ],
+        "ms": 111.1
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Force of Will",
+        "token": "",
+        "top5": [
+          "Force of Will",
+          "Rain of Tears",
+          "Wind Dancer",
+          "Vodalian Mystic",
+          "Mistfolk"
+        ],
+        "ms": 134.3
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Voodoo Doll",
+        "token": "",
+        "top5": [
+          "Voodoo Doll",
+          "Deadly Insect",
+          "Baleful Beholder",
+          "Zenos yae Galvus // Shinryu, Transcendent Rival",
+          "Jenson Carthalion, Druid Exile"
+        ],
+        "ms": 140.7
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Aetherborn Marauder",
+        "token": "",
+        "top5": [
+          "Aetherborn Marauder",
+          "Vexing Arcanix",
+          "Caller of Gales",
+          "Barging Sergeant",
+          "Firemind Vessel"
+        ],
+        "ms": 131.7
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "clean",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Soulflayer",
+          "Evelyn, the Covetous",
+          "Ajani's Pridemate"
+        ],
+        "ms": 33.5
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Obelisk of Grixis",
+          "Endless Ranks of the Dead",
+          "Black Sun's Zenith",
+          "Angelic Gift"
+        ],
+        "ms": 130.7
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "outward",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Madame Web, Clairvoyant",
+          "Meathook Massacre II",
+          "Hallowed Respite"
+        ],
+        "ms": 118.5
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Sylvan Library",
+        "token": "",
+        "top5": [
+          "Sylvan Library",
+          "Korvold, Fae-Cursed King",
+          "Deprive",
+          "Shield of the Avatar",
+          "Summon the School"
+        ],
+        "ms": 124.4
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Shrieking Affliction",
+        "token": "",
+        "top5": [
+          "Shrieking Affliction",
+          "Barter in Blood",
+          "Plains",
+          "Draconic Muralists",
+          "Dance of the Dead"
+        ],
+        "ms": 138.7
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "clean",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Naturalize",
+          "Drogskol Shieldmate",
+          "Stalking Tiger",
+          "Ancestral Blade"
+        ],
+        "ms": 65.7
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Questing Beast",
+        "token": "",
+        "top5": [
+          "Questing Beast",
+          "Isochron Scepter",
+          "Nylea's Emissary",
+          "Aerial Volley",
+          "Woodland Stream"
+        ],
+        "ms": 158.3
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Treasure",
+          "Reanimate",
+          "Forest",
+          "Overwhelming Splendor"
+        ],
+        "ms": 297.7
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Flame-Kin Zealot",
+        "token": "",
+        "top5": [
+          "Flame-Kin Zealot",
+          "Noxious Revival",
+          "Deathbonnet Sprout // Deathbonnet Hulk",
+          "Eelectrocute",
+          "Ironpaw Aspirant"
+        ],
+        "ms": 202.5
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Council's Deliberation",
+        "token": "",
+        "top5": [
+          "Council's Deliberation",
+          "Canopy Vista",
+          "Exuberant Firestoker",
+          "Swamp",
+          "Ronin Cavekeeper"
+        ],
+        "ms": 198.2
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "clean",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Phyrexian Processor",
+          "Mindleech Mass",
+          "Moonglove Winnower",
+          "Warrior's Stand"
+        ],
+        "ms": 52.8
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Zuo Ci, the Mocking Sage",
+        "token": "",
+        "top5": [
+          "Zuo Ci, the Mocking Sage",
+          "Structural Assault",
+          "Brimstone Mage",
+          "Riptide Gearhulk",
+          "Wanderlust"
+        ],
+        "ms": 199.4
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Ashenmoor Gouger",
+          "Godhunter Octopus",
+          "Goblin Archaeologist",
+          "Psychotic Episode"
+        ],
+        "ms": 209.5
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Shore Up",
+        "token": "",
+        "top5": [
+          "Shore Up",
+          "Camel",
+          "Kiki-Jiki, Mirror Breaker",
+          "Shoreline Looter",
+          "Surgical Extraction"
+        ],
+        "ms": 182.7
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Blastoderm",
+        "token": "",
+        "top5": [
+          "Blastoderm",
+          "Reckless Fireweaver",
+          "Furious Reprisal",
+          "March of Souls",
+          "Defenestrated Phantom"
+        ],
+        "ms": 187.3
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "clean",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Uruk-hai Berserker",
+          "Copper Longlegs",
+          "Rubble Rouser",
+          "Consign to Dust"
+        ],
+        "ms": 66.1
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Mark of Fury",
+          "Chandra, Bold Pyromancer",
+          "Chaotic Goo",
+          "Sultai Runemark"
+        ],
+        "ms": 168.4
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "outward",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Expanding Ooze",
+          "Uproot",
+          "Scarred Vinebreeder",
+          "Ancient Hellkite"
+        ],
+        "ms": 148.1
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Coming In Hot",
+        "token": "",
+        "top5": [
+          "Coming In Hot",
+          "Graceful Restoration",
+          "Krenko, Mob Boss",
+          "Hieroglyphic Illumination",
+          "Young Red Dragon // Bathe in Gold"
+        ],
+        "ms": 130.1
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Trickbind",
+        "token": "",
+        "top5": [
+          "Trickbind",
+          "Teleportation Circle",
+          "Plains",
+          "Sumala Sentry",
+          "Wax // Wane"
+        ],
+        "ms": 304
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "clean",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Brokers Hideout",
+          "Mire Boa",
+          "Life's Legacy",
+          "Hunting Grounds"
+        ],
+        "ms": 61.6
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Ancestral Mask",
+        "token": "",
+        "top5": [
+          "Ancestral Mask",
+          "Wandering Fumarole",
+          "Curse of the Cabal",
+          "Ribtruss Roaster",
+          "Grindstone"
+        ],
+        "ms": 228.4
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Cruel Celebrant",
+          "Life's Legacy",
+          "Fetid Heath",
+          "Zealous Persecution"
+        ],
+        "ms": 208.8
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Feed the Swarm",
+        "token": "",
+        "top5": [
+          "Feed the Swarm",
+          "Midgar, City of Mako // Reactor Raid",
+          "Rackling",
+          "Forest",
+          "Sage of the Maze"
+        ],
+        "ms": 201.4
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Woodwraith Strangler",
+        "token": "",
+        "top5": [
+          "Woodwraith Strangler",
+          "Dramatic Reversal",
+          "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+          "Swamp",
+          "Nightkin Ambusher"
+        ],
+        "ms": 212.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "clean",
+        "id": "Rhystic Study",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Dr. McCoy, Surly Surgeon",
+          "Mind Stone",
+          "Grim Captain's Call",
+          "Kyoshi Warrior Guard"
+        ],
+        "ms": 53.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Turn the Tide",
+          "Plains",
+          "Forcemage Advocate",
+          "Mantle of the Ancients"
+        ],
+        "ms": 217.1
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Seven Dwarves",
+          "Primal Witchstalker",
+          "Selfless Squire",
+          "Tri-Sentinel, Act of Vengeance"
+        ],
+        "ms": 202.4
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Glint",
+        "token": "",
+        "top5": [
+          "Glint",
+          "Thalia, Guardian of Thraben",
+          "Sphinx of Forgotten Lore",
+          "Exhaustion",
+          "Wilt"
+        ],
+        "ms": 192.8
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Quilled Greatwurm",
+        "token": "",
+        "top5": [
+          "Quilled Greatwurm",
+          "Wastescape Battlemage",
+          "Tezzeret, Artifice Master",
+          "Highway Robber",
+          "Life of Toshiro Umezawa // Memory of Toshiro"
+        ],
+        "ms": 149.1
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "clean",
+        "id": "Dwarf Berserker",
+        "best": "Dwarf Berserker",
+        "token": "142bbbe1-4446-4d80-b82d-0df8ef17eac1",
+        "top5": [
+          "Dwarf Berserker",
+          "Shivan Dragon",
+          "Demon of Loathing",
+          "Slogurk, the Overslime",
+          "Canopy Baloth"
+        ],
+        "ms": 68.9
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "inward",
+        "id": "",
+        "best": "Wild Growth",
+        "token": "",
+        "top5": [
+          "Wild Growth",
+          "Tifa Lockhart",
+          "Mind Stone",
+          "Mountain",
+          "Scorch Rider"
+        ],
+        "ms": 169
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "outward",
+        "id": "",
+        "best": "Carven Caryatid",
+        "token": "",
+        "top5": [
+          "Carven Caryatid",
+          "Craterhoof Behemoth",
+          "Wave of Reckoning",
+          "Speedway Fanatic",
+          "Rootbound Crag"
+        ],
+        "ms": 247.3
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Purphoros, Bronze-Blooded",
+        "token": "",
+        "top5": [
+          "Purphoros, Bronze-Blooded",
+          "Unholy Heat",
+          "Alena, Kessig Trapper",
+          "Killer Service",
+          "Holy Strength"
+        ],
+        "ms": 164.1
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "offset",
+        "id": "",
+        "best": "Goblin Grenadiers",
+        "token": "",
+        "top5": [
+          "Goblin Grenadiers",
+          "Tales of Master Seshiro // Seshiro's Living Legacy",
+          "Crib Swap",
+          "Volcanic Spite",
+          "Expressive Iteration"
+        ],
+        "ms": 174.7
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "clean",
+        "id": "",
+        "best": "Forest",
+        "token": "",
+        "top5": [
+          "Forest",
+          "Squirming Mass",
+          "Magda, Brazen Outlaw",
+          "Phyrexian Ingester",
+          "Whipstitched Zombie"
+        ],
+        "ms": 103.7
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "inward",
+        "id": "",
+        "best": "Soundwave, Sonic Spy // Soundwave, Superior Captain",
+        "token": "",
+        "top5": [
+          "Soundwave, Sonic Spy // Soundwave, Superior Captain",
+          "Wilderland Scrounger",
+          "Loyal Subordinate",
+          "Shrink",
+          "Credit Voucher"
+        ],
+        "ms": 114.6
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "outward",
+        "id": "",
+        "best": "Trailblazer's Boots",
+        "token": "",
+        "top5": [
+          "Trailblazer's Boots",
+          "Tear Asunder",
+          "Dragon's Eye Sentry",
+          "Conduit of Worlds",
+          "Mysterious Stranger"
+        ],
+        "ms": 106.2
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Sacred Ground",
+        "token": "",
+        "top5": [
+          "Sacred Ground",
+          "Phyrexian Debaser",
+          "Lord of the Pit",
+          "Needleverge Pathway // Pillarverge Pathway",
+          "Illness in the Ranks"
+        ],
+        "ms": 110
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "offset",
+        "id": "",
+        "best": "Goblin War Drums",
+        "token": "",
+        "top5": [
+          "Goblin War Drums",
+          "Meditate",
+          "Overcome",
+          "Giant Oyster",
+          "Feast or Famine"
+        ],
+        "ms": 226.5
+      }
+    ],
+    "current": [
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "clean",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Infuriate",
+          "Latulla's Orders",
+          "Pinnacle Emissary",
+          "Gloryscale Viashino"
+        ],
+        "ms": 44.8
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "inward",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Infuriate",
+          "Nyx-Fleece Ram",
+          "Loran of the Third Path",
+          "Simoon"
+        ],
+        "ms": 180.3
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "outward",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Aatchik, Emerald Radian",
+          "Fall of the Titans",
+          "Saurian Symbiote",
+          "Nyx-Fleece Ram"
+        ],
+        "ms": 122.9
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Roiling Regrowth",
+        "token": "",
+        "top5": [
+          "Roiling Regrowth",
+          "Fortified Rampart",
+          "Strip Bare",
+          "Bioplasm",
+          "Murmuring Bosk"
+        ],
+        "ms": 135.5
+      },
+      {
+        "name": "Dramatic Reversal",
+        "file": "data\\card-images\\30de9083-8702-471c-92e7-5cf89936a208.jpg",
+        "mode": "offset",
+        "id": "Dramatic Reversal",
+        "best": "Dramatic Reversal",
+        "token": "",
+        "top5": [
+          "Dramatic Reversal",
+          "Infuriate",
+          "Giver of Runes",
+          "Pinnacle Emissary",
+          "Fall of the Titans"
+        ],
+        "ms": 127.5
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "clean",
+        "id": "Esper Sentinel",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Thought Monitor",
+          "Sky Hussar",
+          "Palladium Myr",
+          "Sigarda, Host of Herons"
+        ],
+        "ms": 35.3
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "inward",
+        "id": "Esper Sentinel",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Thought Monitor",
+          "Sigarda, Host of Herons",
+          "Drana, the Last Bloodchief",
+          "Palladium Myr"
+        ],
+        "ms": 139.8
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "outward",
+        "id": "Esper Sentinel",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Thought Monitor",
+          "Royal Decree",
+          "Kraken's Eye",
+          "Sigarda, Host of Herons"
+        ],
+        "ms": 136.8
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "King of the Pride",
+        "token": "",
+        "top5": [
+          "King of the Pride",
+          "Elsha of the Infinite",
+          "Caves of Koilos",
+          "Myrsmith",
+          "Ceta Disciple"
+        ],
+        "ms": 127.4
+      },
+      {
+        "name": "Esper Sentinel",
+        "file": "data\\card-images\\676758ee-dac8-4c97-8a62-fff25bcbb6df.jpg",
+        "mode": "offset",
+        "id": "Esper Sentinel",
+        "best": "Esper Sentinel",
+        "token": "",
+        "top5": [
+          "Esper Sentinel",
+          "Thought Monitor",
+          "Royal Decree",
+          "Kraken's Eye",
+          "Sigarda, Host of Herons"
+        ],
+        "ms": 130.2
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "clean",
+        "id": "Exquisite Blood",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Tower of Calamities",
+          "Elvish Scout",
+          "Lochmere Serpent",
+          "Hero of Oxid Ridge"
+        ],
+        "ms": 23.7
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "inward",
+        "id": "Exquisite Blood",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Tower of Calamities",
+          "Elvish Scout",
+          "Plains",
+          "Champion of Dusan"
+        ],
+        "ms": 127.1
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "outward",
+        "id": "Exquisite Blood",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Elvish Scout",
+          "Tower of Calamities",
+          "Gaze of Justice",
+          "Titan Forge"
+        ],
+        "ms": 124.4
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Danitha Capashen, Paragon",
+        "token": "",
+        "top5": [
+          "Danitha Capashen, Paragon",
+          "Screamreach Brawler",
+          "Harmless Offering",
+          "Outnumber",
+          "Dog Walker"
+        ],
+        "ms": 98.8
+      },
+      {
+        "name": "Exquisite Blood",
+        "file": "data\\card-images\\2cba9d69-0a54-4a58-8d1a-25cca4f452a2.jpg",
+        "mode": "offset",
+        "id": "Exquisite Blood",
+        "best": "Exquisite Blood",
+        "token": "",
+        "top5": [
+          "Exquisite Blood",
+          "Tower of Calamities",
+          "Diviner Spirit",
+          "Elvish Scout",
+          "Plains"
+        ],
+        "ms": 121
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "clean",
+        "id": "Fierce Guardianship",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Sheriff of Safe Passage",
+          "Portent Tracker",
+          "Island",
+          "Inga Rune-Eyes"
+        ],
+        "ms": 23.2
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "inward",
+        "id": "Fierce Guardianship",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Kefnet's Last Word",
+          "Portent Tracker",
+          "Sheriff of Safe Passage",
+          "Leyline Immersion"
+        ],
+        "ms": 132.9
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Peregrine Drake",
+          "Leonin Lightbringer",
+          "Darksteel Ingot",
+          "Dragon Engine"
+        ],
+        "ms": 115.5
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "asymmetric",
+        "id": "Fierce Guardianship",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Sheriff of Safe Passage",
+          "Portent Tracker",
+          "Leyline Immersion",
+          "Nahiri, the Harbinger"
+        ],
+        "ms": 170.5
+      },
+      {
+        "name": "Fierce Guardianship",
+        "file": "data\\card-images\\4c5ffa83-c88d-4f5d-851e-a642b229d596.jpg",
+        "mode": "offset",
+        "id": "Fierce Guardianship",
+        "best": "Fierce Guardianship",
+        "token": "",
+        "top5": [
+          "Fierce Guardianship",
+          "Sheriff of Safe Passage",
+          "Island",
+          "Portent Tracker",
+          "Inga Rune-Eyes"
+        ],
+        "ms": 184.9
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "clean",
+        "id": "Finale of Devastation",
+        "best": "Finale of Devastation",
+        "token": "",
+        "top5": [
+          "Finale of Devastation",
+          "Stegron the Dinosaur Man",
+          "Grabby Giant // That's Mine",
+          "Saint Traft and Rem Karolus",
+          "Action News Crew"
+        ],
+        "ms": 34.2
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Inspiring Veteran",
+        "token": "",
+        "top5": [
+          "Inspiring Veteran",
+          "Slagwurm Armor",
+          "Sealock Monster",
+          "Kinsbaile Aspirant",
+          "Brago's Representative"
+        ],
+        "ms": 122.5
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Finale of Devastation",
+        "token": "",
+        "top5": [
+          "Finale of Devastation",
+          "Lys Alana Informant",
+          "Dragon Moose",
+          "Dionus, Elvish Archdruid",
+          "Gladewalker Ritualist"
+        ],
+        "ms": 121
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Gift of Tusks",
+        "token": "",
+        "top5": [
+          "Gift of Tusks",
+          "Red Elemental Blast",
+          "Vindictive Warden",
+          "Greel's Caress",
+          "Benalish Marshal"
+        ],
+        "ms": 143.1
+      },
+      {
+        "name": "Finale of Devastation",
+        "file": "data\\card-images\\0a481bb9-d213-4cb4-ace4-f8a2ebf663c9.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Phyrexian Hydra",
+        "token": "",
+        "top5": [
+          "Phyrexian Hydra",
+          "Raph & Leo, Sibling Rivals",
+          "Captain's Call",
+          "Demanding Dragon",
+          "Owlin Shieldmage"
+        ],
+        "ms": 169.7
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "clean",
+        "id": "Force of Will",
+        "best": "Force of Will",
+        "token": "",
+        "top5": [
+          "Force of Will",
+          "Merry-Go-Round",
+          "Lavabelly Sliver",
+          "Sphinx Summoner",
+          "Sliver Overlord"
+        ],
+        "ms": 85
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Species Specialist",
+        "token": "",
+        "top5": [
+          "Species Specialist",
+          "Consecrate Land",
+          "Sunken Hollow",
+          "Apocalypse Hydra",
+          "Aziza, Mage Tower Captain"
+        ],
+        "ms": 250.9
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Force of Will",
+        "token": "",
+        "top5": [
+          "Force of Will",
+          "Rain of Tears",
+          "Wind Dancer",
+          "Vodalian Mystic",
+          "Mistfolk"
+        ],
+        "ms": 201.5
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Voodoo Doll",
+        "token": "",
+        "top5": [
+          "Voodoo Doll",
+          "Deadly Insect",
+          "Baleful Beholder",
+          "Zenos yae Galvus // Shinryu, Transcendent Rival",
+          "Jenson Carthalion, Druid Exile"
+        ],
+        "ms": 227.3
+      },
+      {
+        "name": "Force of Will",
+        "file": "data\\card-images\\24bfbb10-409f-4885-b792-73958250a65d.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Aetherborn Marauder",
+        "token": "",
+        "top5": [
+          "Aetherborn Marauder",
+          "Vexing Arcanix",
+          "Caller of Gales",
+          "Barging Sergeant",
+          "Firemind Vessel"
+        ],
+        "ms": 203.5
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "clean",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Soulflayer",
+          "Evelyn, the Covetous",
+          "Ajani's Pridemate"
+        ],
+        "ms": 43.3
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "inward",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Soulflayer",
+          "Counterspell",
+          "Makindi Shieldmate"
+        ],
+        "ms": 319.1
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "outward",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Madame Web, Clairvoyant",
+          "Meathook Massacre II",
+          "Hallowed Respite"
+        ],
+        "ms": 131.7
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "asymmetric",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Evelyn, the Covetous",
+          "Soulflayer",
+          "Makindi Shieldmate"
+        ],
+        "ms": 167.2
+      },
+      {
+        "name": "Green Sun's Zenith",
+        "file": "data\\card-images\\02335747-54e3-4827-ae19-4e362863da9b.jpg",
+        "mode": "offset",
+        "id": "Green Sun's Zenith",
+        "best": "Green Sun's Zenith",
+        "token": "",
+        "top5": [
+          "Green Sun's Zenith",
+          "Extended Absence",
+          "Counterspell",
+          "Evelyn, the Covetous",
+          "Sliver Hivelord"
+        ],
+        "ms": 157.2
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "clean",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Naturalize",
+          "Drogskol Shieldmate",
+          "Stalking Tiger",
+          "Ancestral Blade"
+        ],
+        "ms": 54.6
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "inward",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Forest",
+          "Felidar Guardian",
+          "Brine Comber // Brinebound Gift",
+          "Glass of the Guildpact"
+        ],
+        "ms": 185.2
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "outward",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Forest",
+          "Ruby, Daring Tracker",
+          "Swamp",
+          "Cultist's Staff"
+        ],
+        "ms": 162.9
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "asymmetric",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Stalking Tiger",
+          "Naturalize",
+          "Ferenginar",
+          "Ancestral Blade"
+        ],
+        "ms": 154.9
+      },
+      {
+        "name": "Isochron Scepter",
+        "file": "data\\card-images\\362cdf24-442f-4f28-99ad-24343acecabe.jpg",
+        "mode": "offset",
+        "id": "Isochron Scepter",
+        "best": "Isochron Scepter",
+        "token": "",
+        "top5": [
+          "Isochron Scepter",
+          "Felidar Guardian",
+          "Graceful Reprieve",
+          "Ferenginar",
+          "Scouring Sands"
+        ],
+        "ms": 148.8
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "clean",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Phyrexian Processor",
+          "Mindleech Mass",
+          "Moonglove Winnower",
+          "Warrior's Stand"
+        ],
+        "ms": 29.5
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "inward",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Phyrexian Processor",
+          "Standard Bearer",
+          "Ruthless Negotiation",
+          "Valduk, Keeper of the Flame"
+        ],
+        "ms": 153.6
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "outward",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Warrior's Stand",
+          "Blackcleave Cliffs",
+          "Burning-Yard Trainer",
+          "Phyrexian Processor"
+        ],
+        "ms": 153.3
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "asymmetric",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Phyrexian Processor",
+          "Raphael, Fiendish Savior",
+          "Standard Bearer",
+          "Mindleech Mass"
+        ],
+        "ms": 261.1
+      },
+      {
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "file": "data\\card-images\\162018eb-5483-4fa2-9c5a-abb639eecf91.jpg",
+        "mode": "offset",
+        "id": "Kiki-Jiki, Mirror Breaker",
+        "best": "Kiki-Jiki, Mirror Breaker",
+        "token": "",
+        "top5": [
+          "Kiki-Jiki, Mirror Breaker",
+          "Mindleech Mass",
+          "Warrior's Sword",
+          "Spear Spewer",
+          "Flayer Husk"
+        ],
+        "ms": 239.5
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "clean",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Uruk-hai Berserker",
+          "Copper Longlegs",
+          "Rubble Rouser",
+          "Consign to Dust"
+        ],
+        "ms": 103.7
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "inward",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Uruk-hai Berserker",
+          "Copper Longlegs",
+          "Rime Tender",
+          "Rubble Rouser"
+        ],
+        "ms": 337.4
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "outward",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Expanding Ooze",
+          "Uproot",
+          "Scarred Vinebreeder",
+          "Ancient Hellkite"
+        ],
+        "ms": 201.7
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "asymmetric",
+        "id": "Lightning Greaves",
+        "best": "Lightning Greaves",
+        "token": "",
+        "top5": [
+          "Lightning Greaves",
+          "Consign to Dust",
+          "Uruk-hai Berserker",
+          "Copper Longlegs",
+          "Angel of Flight Alabaster"
+        ],
+        "ms": 283.5
+      },
+      {
+        "name": "Lightning Greaves",
+        "file": "data\\card-images\\08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Trickbind",
+        "token": "",
+        "top5": [
+          "Trickbind",
+          "Teleportation Circle",
+          "Plains",
+          "Sumala Sentry",
+          "Wax // Wane"
+        ],
+        "ms": 360.4
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "clean",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Brokers Hideout",
+          "Mire Boa",
+          "Life's Legacy",
+          "Hunting Grounds"
+        ],
+        "ms": 59
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "inward",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Mire Boa",
+          "Brokers Hideout",
+          "Resonance Technician",
+          "Lunarch Veteran // Luminous Phantom"
+        ],
+        "ms": 293.8
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "outward",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Brokers Hideout",
+          "Mire Boa",
+          "Resonance Technician",
+          "Lunarch Veteran // Luminous Phantom"
+        ],
+        "ms": 230.3
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "asymmetric",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Life's Legacy",
+          "Brokers Hideout",
+          "Mire Boa",
+          "Essence Reliquary"
+        ],
+        "ms": 179.2
+      },
+      {
+        "name": "Nature's Lore",
+        "file": "data\\card-images\\01c2b71a-492d-431c-90ba-173781ba8815.jpg",
+        "mode": "offset",
+        "id": "Nature's Lore",
+        "best": "Nature's Lore",
+        "token": "",
+        "top5": [
+          "Nature's Lore",
+          "Resonance Technician",
+          "Mire Boa",
+          "Brokers Hideout",
+          "Lunarch Veteran // Luminous Phantom"
+        ],
+        "ms": 179.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "clean",
+        "id": "Rhystic Study",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Dr. McCoy, Surly Surgeon",
+          "Mind Stone",
+          "Grim Captain's Call",
+          "Kyoshi Warrior Guard"
+        ],
+        "ms": 82.4
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "inward",
+        "id": "",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Turn the Tide",
+          "Plains",
+          "Forcemage Advocate",
+          "Mantle of the Ancients"
+        ],
+        "ms": 157.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "outward",
+        "id": "",
+        "best": "Rhystic Study",
+        "token": "",
+        "top5": [
+          "Rhystic Study",
+          "Seven Dwarves",
+          "Primal Witchstalker",
+          "Selfless Squire",
+          "Tri-Sentinel, Act of Vengeance"
+        ],
+        "ms": 206.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Glint",
+        "token": "",
+        "top5": [
+          "Glint",
+          "Thalia, Guardian of Thraben",
+          "Sphinx of Forgotten Lore",
+          "Exhaustion",
+          "Wilt"
+        ],
+        "ms": 303.7
+      },
+      {
+        "name": "Rhystic Study",
+        "file": "data\\card-images\\043b2d30-a40f-4d47-933b-80544512f9c2.jpg",
+        "mode": "offset",
+        "id": "",
+        "best": "Quilled Greatwurm",
+        "token": "",
+        "top5": [
+          "Quilled Greatwurm",
+          "Wastescape Battlemage",
+          "Tezzeret, Artifice Master",
+          "Highway Robber",
+          "Life of Toshiro Umezawa // Memory of Toshiro"
+        ],
+        "ms": 373.5
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "clean",
+        "id": "Dwarf Berserker",
+        "best": "Dwarf Berserker",
+        "token": "142bbbe1-4446-4d80-b82d-0df8ef17eac1",
+        "top5": [
+          "Dwarf Berserker",
+          "Shivan Dragon",
+          "Demon of Loathing",
+          "Slogurk, the Overslime",
+          "Canopy Baloth"
+        ],
+        "ms": 92.6
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "inward",
+        "id": "Dwarf Berserker",
+        "best": "Dwarf Berserker",
+        "token": "142bbbe1-4446-4d80-b82d-0df8ef17eac1",
+        "top5": [
+          "Dwarf Berserker",
+          "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+          "Hulking Ogre",
+          "Shivan Dragon",
+          "Ravenous Vampire"
+        ],
+        "ms": 310.7
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "outward",
+        "id": "",
+        "best": "Carven Caryatid",
+        "token": "",
+        "top5": [
+          "Carven Caryatid",
+          "Craterhoof Behemoth",
+          "Wave of Reckoning",
+          "Speedway Fanatic",
+          "Rootbound Crag"
+        ],
+        "ms": 325.6
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "asymmetric",
+        "id": "Dwarf Berserker",
+        "best": "Dwarf Berserker",
+        "token": "142bbbe1-4446-4d80-b82d-0df8ef17eac1",
+        "top5": [
+          "Dwarf Berserker",
+          "Shivan Dragon",
+          "Scout the City",
+          "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+          "Needlebug"
+        ],
+        "ms": 318.9
+      },
+      {
+        "name": "Dwarf Berserker",
+        "file": ".cache\\dwarf-berserker-tkhm-12.png",
+        "mode": "offset",
+        "id": "",
+        "best": "Goblin Grenadiers",
+        "token": "",
+        "top5": [
+          "Goblin Grenadiers",
+          "Tales of Master Seshiro // Seshiro's Living Legacy",
+          "Crib Swap",
+          "Volcanic Spite",
+          "Expressive Iteration"
+        ],
+        "ms": 313
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "clean",
+        "id": "",
+        "best": "Forest",
+        "token": "",
+        "top5": [
+          "Forest",
+          "Squirming Mass",
+          "Magda, Brazen Outlaw",
+          "Phyrexian Ingester",
+          "Whipstitched Zombie"
+        ],
+        "ms": 198.7
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "inward",
+        "id": "",
+        "best": "Soundwave, Sonic Spy // Soundwave, Superior Captain",
+        "token": "",
+        "top5": [
+          "Soundwave, Sonic Spy // Soundwave, Superior Captain",
+          "Wilderland Scrounger",
+          "Loyal Subordinate",
+          "Shrink",
+          "Credit Voucher"
+        ],
+        "ms": 302.4
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "outward",
+        "id": "",
+        "best": "Trailblazer's Boots",
+        "token": "",
+        "top5": [
+          "Trailblazer's Boots",
+          "Tear Asunder",
+          "Dragon's Eye Sentry",
+          "Conduit of Worlds",
+          "Mysterious Stranger"
+        ],
+        "ms": 290
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "asymmetric",
+        "id": "",
+        "best": "Sacred Ground",
+        "token": "",
+        "top5": [
+          "Sacred Ground",
+          "Phyrexian Debaser",
+          "Lord of the Pit",
+          "Needleverge Pathway // Pillarverge Pathway",
+          "Illness in the Ranks"
+        ],
+        "ms": 339.3
+      },
+      {
+        "name": "Magda, Brazen Outlaw",
+        "file": ".cache\\magda-actual-crop.png",
+        "mode": "offset",
+        "id": "",
+        "best": "Goblin War Drums",
+        "token": "",
+        "top5": [
+          "Goblin War Drums",
+          "Meditate",
+          "Overcome",
+          "Giant Oyster",
+          "Feast or Famine"
+        ],
+        "ms": 306.7
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 (() => {
+  const still = {x: 0, y: 0};
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const outline = box => box.quad || [
     [box[0], box[1]], [box[0] + box[2], box[1]],
@@ -27,6 +28,7 @@
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     const context = canvas.getContext('2d', {willReadFrequently: true});
+    context.globalCompositeOperation = 'copy';
     context.drawImage(frame, 0, 0, width, height);
     const rgba = context.getImageData(0, 0, width, height).data;
     const gray = new Uint8Array(width * height);
@@ -43,20 +45,35 @@
     return {width, height, rgba, gray: smooth};
   }
 
-  function cameraShift(previous, current) {
+  function cameraShift(previous, current, wide = false) {
     const {width, height, gray} = current;
-    const still = {x: 0, y: 0};
-    if (!previous || width !== previous.width || height !== previous.height) return still;
+    if (!previous || width !== previous.width || height !== previous.height) return null;
     const reference = previous.gray;
     const features = [];
+    const regions = new Set();
+    const exclude = wide ? (previous.boxes || []) : [];
     const stride = Math.max(4, Math.round(Math.sqrt(width * height / 900)));
     for (let y = 4; y < height - 4; y += stride) for (let x = 4; x < width - 4; x += stride) {
       const index = y * width + x;
       const across = reference[index + 2] - reference[index - 2];
       const down = reference[index + 2 * width] - reference[index - 2 * width];
-      if (Math.abs(across) + Math.abs(down) >= 18) features.push([x, y, across, down]);
+      if (Math.abs(across) + Math.abs(down) < 18) continue;
+      const u = x / width, v = y / height;
+      if (exclude.some(([left, top, w, h]) =>
+        u >= left - .015 && u <= left + w + .015 && v >= top - .015 && v <= top + h + .015)) continue;
+      features.push([x, y, across, down]);
+      if (wide) regions.add(Math.floor(u * 4) + 4 * Math.floor(v * 4));
     }
-    if (features.length < 28) return still;
+    if (wide && (features.length < 28 || regions.size < 3)) return null;
+    if (features.length < 28) {
+      // Stationary frames may have little texture, such as a plain playmat.
+      let change = 0, samples = 0;
+      for (let i = 0; i < gray.length; i += 17) {
+        change += Math.abs(gray[i] - reference[i]);
+        samples++;
+      }
+      return change / samples <= 5 ? still : null;
+    }
 
     function difference(dx, dy) {
       let error = 0, hits = 0;
@@ -69,10 +86,11 @@
         error += Math.min(100, Math.abs(horizontal - across) + Math.abs(vertical - down));
         hits++;
       }
-      return hits < features.length * .66 ? Infinity : error / hits + 10 * (1 - hits / features.length);
+      return hits < features.length * (wide ? .55 : .66) ? Infinity : error / hits + 10 * (1 - hits / features.length);
     }
 
     const base = difference(0, 0);
+    if (base <= (wide ? 10 : 14)) return still;
     let best = base, bestX = 0, bestY = 0;
     function check(dx, dy) {
       const error = difference(dx, dy);
@@ -81,18 +99,28 @@
         bestX = dx;
         bestY = dy;
       }
+      return error;
     }
-    const rangeX = 4 * Math.floor(width * .19 / 4);
-    const rangeY = 4 * Math.floor(height * .19 / 4);
-    for (let y = -rangeY; y <= rangeY; y += 4) {
-      for (let x = -rangeX; x <= rangeX; x += 4) check(x, y);
+    const range = wide ? .34 : .19;
+    const step = wide ? 2 : 4;
+    const rangeX = step * Math.floor(width * range / step);
+    const rangeY = step * Math.floor(height * range / step);
+    const alternatives = [];
+    for (let y = -rangeY; y <= rangeY; y += step) {
+      for (let x = -rangeX; x <= rangeX; x += step) {
+        const error = check(x, y);
+        if (wide && error < Math.min(44, .8 * base + 6)) alternatives.push([x, y, error]);
+      }
     }
     const coarseX = bestX, coarseY = bestY;
     for (let y = coarseY - 3; y <= coarseY + 3; y++) {
       for (let x = coarseX - 3; x <= coarseX + 3; x++) check(x, y);
     }
-    return best < 38 && best <= .8 * base && base - best >= 5 ?
-      {x: bestX / width, y: bestY / height} : still;
+    if (best >= 38 || best > .8 * base || base - best < 5) return null;
+    // Reacquiring from a previous scene needs a unique match outside the cards.
+    if (wide && alternatives.some(([x, y, error]) =>
+      (Math.abs(x - bestX) > 6 || Math.abs(y - bestY) > 6) && error < best + 6)) return null;
+    return {x: bestX / width, y: bestY / height};
   }
 
   function appearance(view, box) {
@@ -139,21 +167,40 @@
     const observations = new WeakMap();
     let tracks = [], last = null, lastFrame = null;
 
+    function remember(track, view, box) {
+      track.anchor = {view, box, time: performance.now()};
+    }
+
     function update(frame, boxes) {
       const current = snapshot(frame, reduced);
+      current.boxes = boxes;
       if (last && Math.abs(current.width / current.height - last.width / last.height) > .08) tracks = [];
-      const shift = tracks.length ? cameraShift(last, current) : {x: 0, y: 0};
+      const now = performance.now();
+      tracks = tracks.filter(track => !track.captured || now - track.anchor.time <= 6500);
+      const shift = tracks.length ? cameraShift(last, current) : null;
       last = current;
       lastFrame = frame;
       const proposals = boxes.map(box => ({box, pixels: appearance(current, box)}));
       const captured = [], available = [], stable = [], pairs = [];
+      const anchorShifts = new Map();
       for (const track of tracks) {
-        track.box = translated(track.box, shift.x, shift.y);
+        let recovering = false;
+        if (shift && track.located && track.missed < 3) {
+          track.box = translated(track.box, shift.x, shift.y);
+        } else if (track.captured) {
+          const {view, box} = track.anchor;
+          if (!anchorShifts.has(view) && anchorShifts.size < 3) anchorShifts.set(view, cameraShift(view, current, true));
+          const anchorShift = anchorShifts.get(view);
+          track.located = Boolean(anchorShift);
+          if (!track.located) continue;
+          track.box = translated(box, anchorShift.x, anchorShift.y);
+          recovering = true;
+        }
         for (const proposal of proposals) {
           const inside = overlap(track.box, proposal.box);
-          if (inside < .42) continue;
+          if (inside < (recovering ? .62 : .42)) continue;
           const error = appearanceError(track.pixels, proposal.pixels);
-          if (error <= 29) pairs.push({track, proposal, score: inside - error / 90});
+          if (error <= (recovering ? 25 : 29)) pairs.push({track, proposal, score: inside - error / 90});
         }
       }
 
@@ -167,12 +214,14 @@
         track.missed = 0;
         track.box = proposal.box;
         track.pixels = proposal.pixels;
+        track.located = true;
+        if (track.captured) remember(track, current, proposal.box);
       }
 
       for (const proposal of proposals) {
         const {box, pixels} = proposal;
         if (!proposal.track) {
-          proposal.track = {box, pixels, sightings: 1, missed: 0, captured: false};
+          proposal.track = {box, pixels, sightings: 1, missed: 0, captured: false, located: true};
           tracks.push(proposal.track);
           matched.add(proposal.track);
         }
@@ -187,10 +236,10 @@
       tracks = tracks.filter(track => {
         if (matched.has(track)) return true;
         track.missed++;
-        if (!track.captured || track.missed > 3) return false;
+        if (!track.captured || track.missed > 8) return false;
         // A detector can skip a frame even while the same card remains visible.
         // Keep its outline only while the image still matches at that location.
-        if (track.missed <= 2 && appearanceError(track.pixels, appearance(current, track.box)) <= 20 &&
+        if (track.located && track.missed <= 2 && appearanceError(track.pixels, appearance(current, track.box)) <= 20 &&
             !available.some(box => overlap(track.box, box) >= .42)) captured.push(track.box);
         return true;
       });
@@ -201,16 +250,20 @@
       const track = observations.get(box);
       if (track && tracks.includes(track)) {
         track.captured = true;
+        remember(track, last, track.box);
         return;
       }
       const view = frame === lastFrame ? last : snapshot(frame, reduced);
+      if (!view.boxes) view.boxes = [box];
       const pixels = appearance(view, box);
-      const shift = cameraShift(last, view);
+      const shift = cameraShift(last, view) || still;
       const anchored = translated(box, -shift.x, -shift.y);
       const matching = tracks.find(entry =>
         overlap(entry.box, anchored) >= .65 && appearanceError(entry.pixels, pixels) <= 25);
-      if (matching) matching.captured = true;
-      else tracks.push({box: anchored, pixels, sightings: 1, missed: 0, captured: true});
+      const captured = matching || {box: anchored, pixels, sightings: 1, missed: 0, located: true};
+      captured.captured = true;
+      remember(captured, view, box);
+      if (!matching) tracks.push(captured);
     }
 
     return {update, markCaptured};

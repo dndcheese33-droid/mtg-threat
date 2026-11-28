@@ -409,3 +409,9 @@ Mass Scan and Chain Scan have separate side-by-side launch buttons and each came
 The shutter stays centered at the bottom of the camera viewport. The installed site declares an upright portrait preference and requests it where the browser supports orientation locking. On iPhone, Portrait Orientation Lock is the device-level control. Opening the site as a Home Screen web app hides the Safari toolbar.
 
 Adjust edges uses the card preview’s quarter-turn rotation. Corner edits map back to the original photo, and preview matching and rescanning keep the chosen orientation. Edge replay covered editing a rotated selection, correcting its original-source geometry and reopening the saved crop.
+
+### Crop recovery and repeat captures
+
+When a full-card crop yields an uncertain match, iTyrant checks a small area around its outline for a better crop. Strong artwork matches, including tokens, can confirm the recovered crop. Chain Scan retains more of the original pixels around each capture for this check.
+
+Starting or continuing Chain Scan requests camera and motion access from the same tap. Captured-card tracking can recover a grey mask after a fast pan or brief interruption by matching the card and the surrounding playmat. Reviewed cards offers **Remove duplicates (keep lands and tokens)** for repeated named scan entries. It preserves guesses, unrelated board text, and entries with quantities or counters.

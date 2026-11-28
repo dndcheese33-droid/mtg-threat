@@ -1,1 +1,1 @@
-Prefer portrait camera layout and carry card rotation into edge editing
+Recover imperfect card crops and improve Chain Scan repeat handling

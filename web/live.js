@@ -194,6 +194,58 @@
     return bbox.stackInverted ? rotatedCrop(crop, 2) : crop;
   }
 
+  async function nearbyCardBox(frame, box) {
+    const [x, y, width, height] = box;
+    const left = Math.max(0, (x - width * .24) * frame.width);
+    const top = Math.max(0, (y - height * .24) * frame.height);
+    const right = Math.min(frame.width, (x + width * 1.24) * frame.width);
+    const bottom = Math.min(frame.height, (y + height * 1.24) * frame.height);
+    const w = right - left, h = bottom - top;
+    if (w < 30 || h < 30) return null;
+    const patch = document.createElement('canvas');
+    const scale = Math.min(1, 440 / Math.max(w, h));
+    patch.width = Math.round(w * scale);
+    patch.height = Math.round(h * scale);
+    patch.getContext('2d').drawImage(frame, left, top, w, h, 0, 0, patch.width, patch.height);
+    const original = window.cardOutline(box, frame.width, frame.height);
+    let best = null, bestDistance = Infinity;
+    for (const region of await window.detectCardBoxes(patch)) {
+      if (!region.quad) continue;
+      const [rx, ry, rw, rh] = region;
+      const candidate = [(left + rx * w) / frame.width, (top + ry * h) / frame.height,
+        rw * w / frame.width, rh * h / frame.height];
+      if (candidate[2] < .74 * width || candidate[2] > 1.36 * width ||
+          candidate[3] < .74 * height || candidate[3] > 1.36 * height) continue;
+      candidate.quad = region.quad.map(([px, py]) => [(left + px * w) / frame.width,
+        (top + py * h) / frame.height]);
+      const distances = window.cardOutline(candidate, frame.width, frame.height).map(([px, py], i) => {
+        const [ox, oy] = original[i];
+        return Math.hypot((px - ox) / (width * frame.width), (py - oy) / (height * frame.height));
+      });
+      const typical = distances.reduce((sum, value) => sum + value, 0) / 4;
+      if (typical >= .022 && typical <= .20 && Math.max(...distances) <= .31 && typical < bestDistance) {
+        best = candidate;
+        bestDistance = typical;
+      }
+    }
+    return best;
+  }
+
+  async function recoverNearbyCrop(frame, box, catalog, turns) {
+    if (!box.quad || box.partial || box.stackFace) return null;
+    try {
+      const corrected = await nearbyCardBox(frame, box);
+      if (!corrected) return null;
+      const source = await canonicalCrop(frame, corrected, true);
+      const crop = turns ? rotatedCrop(source, turns) : source;
+      const result = await window.matchCard(crop, catalog, false, false, false);
+      const [lead, other] = result.candidates;
+      if (result.name && lead?.name === result.name && lead.art >= .84 && lead.score - (other?.score || 0) >= .045)
+        return {result, crop};
+    } catch (_) { /* A local edge failure leaves the original candidates available. */ }
+    return null;
+  }
+
   const reviewCrops = new WeakMap();
   window.cardReviewCrop = async (result, frame, bbox) =>
     reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
@@ -363,6 +415,10 @@
       if (Number.isInteger(explicitTurns)) {
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
         const result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
+        if (ocr && !result.name) {
+          const repaired = await recoverNearbyCrop(frame, bbox, catalog, explicitTurns);
+          if (repaired) return withCrop(repaired.result, repaired.crop, explicitTurns);
+        }
         return withCrop(result, oriented, explicitTurns);
       }
       if (bbox.partial) {
@@ -412,6 +468,10 @@
       if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
           await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
+      if (!merged.name) {
+        const repaired = await recoverNearbyCrop(frame, bbox, catalog, turns);
+        if (repaired) return withCrop(repaired.result, repaired.crop, turns);
+      }
       return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented, turns);
     } catch (_) { return {name: '', candidates: []}; }
   };
