@@ -153,8 +153,9 @@ def check_chain_scan(browser):
     pending.click()
     page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
     assert board.input_value() == "Arcane Signet"
-    page.get_by_role("combobox", name="Enter another card name", exact=True).fill("Island")
-    page.get_by_role("button", name="Use typed name", exact=True).click()
+    manual_name = page.get_by_role("combobox", name="Enter another card name", exact=True)
+    manual_name.fill("Island")
+    manual_name.press("Enter")
     assert board.input_value().splitlines() == ["Arcane Signet", "Island"]
     assert pending.is_hidden()
 

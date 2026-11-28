@@ -131,7 +131,7 @@ def check_crop(browser):
     page.get_by_role("button", name="Scan selected card", exact=True).click()
     page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
     page.get_by_role("combobox", name="Enter another card name").fill("Island")
-    page.get_by_role("button", name="Use typed name", exact=True).click()
+    page.get_by_role("combobox", name="Enter another card name", exact=True).press("Enter")
     assert board.input_value().splitlines() == ["3 × Mountain", "2 × Sol Ring", "Rhystic Study", "Island"]
 
     page.evaluate("""() => {
@@ -330,7 +330,7 @@ def check_crop_gestures(browser):
     zoom = zoomed["width"] / frame["width"]
     assert_corners(corners(), [(x + dx / zoom, y + dy / zoom) for x, y in before_pan])
 
-    zoom_controls = page.get_by_role("group", name="Crop zoom")
+    zoom_controls = page.get_by_role("group", name="Crop view controls")
     zoom_in = zoom_controls.get_by_role("button", name="Zoom in", exact=True)
     zoom_out = zoom_controls.get_by_role("button", name="Zoom out", exact=True)
     before_zoom_buttons = corners()
@@ -457,6 +457,157 @@ def check_rules_submit(browser):
     page.close()
 
 
+def check_manual_rotation(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [];
+      window.rotationReads = [];
+      window.recognizeCardBox = async (_, box, catalog, ocr, expanded, turns) => {
+        const name = ['Sol Ring', 'Arcane Signet', 'Island', 'Command Tower'][turns] || 'Forest';
+        window.rotationReads.push({ocr, turns, quad: box.quad});
+        return {name, cropTurns: turns, candidates: [{name, score: .98}]};
+      };
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Add card manually", exact=True).click()
+    clockwise = page.get_by_role("button", name="Rotate 90° clockwise", exact=True)
+    counterclockwise = page.get_by_role("button", name="Rotate 90° counterclockwise", exact=True)
+    layer = page.get_by_role("group", name="Card corners")
+    viewport = page.locator("#manual-crop-viewport")
+    handles = layer.get_by_role("button")
+    guess = page.locator("#crop-best-guess")
+    angle = "layer => layer.style.getPropertyValue('--source-angle')"
+
+    def expect_guess(name):
+        guess.filter(has_text=f"Current best guess: {name}").wait_for()
+
+    def positions():
+        return handles.evaluate_all(
+            "handles => handles.map(handle => [parseFloat(handle.style.left) / 100, parseFloat(handle.style.top) / 100])")
+
+    def assert_points(actual, expected):
+        for (x, y), (wanted_x, wanted_y) in zip(sorted(actual), sorted(expected), strict=True):
+            assert abs(x - wanted_x) < .0002 and abs(y - wanted_y) < .0002
+
+    expect_guess("Forest")
+    caption = guess.bounding_box()
+    frame = viewport.bounding_box()
+    assert abs(caption["x"] - frame["x"]) < .1
+    assert caption["y"] + caption["height"] <= frame["y"]
+    assert guess.evaluate("label => getComputedStyle(label).color") == "rgb(245, 198, 95)"
+    handles.first.press("Shift+ArrowRight")
+    original = positions()
+    counterclockwise.tap()
+    assert layer.evaluate(angle) == "270deg"
+    assert_points(positions(), [(y, 1 - x) for x, y in original])
+    assert handles.nth(3).get_attribute("aria-pressed") == "true"
+    expect_guess("Command Tower")
+
+    clockwise.press("Enter")
+    assert layer.evaluate(angle) == "0deg"
+    assert_points(positions(), original)
+    expect_guess("Sol Ring")
+    clockwise.tap()
+    assert layer.evaluate(angle) == "90deg"
+    assert_points(positions(), [(1 - y, x) for x, y in original])
+    expect_guess("Arcane Signet")
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    last_scan = "window.rotationReads.filter(item => item.ocr).at(-1)"
+    submitted = page.evaluate(last_scan)
+    assert submitted["turns"] == 1
+    assert_points(submitted["quad"], original)
+
+    adjust = page.get_by_role("button", name="Adjust edges", exact=True)
+    adjust.click()
+    assert layer.evaluate(angle) == "90deg"
+    counterclockwise.tap()
+    expect_guess("Sol Ring")
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
+    assert page.evaluate(last_scan)["turns"] == 0
+    adjust.click()
+    assert layer.evaluate(angle) == "0deg"
+    assert_points(positions(), original)
+    page.close()
+
+
+def check_corner_loupe(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.1, .24, .23, .53]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async () => ({name: 'Sol Ring', candidates: []});
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
+    adjust = page.get_by_role("button", name="Adjust edges", exact=True)
+    adjust.click()
+    layer = page.get_by_role("group", name="Card corners")
+    layer.scroll_into_view_if_needed()
+    view = page.locator("#manual-crop-viewport")
+    loupe = page.locator("#crop-corner-loupe")
+    lens = loupe.locator("canvas")
+    first = layer.get_by_role("button", name="Top left corner")
+    handle = first.bounding_box()
+    x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+
+    def sample(offset_x=0, offset_y=0):
+        return lens.evaluate("""(canvas, [dx, dy]) => {
+          const x = Math.round(canvas.width / 2 + dx), y = Math.round(canvas.height / 2 + dy);
+          return Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3));
+        }""", [offset_x, offset_y])
+
+    frame = view.bounding_box()
+    touch = page.context.new_cdp_session(page)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    loupe.wait_for()
+    glass = loupe.bounding_box()
+    assert glass["x"] >= frame["x"] and glass["y"] >= frame["y"]
+    assert glass["x"] + glass["width"] <= frame["x"] + frame["width"]
+    assert glass["y"] + glass["height"] <= frame["y"] + frame["height"]
+    assert glass["x"] > x + 12
+    assert loupe.evaluate("lens => getComputedStyle(lens).pointerEvents") == "none"
+    assert sample(-16, 0) == [221, 212, 190]
+    assert sample(16, 0) == [40, 76, 168]
+    touch.send("Input.dispatchTouchEvent", {
+        "type": "touchMove", "touchPoints": [{"x": x + .07 * frame["width"], "y": y}],
+    })
+    assert sample() == [40, 76, 168]
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    assert loupe.is_hidden()
+
+    x = frame["x"] + .8 * frame["width"]
+    y = frame["y"] + .2 * frame["height"]
+    page.mouse.move(x, y)
+    page.mouse.down()
+    loupe.wait_for()
+    before = first.evaluate("handle => parseFloat(handle.style.left)")
+    page.mouse.move(x - 28, y)
+    assert first.evaluate("handle => parseFloat(handle.style.left)") < before
+    assert sample() == [40, 76, 168]
+    page.mouse.up()
+    assert loupe.is_hidden()
+
+    cancel = page.get_by_role("button", name="Cancel", exact=True)
+    cancel.click()
+    adjust.click()
+    page.get_by_role("button", name="Rotate 90° clockwise", exact=True).tap()
+    page.get_by_role("button", name="Zoom in", exact=True).tap()
+    view.scroll_into_view_if_needed()
+    layer.get_by_role("button", name="Top right corner", exact=True).press("Enter")
+    loupe.wait_for()
+    assert sample(0, -16) == [221, 212, 190]
+    assert sample(0, 16) == [40, 76, 168]
+    cancel.click()
+    assert loupe.is_hidden()
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
@@ -468,5 +619,7 @@ if __name__ == "__main__":
         check_crop_gestures(browser)
         check_rotated_adjust(browser)
         check_rules_submit(browser)
+        check_manual_rotation(browser)
+        check_corner_loupe(browser)
         browser.close()
     print("Manual cropping checks passed.")

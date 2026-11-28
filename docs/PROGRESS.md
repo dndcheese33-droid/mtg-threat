@@ -421,3 +421,9 @@ Starting or continuing Chain Scan requests camera and motion access from the sam
 Chain Scan saves each full camera frame as a JPEG. Adjust edges starts at the selected crop and shows **+** and **−** controls on the right. Zooming out to 1× reveals the full saved frame and keeps the corner positions. The shutter stays at the phone's portrait-bottom edge as the view turns. The mode selector follows the current viewport bottom.
 
 Captured-card masks can recover after both a pan and a change in scale. The tracker matches card appearance and the area around the cards. An unnamed wide Chain region can be checked for visible attachment rules, as can a rules band found in a Mass Scan. **Scan rules text** lets the player select the type line and rules box by hand. The matcher uses OCR and indexed rules phrases, with review for ambiguous results.
+
+### Labels and crop orientation
+
+Frozen-photo labels follow the top edge that the matcher used for each card and retain that orientation after confirmation. The crop editor has 90° clockwise and counterclockwise controls beside zoom. They turn the view while keeping the selected corners on the same source pixels. The yellow caption above the photo shows the current guess in the selected orientation.
+
+When a corner moves, a magnifier shows the source pixels under the corner with a green crosshair. It sits toward the center of the photo when space allows and avoids the touch location. In review, tapping a name in the search results confirms the entry and advances to the next card. Enter accepts an exact name or the result highlighted with the arrow keys. **Not a card** sits below the search field.

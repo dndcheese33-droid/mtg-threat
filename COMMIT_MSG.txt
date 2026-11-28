@@ -1,1 +1,1 @@
-Recover imperfect card crops and improve Chain Scan repeat handling
+Preserve scan-label rotation and streamline crop and name review

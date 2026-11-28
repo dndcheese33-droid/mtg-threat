@@ -63,8 +63,9 @@ def check_tokens(browser):
     page.evaluate("window.recognizeCardBox = async () => ({name: '', candidates: []})")
     upload.set_input_files(photo)
     page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
-    page.get_by_role("combobox", name="Enter another card name", exact=True).fill("Dwarf Berserker")
-    page.get_by_role("button", name="Use typed name", exact=True).click()
+    manual_name = page.get_by_role("combobox", name="Enter another card name", exact=True)
+    manual_name.fill("Dwarf Berserker")
+    manual_name.press("Enter")
     page.get_by_role("button", name=f"Edit {TOKEN}", exact=True).wait_for()
     assert board.input_value() == TOKEN
 

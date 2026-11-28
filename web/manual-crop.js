@@ -36,6 +36,13 @@
     }
   }
 
+  function topLeftIndex(points, width, height) {
+    const distance = ([x, y]) => x * width + y * height;
+    return points.reduce((best, point, i) => distance(point) < distance(points[best]) ? i : best, 0);
+  }
+
+  const reorderCorners = (points, first) => [...points.slice(first), ...points.slice(0, first)];
+
   function boxCorners(box, width, height, turns) {
     const [x, y, boxWidth, boxHeight] = box;
     const points = (box.quad || [[x, y], [x + boxWidth, y], [x + boxWidth, y + boxHeight], [x, y + boxHeight]])
@@ -43,9 +50,7 @@
     const center = centerOf(points);
     const angle = ([px, py]) => Math.atan2(py - center[1], px - center[0]);
     points.sort((a, b) => angle(a) - angle(b));
-    const distance = ([px, py]) => px * width + py * height;
-    const first = points.reduce((best, point, i) => distance(point) < distance(points[best]) ? i : best, 0);
-    return [...points.slice(first), ...points.slice(0, first)];
+    return reorderCorners(points, topLeftIndex(points, width, height));
   }
 
   function pinchGeometry([first, second]) {
@@ -59,10 +64,15 @@
     const zoomControls = stage.querySelector('#manual-crop-zoom');
     const zoomIn = zoomControls.querySelector('#crop-zoom-in');
     const zoomOut = zoomControls.querySelector('#crop-zoom-out');
+    const rotateClockwise = zoomControls.querySelector('#crop-rotate-clockwise');
+    const rotateCounterclockwise = zoomControls.querySelector('#crop-rotate-counterclockwise');
     const submitRules = actions.querySelector('#scan-rules-text');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
-    const bestGuess = actions.querySelector('#crop-best-guess');
+    const bestGuess = stage.querySelector('#crop-best-guess');
+    const loupe = viewport.querySelector('#crop-corner-loupe');
+    const loupeCanvas = loupe.querySelector('canvas');
+    const loupeContext = loupeCanvas.getContext('2d');
     let session = null;
     let draft = null;
     const pointers = new Map();
@@ -71,6 +81,7 @@
     let pinch = null;
     let selected = -1;
     let zoomTimer = null;
+    let loupeTimer = null, loupeFinger = null;
     let previewTimer = null, queuedPreview = null, previewRunning = false;
 
     function showGuess(guess) {
@@ -88,7 +99,7 @@
       queuedPreview = null;
       previewRunning = true;
       try {
-        const guess = await request.draft.preview(request.box);
+        const guess = await request.draft.preview(request.box, request.viewTurns);
         if (draft === request.draft && draft.request === request) showGuess(guess);
       } catch (_) {
         if (draft === request.draft && draft.request === request) showGuess('');
@@ -100,7 +111,7 @@
 
     function queuePreview(box) {
       cancelPreview();
-      const request = draft.request = {draft, box};
+      const request = draft.request = {draft, box, viewTurns: chosenTurns(draft)};
       if (!box) showGuess('');
       if (!box || !draft.preview) return;
       previewTimer = setTimeout(() => {
@@ -128,6 +139,83 @@
       return cropBox(original, session.frame);
     }
 
+    const chosenTurns = crop => crop.orientationChosen ? crop.turns : undefined;
+
+    function hideLoupe() {
+      clearTimeout(loupeTimer);
+      loupe.hidden = true;
+      loupeFinger = null;
+    }
+
+    function drawLoupe(finger = null) {
+      if (!draft || selected < 0) return;
+      const view = viewport.getBoundingClientRect();
+      const photo = layer.getBoundingClientRect();
+      const {offsetLeft = 0, offsetTop = 0, width = window.innerWidth, height = window.innerHeight} =
+        window.visualViewport || {};
+      const left = Math.max(0, offsetLeft - view.left), top = Math.max(0, offsetTop - view.top);
+      const right = Math.min(view.width, offsetLeft + width - view.left);
+      const bottom = Math.min(view.height, offsetTop + height - view.top);
+      const [x, y] = draft.points[selected];
+      const point = [photo.left - view.left + x * photo.width, photo.top - view.top + y * photo.height];
+      const size = Math.floor(Math.min(106, .46 * Math.min(right - left, bottom - top)));
+      if (size < 36 || point[0] < 0 || point[0] > view.width || point[1] < 0 || point[1] > view.height) {
+        hideLoupe();
+        return;
+      }
+      const radius = size / 2, inset = radius + 4, offset = radius + 25;
+      const outward = finger && [finger[0] - view.left, finger[1] - view.top];
+      let dx = view.width / 2 - point[0], dy = view.height / 2 - point[1];
+      const length = Math.hypot(dx, dy);
+      [dx, dy] = length < 1 ? [0, -1] : [dx / length, dy / length];
+      const candidates = [[dx, dy], [-dy, dx], [dy, -dx], [-dx, -dy]].map(([u, v]) => [
+        Math.max(left + inset, Math.min(right - inset, point[0] + u * offset)),
+        Math.max(top + inset, Math.min(bottom - inset, point[1] + v * offset)),
+      ]);
+      const center = candidates.find(candidate => distance(candidate, point) >= radius + 7 &&
+        (!outward || distance(candidate, outward) >= radius + 19));
+      if (!center) {
+        hideLoupe();
+        return;
+      }
+
+      loupeFinger = finger;
+      loupe.hidden = false;
+      Object.assign(loupe.style, {left: `${center[0] - radius}px`, top: `${center[1] - radius}px`,
+        width: `${size}px`, height: `${size}px`});
+      const pixels = Math.round((size - 4) * Math.min(2, window.devicePixelRatio || 1));
+      if (loupeCanvas.width !== pixels) loupeCanvas.width = loupeCanvas.height = pixels;
+      const {frame} = session;
+      const [sourceX, sourceY] = rotatePoint([x, y], (4 - draft.turns) % 4);
+      const ctx = loupeContext, middle = pixels / 2, density = pixels / (size - 4);
+      const scale = density * Math.max(1.25, 2.8 * photo.width / draft.width);
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, pixels, pixels);
+      ctx.translate(middle, middle);
+      ctx.scale(scale, scale);
+      ctx.rotate(draft.turns * Math.PI / 2);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(frame, -sourceX * frame.width, -sourceY * frame.height);
+      ctx.setTransform(density, 0, 0, density, middle, middle);
+      ctx.beginPath();
+      ctx.moveTo(-10, 0); ctx.lineTo(-3, 0);
+      ctx.moveTo(3, 0); ctx.lineTo(10, 0);
+      ctx.moveTo(0, -10); ctx.lineTo(0, -3);
+      ctx.moveTo(0, 3); ctx.lineTo(0, 10);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#101815';
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#00ff00';
+      ctx.stroke();
+    }
+
+    function flashLoupe(finger = null) {
+      clearTimeout(loupeTimer);
+      drawLoupe(finger);
+      loupeTimer = setTimeout(hideLoupe, 1100);
+    }
+
     function settleZoom() {
       if (!draft || pointers.size) return;
       const [x, y, width, height] = pointBounds(draft.points);
@@ -140,6 +228,7 @@
       viewport.style.setProperty('--crop-top', `${-100 * zoom * start(y, height)}%`);
       zoomIn.setAttribute('aria-disabled', String(zoom >= zoomLevels.at(-1)));
       zoomOut.setAttribute('aria-disabled', String(zoom <= zoomLevels[0]));
+      if (!loupe.hidden) drawLoupe(loupeFinger);
     }
 
     function stepZoom(direction) {
@@ -155,6 +244,23 @@
     zoomIn.onclick = () => stepZoom(1);
     zoomOut.onclick = () => stepZoom(-1);
 
+    function rotateView(step) {
+      if (!draft || pointers.size) return;
+      const rotated = draft.points.map(point => rotatePoint(point, step));
+      setOrientation((draft.turns + step) % 4);
+      // Cycle the existing corner order so crossing edges remain invalid.
+      const first = topLeftIndex(rotated, draft.width, draft.height);
+      draft.points = reorderCorners(rotated, first);
+      draft.orientationChosen = true;
+      if (selected >= 0) selectCorner((selected - first + 4) % 4);
+      clearTimeout(zoomTimer);
+      settleZoom();
+      showGuess('');
+      queuePreview(draw());
+    }
+    rotateClockwise.onclick = () => rotateView(1);
+    rotateCounterclockwise.onclick = () => rotateView(3);
+
     function selectCorner(index) {
       selected = index;
       layer.classList.toggle('corner-selected', index >= 0);
@@ -164,13 +270,14 @@
     function syncVisibility(owner = session) {
       const editing = Boolean(draft);
       const changed = viewport.hidden === editing;
-      viewport.hidden = actions.hidden = zoomControls.hidden = !editing;
+      viewport.hidden = actions.hidden = zoomControls.hidden = bestGuess.hidden = !editing;
       stage.classList.toggle('crop-editing', editing);
       start.hidden = editing || !session;
       targets.inert = editing;
       if (!editing) {
         cancelPreview();
         clearTimeout(zoomTimer);
+        hideLoupe();
         selectCorner(-1);
         pointers.clear();
         drag = null;
@@ -247,6 +354,7 @@
       pointers.set(event.pointerId, position);
       layer.setPointerCapture(event.pointerId);
       if (pointers.size === 2) {
+        hideLoupe();
         drag = null;
         beginPinch();
         return;
@@ -266,6 +374,8 @@
       } else if (selected >= 0) {
         drag = {index: selected, mode: 'precision'};
       }
+      hideLoupe();
+      if (drag?.mode === 'corner' || drag?.mode === 'precision') drawLoupe([event.clientX, event.clientY]);
     };
 
     layer.onpointermove = event => {
@@ -288,13 +398,18 @@
       const {width, height} = draft;
       const [x, y] = draft.points[index];
       moveCorner(index, x + dx * scale / width, y + dy * scale / height);
+      drag.moved ||= Boolean(dx || dy);
+      drawLoupe([event.clientX, event.clientY]);
     };
 
     function endPointer(event) {
       if (!pointers.delete(event.pointerId)) return;
+      const tapped = event.type === 'pointerup' && drag?.mode === 'corner' && !drag.moved;
       pinch = null;
       drag = pointers.size ? {mode: 'pan'} : null;
+      hideLoupe();
       settleZoom();
+      if (tapped) flashLoupe([event.clientX, event.clientY]);
     }
 
     layer.onpointerup = layer.onpointercancel = endPointer;
@@ -304,7 +419,10 @@
 
     handles.forEach((handle, i) => {
       handle.onclick = event => {
-        if (event.detail === 0) selectCorner(i);
+        if (event.detail === 0) {
+          selectCorner(i);
+          flashLoupe();
+        }
       };
       handle.onkeydown = event => {
         const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
@@ -315,23 +433,31 @@
         const [x, y] = draft.points[i];
         const scale = event.shiftKey ? 10 : 1;
         moveCorner(i, x + dx * scale / draft.width, y + dy * scale / draft.height);
+        flashLoupe();
         clearTimeout(zoomTimer);
         zoomTimer = setTimeout(settleZoom, 150);
       };
     });
 
-    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0} = {}) {
-      const turns = ((quarterTurns % 4) + 4) % 4;
+    function setOrientation(turns) {
       const {frame} = session;
       const sideways = turns % 2;
       const width = sideways ? frame.height : frame.width;
       const height = sideways ? frame.width : frame.height;
-      draft = {points: boxCorners(box, width, height, turns), turns, width, height, scan, trigger, preview};
-      viewport.style.setProperty('--frame-aspect', width / height);
+      Object.assign(draft, {turns, width, height});
+      stage.style.setProperty('--crop-frame-aspect', width / height);
       layer.style.setProperty('--source-width', `${100 * frame.width / width}%`);
       layer.style.setProperty('--source-height', `${100 * frame.height / height}%`);
       layer.style.setProperty('--source-angle', `${90 * turns}deg`);
       layer.classList.toggle('rotated-photo', Boolean(turns));
+    }
+
+    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0} = {}) {
+      const turns = ((quarterTurns % 4) + 4) % 4;
+      draft = {scan, trigger, preview};
+      setOrientation(turns);
+      draft.points = boxCorners(box, draft.width, draft.height, turns);
+      const {frame} = session;
       frame.setAttribute('aria-hidden', 'true');
       layer.prepend(frame);
       settleZoom();
@@ -369,7 +495,7 @@
       syncVisibility();
       status.textContent = 'Reading the selected card…';
       try {
-        await submitted.scan(box);
+        await submitted.scan(box, chosenTurns(submitted));
       } catch (_) {
         if (active === session) {
           draft = submitted;

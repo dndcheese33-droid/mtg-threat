@@ -735,3 +735,9 @@ The attachment index contains 1,874 names across 1,878 faces from the local Orac
 | Attachment matcher | 9/12 | 12/12 | 12/12 | 1.31 s |
 
 All eight Equipment views and one of four Aura views were confirmed. The remaining three Aura views ranked the correct name first. Both runs recorded zero wrong confirmations and left all four ambiguous controls unnamed. The scope is limited to three target identities and does not measure end-to-end camera detection.
+
+## Orientation of reviewed labels and manual crops
+
+An Edge replay measured the canvas label anchor and baseline on a tilted region. It verified the top edge after each of two clockwise rematches and after the confirmed card was reopened by tapping its outline. The manual crop replay verified both rotation controls, preservation of source-corner positions, orientation-aware guesses in the yellow caption, and reopening the crop at the saved angle. It sampled the magnifier on each side of a known color boundary to check alignment in normal and rotated zoomed views.
+
+The name-picker replay used a touch-enabled 390 × 844 viewport. A partial name kept the card pending until a result was tapped. The tap confirmed the card and advanced review. Keyboard checks covered Enter on an exact name and selecting a result with the arrow keys. A separate replay of the saved Magda photo still found a card region and ranked Magda third. The fixture stayed unconfirmed under automatic matching and each explicit quarter turn.

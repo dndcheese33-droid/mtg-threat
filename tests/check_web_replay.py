@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+from math import hypot, isclose
 import re
 from pathlib import Path
 
@@ -350,7 +351,7 @@ with sync_playwright() as p:
     upload_page.get_by_role("button", name="Edit Command Tower", exact=True).wait_for(timeout=15000)
     assert upload_page.locator("#cards").input_value() == "Command Tower"
     upload_page.close()
-    guess_page = edge.new_page(viewport={"width": 390, "height": 844})
+    guess_page = edge.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     guess_page.goto((root / "web/index.html").as_uri())
     guess_page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
     sol_ring_url = guess_page.evaluate("'https://cards.scryfall.io/normal/' + MTG_CARD_PREVIEWS['Sol Ring']")
@@ -369,12 +370,15 @@ with sync_playwright() as p:
           ? {name:'', candidates:[{name:'Arcane Signet',score:.74}]}
           : {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]};
       };
-      const draw = CanvasRenderingContext2D.prototype.rotate;
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
       window.rematched = [];
-      window.angles = [];
-      CanvasRenderingContext2D.prototype.rotate = function(angle) {
-        if (this.canvas.id === 'frozen') window.angles.push(angle);
-        return draw.call(this, angle);
+      window.scanLabels = [];
+      CanvasRenderingContext2D.prototype.fillText = function(label, ...args) {
+        if (this.canvas.id === 'frozen') {
+          const {a, b, e, f} = this.getTransform();
+          window.scanLabels.push({label, transform: [a, b, e, f]});
+        }
+        return fillText.call(this, label, ...args);
       };
     }""")
     with guess_page.expect_request(sol_ring_url):
@@ -420,7 +424,16 @@ with sync_playwright() as p:
     assert all("/normal/" in url for url in guess_page.locator(".choices img").evaluate_all(
         "images => images.map(image => image.src)"))
     assert crop.bounding_box()["x"] < guess_page.locator(".choices").bounding_box()["x"]
-    assert guess_page.evaluate("angles.some(angle => Math.abs(angle) > .05)")
+    def assert_scan_label(label, edge_start, edge_end):
+        actual = guess_page.evaluate("label => window.scanLabels.filter(item => item.label === label).at(-1)?.transform", label)
+        x, y = [fraction * extent for fraction, extent in zip(edge_start, board.size)]
+        right, bottom = [fraction * extent for fraction, extent in zip(edge_end, board.size)]
+        length = hypot(right - x, bottom - y)
+        expected = [(right - x) / length, (bottom - y) / length, x, y]
+        assert actual and all(isclose(value, target, abs_tol=.01) for value, target in zip(actual, expected)), (label, actual, expected)
+
+    top_left, top_right, bottom_right, bottom_left = (.16, .1), (.3, .17), (.25, .6), (.10, .54)
+    assert_scan_label("Best guess: Sol Ring", top_left, top_right)
     original_crop = crop.evaluate("canvas => canvas.toDataURL()")
     rotate = guess_page.get_by_role("button", name="Rotate and rematch", exact=True)
     rotate.click()
@@ -429,22 +442,37 @@ with sync_playwright() as p:
     assert crop.get_attribute("height") == "360"
     assert crop.evaluate("canvas => canvas.toDataURL()") != original_crop
     assert guess_page.locator("#reviewed-list li").count() == 0
+    assert_scan_label("Best guess: Arcane Signet", bottom_left, top_left)
+    guess_page.evaluate("window.scanLabels.length = 0")
     rotate.click()
     guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
     assert crop.get_attribute("width") == "360"
     assert crop.get_attribute("height") == "504"
     assert guess_page.evaluate("window.rematched") == [[504, 360, True], [360, 504, True]]
-    guess_page.get_by_role("button", name="Arcane Signet", exact=True).click()
+    assert_scan_label("Best guess: Sol Ring", bottom_right, bottom_left)
+    assert guess_page.get_by_role("button", name="Use typed name", exact=True).count() == 0
+    assert guess_page.get_by_role("button", name="Not a card", exact=True).is_visible()
+    manual_name.fill("Arcane Sign")
+    search_suggestions = guess_page.get_by_role("listbox", name="Card name suggestions", exact=True)
+    assert guess_page.get_by_role("heading", name="Best guess: Sol Ring", exact=True).is_visible()
+    assert guess_page.locator("#reviewed-list li").count() == 0
+    search_suggestions.get_by_role("option", name="Arcane Signet", exact=True).tap()
     guess_page.get_by_role("heading", name="Best guess: Command Tower").wait_for()
+    assert guess_page.get_by_role("button", name="Edit Arcane Signet", exact=True).is_visible()
+    assert search_suggestions.is_hidden()
     manual_name.fill("Island")
-    guess_page.get_by_role("button", name="Use typed name", exact=True).click()
+    assert guess_page.get_by_role("heading", name="Best guess: Command Tower", exact=True).is_visible()
+    manual_name.press("Enter")
     assert manual_name.count() == 0
     assert guess_page.locator("#reviewed-list li").count() == 2
     assert guess_page.locator("#cards").input_value().splitlines() == ["Arcane Signet", "Island"]
     signet_box = guess_page.get_by_role("button", name="Open Arcane Signet from scan", exact=True)
     guess_page.set_viewport_size({"width": 700, "height": 270})
+    guess_page.evaluate("window.scanLabels.length = 0")
     click_frozen_region(guess_page, .2, .35)
     guess_page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    assert signet_box.get_attribute("aria-current") == "true"
+    assert_scan_label("Arcane Signet", bottom_right, bottom_left)
     guess_page.set_viewport_size({"width": 390, "height": 844})
     quantity = guess_page.get_by_label("Quantity", exact=True)
     assert quantity.input_value() == "1"
