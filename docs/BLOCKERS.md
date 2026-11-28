@@ -38,3 +38,7 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The first exposed Mountain title strip fit collapsed to zero contrast. Its parameters are retained as an in-sample diagnostic. The second strip uses an unverified reference printing. Neither simulated sliver produced an exact OCR reading.
 - The RL flag defaults off. Partial-coverage arm A gained on same-frame leave-one-out and on simulated printings without a clean-printing loss, but the simulated board gain was one card at 200 px and neither smaller board width yielded a correct match. A/C covered 373 of 49,940 gallery printings. The full configuration remains unevaluated.
 - Timeout after 60 seconds: tests/check_web_replay.py. Skipped.
+
+## CNNscan and Partscan publishing
+
+- Build v66fec1e6 passed pytest and the focused Edge replay. The local commit is 53451e9 in the isolated checkout under .cache/experimental-scan-publish. The project checkout is read-only for Git metadata. The push to origin/main was blocked by GitHub authentication: Git Credential Manager could not access its Windows store and GitHub CLI reported an invalid token.

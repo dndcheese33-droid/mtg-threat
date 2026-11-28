@@ -1,1 +1,1 @@
-Add a local threshold fallback to Auto Mass Scan detection
+Add experimental CNNscan and Partscan and move the crop discard action

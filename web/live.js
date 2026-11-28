@@ -286,8 +286,16 @@
     return {name, candidates};
   }
 
-  const matchOrientedCrop = (crop, catalog, partial, ocr, expanded) => partial ?
-    matchPartialCard(crop, catalog, partial, ocr) : window.matchCard(crop, catalog, ocr, false, expanded);
+  const scanMode = () => document.querySelector('#scan-matcher')?.value;
+  const experimentalMode = mode => mode === 'cnnscan' || mode === 'partscan';
+  const matchTrialCrop = (crop, catalog, mode) => window.matchExperimentalScan(crop, mode, catalog)
+    .catch(() => ({name: '', candidates: [], scanError: mode}));
+  const matchOrientedCrop = (crop, catalog, partial, ocr, expanded) => {
+    if (partial) return matchPartialCard(crop, catalog, partial, ocr);
+    const mode = scanMode();
+    return experimentalMode(mode) ? matchTrialCrop(crop, catalog, mode) :
+      window.matchCard(crop, catalog, ocr, false, expanded);
+  };
 
   async function matchRulesFallback(crop, catalog, result) {
     const rules = await window.cardTextCandidates(crop, catalog, 'rules', true);
@@ -304,7 +312,9 @@
   window.rotateCardMatch = async (crop, catalog, partial) => {
     const rotated = rotatedCrop(crop, 1);
     let result = await matchOrientedCrop(rotated, catalog, partial, true, true);
-    if (!partial && !result.name) result = await matchRulesFallback(rotated, catalog, result);
+    if (!partial && !result.name && !experimentalMode(scanMode())) {
+      result = await matchRulesFallback(rotated, catalog, result);
+    }
     reviewCrops.set(result, rotated);
     return result;
   };
@@ -435,6 +445,20 @@
     };
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
+      const mode = scanMode();
+      if (!bbox.partial && experimentalMode(mode)) {
+        const turns = Number.isInteger(explicitTurns) ? explicitTurns : 0;
+        const oriented = turns ? rotatedCrop(crop, turns) : crop;
+        const result = await matchTrialCrop(oriented, catalog, mode);
+        if (!Number.isInteger(explicitTurns) && !result.name && !result.scanError) {
+          const inverted = rotatedCrop(oriented, 2);
+          const alternate = await matchTrialCrop(inverted, catalog, mode);
+          if ((alternate.candidates[0]?.score ?? -1) > (result.candidates[0]?.score ?? -1)) {
+            return withCrop(alternate, inverted, 2);
+          }
+        }
+        return withCrop(result, oriented, turns);
+      }
       if (Number.isInteger(explicitTurns)) {
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
         let result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vd8d29711</title>
+  <title>iTyrant · v66fec1e6</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -132,7 +132,7 @@
     .captured-card { margin: 0; min-width: 0; }
     .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
     .captured-card canvas { width: 100%; height: auto; margin: 0; max-height: none; }
-    .rotate-card, .adjust-edges { width: 100%; margin-top: .35rem; }
+    .rotate-card, .adjust-edges, .discard-crop { width: 100%; margin-top: .35rem; }
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
@@ -217,7 +217,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vd8d29711</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v66fec1e6</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -229,6 +229,13 @@
         <button id="chain-camera" type="button">Chain Scan</button>
       </div>
       <label>Upload a photo <input id="upload" type="file" accept="image/*"></label>
+      <label>Card identification
+        <select id="scan-matcher">
+          <option value="standard">Standard</option>
+          <option value="cnnscan">CNNscan (experimental)</option>
+          <option value="partscan">Partscan (experimental)</option>
+        </select>
+      </label>
     </div>
     <dialog id="camera-view" aria-label="Live camera">
       <div id="camera-surface">
@@ -350,6 +357,7 @@
   <script src="data/art_previews.js"></script>
   <script src="data/basic_land_art.js"></script>
   <script src="art.js"></script>
+  <script src="experimental-scans.js"></script>
   <script src="live.js"></script>
   <script src="board-orientation.js"></script>
   <script src="manual-crop.js"></script>
@@ -619,14 +627,14 @@
       }
       return button;
     }
-    function compareCards(crop, choices, rotate, adjust) {
+    function compareCards(crop, choices, rotate, adjust, skip) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
       captured.className = 'captured-card';
       const caption = document.createElement('figcaption');
       caption.textContent = 'Captured card';
-      captured.append(caption, adjust, rotate);
+      captured.append(caption, skip, adjust, rotate);
       const guesses = document.createElement('div');
       const heading = document.createElement('span');
       heading.className = 'choices-label';
@@ -635,7 +643,7 @@
       comparison.append(captured, guesses);
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
-        captured.insertBefore(image, adjust);
+        captured.insertBefore(image, skip);
       }).catch(() => {
         rotate.remove();
         caption.textContent = 'Captured card preview unavailable';
@@ -1735,6 +1743,11 @@
         heading.tabIndex = -1;
         heading.textContent = card.name ? `Edit ${name}` : card.guess ? `Best guess: ${name}` : 'Choose a card';
         panel.append(heading);
+        if (card.scanError) {
+          const message = document.createElement('p');
+          message.textContent = `${card.scanError === 'cnnscan' ? 'CNNscan' : 'Partscan'} could not load. Try again or choose Standard.`;
+          panel.append(message);
+        }
         const choices = document.createElement('div');
         choices.className = 'choices';
         const finish = ({name = '', tokenId, types} = {}) => {
@@ -1817,7 +1830,12 @@
             }
           }
         };
-        panel.append(compareCards(crop, choices, rotate, adjust));
+        const skip = document.createElement('button');
+        skip.type = 'button';
+        skip.className = 'discard-crop';
+        skip.textContent = 'Not a card';
+        skip.onclick = () => finish();
+        panel.append(compareCards(crop, choices, rotate, adjust, skip));
         const rulesRead = card.candidates.find(item => item.name === active?.name && !item.tokenId)?.rulesRead;
         if (rulesRead) {
           const details = document.createElement('details');
@@ -1833,11 +1851,7 @@
           syncNames(card);
           renderReviewedCards();
         }));
-        const skip = document.createElement('button');
-        skip.type = 'button';
-        skip.textContent = 'Not a card';
-        skip.onclick = () => finish();
-        panel.append(reviewNameSearch(finish), skip);
+        panel.append(reviewNameSearch(finish));
       }
       updateStatus();
       renderTargets();

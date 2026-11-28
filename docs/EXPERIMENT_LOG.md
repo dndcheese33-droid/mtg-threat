@@ -785,3 +785,11 @@ On the frozen synthetic sleeve set there were 36 labeled cards per sleeve color.
 Browser detector median time rose from 49.9 to 72.9 ms for light sleeves and from 51.6 to 72.0 ms for dark sleeves on the evaluation machine. The existing NexiGo frame returned the same ten boxes in both browser versions. These checks measure detection on fixtures. Phone timing and the newly reported misses remain unmeasured.
 
 The browser fallback runs during Auto Mass Scan burst review. Set the browser configuration `window.MTG_AUTO_MASS_ADAPTIVE = false` to disable it.
+
+## CNNscan and Partscan previews
+
+Choose Standard, CNNscan, or Partscan under Card identification before uploading or scanning a photo. Standard is the default. Both trials consume crops from the same existing detector. CNNscan uses output embeddings from the Apache-2.0 [ONNX Model Zoo SqueezeNet](https://huggingface.co/onnxmodelzoo/squeezenet1.1-7). Partscan indexes four independently normalized title, artwork, and lower-card sections. It searches small horizontal and vertical offsets within each section before combining similarities. Both use labeled exemplars from 726 locally available printings across 49 names. Coverage is much narrower than Standard. Explicit title and rules strips continue to use their existing recognizer.
+
+The Edge smoke check fed both trials the same Sol Ring reference crop, centered and shifted by 3.5% in two axes. Both ranked Sol Ring first in both cases. This is a same-printing smoke check. There is no held-out accuracy or phone result for these modes yet. The same replay checks that Not a card appears between the captured preview and Adjust edges and still discards the scan.
+
+To regenerate the indexes, run `./.venv312/Scripts/python.exe src/recognition/export_experimental_scans.py` from the root with the cached model and labeled reference images. The browser runtime and model are served alongside the site. Each webcam frame stays in the browser.
