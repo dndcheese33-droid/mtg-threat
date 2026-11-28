@@ -47,3 +47,11 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The browser local-feature final replay reached 60 seconds and was skipped.
 - The Hugging Face HTTP client reached a memory error on the first large shard. Retried with bounded-memory streaming and size checks.
 - The whole-file gated stream stopped progressing on two partial shards. Resumed with verified byte ranges and a per-shard idle watchdog.
+- Geometry crop verifier fitting and development evaluation reached 60 seconds and was skipped.
+- Feature verifier data batch 2 reached 60 seconds and was skipped.
+
+## Fixed synthetic scanner benchmark
+
+- Two dense template-search experiments in `.cache/feature_locator_template.py` reached 60 seconds and were skipped. The completed board in the faster run showed no recall gain.
+- The first 12-board development check of the artwork verifier on a separate gallery reached 60 seconds and was skipped. The same development boards completed in two six-board checks.
+- Fixed feature scanner v4 regression replay exceeded 60 seconds and was skipped.

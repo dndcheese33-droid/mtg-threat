@@ -7,6 +7,8 @@ from time import perf_counter
 
 import cv2
 import numpy as np
+from PIL import Image
+from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.svm import LinearSVC
 from threadpoolctl import threadpool_limits
 
@@ -143,19 +145,134 @@ class LearnedWindowLocator:
         return suppress(proposals, maximum, overlap)
 
 
+def candidate_features(gray, candidate):
+    confidence, box = candidate
+    height, width = gray.shape
+    pixel_bounds = pixel_box(box, width, height)
+    crop = window_crop(gray, pixel_bounds)
+    _, _, w, h = pixel_bounds
+    # Contrast statistics and the boundary cells help distinguish an entire
+    # card from a window that only captures its artwork or a mat decoration.
+    border = np.concatenate((crop[0], crop[-1], crop[1:-1, 0], crop[1:-1, -1]))
+    stats = (confidence, w / min(width, height), h / min(width, height),
+             min(w, h) / max(w, h), crop.mean() / 255, crop.std() / 255,
+             border.mean() / 255, border.std() / 255)
+    return np.r_[stats, gradient_blocks(crop).ravel()]
+
+
+class VerifiedWindows:
+    """Train a separate localization-quality regressor on detector proposals."""
+
+    def __init__(self, locator, verifier, threshold, refinement=None):
+        self.locator = locator
+        self.verifier = verifier
+        self.threshold = threshold
+        self.refinement = refinement
+
+    def scored(self, frame):
+        candidates = self.locator.candidates(frame, minimum=-.28, maximum=36, overlap=.49)
+        if not candidates:
+            return []
+        gray = cv2.cvtColor(np.asarray(frame), cv2.COLOR_RGB2GRAY)
+        vectors = [candidate_features(gray, item) for item in candidates]
+        quality = self.verifier.predict(vectors)
+        boxes = [box for _, box in candidates]
+        if self.refinement is not None:
+            corrected = self.refinement.predict(vectors)
+            boxes = [adjusted_box(box, delta) for box, delta in zip(boxes, corrected)]
+        return suppress([(float(score), box) for score, box in zip(quality, boxes)], 24, .38)
+
+    def locate(self, frame):
+        candidates = self.scored(frame)
+        for confidence, box in candidates:
+            if confidence < self.threshold:
+                continue
+            x, y, w, h = pixel_box(box, *frame.size)
+            crop = frame.crop((round(x), round(y), round(x + w), round(y + h)))
+            if crop.width > crop.height:
+                crop = crop.transpose(Image.Transpose.ROTATE_270)
+            yield {"bbox": box, "image": crop, "support": confidence}
+
+
+def adjusted_box(box, correction):
+    x, y, w, h = box
+    left, top, right, bottom = np.clip(correction, -.24, .24)
+    x0, y0, x1, y1 = np.clip((x + left * w, y + top * h, x + w + right * w, y + h + bottom * h), 0., 1.)
+    return float(x0), float(y0), float(x1 - x0), float(y1 - y0)
+
+
+def relative_offsets(box, target):
+    x, y, w, h = box
+    tx, ty, tw, th = target
+    return np.clip(((tx - x) / w, (ty - y) / h, (tx + tw - x - w) / w, (ty + th - y - h) / h), -.24, .24)
+
+
+def verify_windows(records, locator, count=36, *, refine=False):
+    from scanner_benchmark import score
+
+    training, targets, refined, offsets = [], [], [], []
+    new_seed = TRAIN_SEED + 2903
+    for index in range(count):
+        frame, _, quads, _, _ = render_trial_frame(records, new_seed + index, PROFILES[index % len(PROFILES)])
+        boxes = visible_boxes(quads, frame.size)
+        gray = cv2.cvtColor(np.asarray(frame), cv2.COLOR_RGB2GRAY)
+        for item in locator.candidates(frame, minimum=-.28, maximum=36, overlap=.49):
+            vector = candidate_features(gray, item)
+            overlap, target = max(((iou(item[1], box), box) for box in boxes), default=(0., None))
+            training.append(vector)
+            targets.append(overlap)
+            if refine and overlap >= .28:
+                refined.append(vector)
+                offsets.append(relative_offsets(item[1], target))
+    model = ExtraTreesRegressor(n_estimators=36, max_depth=12, max_features=.36,
+                               min_samples_leaf=3, random_state=643, n_jobs=1)
+    model.fit(training, targets, sample_weight=[1 + 2 * float(target >= .5) for target in targets])
+    refinement = None
+    if refine:
+        refinement = ExtraTreesRegressor(n_estimators=36, max_depth=12, max_features=.42,
+                                         min_samples_leaf=3, random_state=3117, n_jobs=1)
+        refinement.fit(refined, offsets)
+    verified = VerifiedWindows(locator, model, 0., refinement)
+    calibration = []
+    for index in range(12):
+        frame, _, quads, _, _ = render_trial_frame(records, new_seed + 1011 + index, PROFILES[index % len(PROFILES)])
+        truth = [("", box) for box in visible_boxes(quads, frame.size)]
+        calibration.append((truth, verified.scored(frame)))
+    choices = []
+    for threshold in (.37, .42, .47, .52, .57, .62, .67):
+        rows = [score(truth, [Prediction(box) for confidence, box in proposals if confidence >= threshold])
+                for truth, proposals in calibration]
+        matched = sum(row["detected"] for row in rows)
+        spurious = sum(row["false_boxes"] for row in rows)
+        choices.append((matched - spurious, matched, -spurious, threshold))
+    verified.threshold = max(choices)[-1]
+    return verified
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--boards", type=int, default=96)
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--refine", action="store_true")
+    parser.add_argument("--verifier-boards", type=int, default=36)
     parser.add_argument("--output", type=Path, default=WORK / "dev.json")
     args = parser.parse_args()
     cv2.setNumThreads(1)
     records = split_prints()
     started = perf_counter()
     model = train(records["train"], args.boards)
-    training_seconds = perf_counter() - started
     locator = LearnedWindowLocator(model)
-    report = measure(records["dev"], "dev",
-                     lambda image: (Prediction(box) for _, box in locator.candidates(image)))
+    if args.verify or args.refine:
+        checked = verify_windows(records["train"], locator, args.verifier_boards, refine=args.refine)
+        predictor = lambda image: (Prediction(item["bbox"]) for item in checked.locate(image))
+    else:
+        predictor = lambda image: (Prediction(box) for _, box in locator.candidates(image))
+    training_seconds = perf_counter() - started
+    report = measure(records["dev"], "dev", predictor)
+    if args.verify or args.refine:
+        report["confirmation_threshold"] = checked.threshold
+        report["verifier_boards"] = args.verifier_boards
+        report["refinement"] = args.refine
     report["train_boards"] = args.boards
     report["train_seconds"] = round(training_seconds, 3)
     args.output.parent.mkdir(parents=True, exist_ok=True)

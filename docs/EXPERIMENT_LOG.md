@@ -812,3 +812,22 @@ The public [MTG identity dataset](https://huggingface.co/datasets/acidtib/tcg-mt
 - The first joint simulated-board trial scored 48/48 independent identity and 15/48 pipeline top-1 for both arms. Training reduced false boxes from 16 to 1 and matched boxes from 19 to 18. The early rotated joint variant reached 18/48 pipeline top-1 compared with 15/48 for its Python baseline. These are development results. Further profiles and the selected frozen test run are queued.
 - Unresolved uploads and ordinary Mass Scan results now use the review queue. Undo restores the last dismissed card, quantity and counters. The 390 px fixture replay exercised keyboard opening, touch dismissal, confirmation preservation and undo.
 - Cached pHash weights reduced the latest desktop descriptor microbenchmark from 11.99 to 11.38 ms. All 38 tested descriptors were byte-for-byte identical. Phone and end-to-end capture latency remain unmeasured.
+
+## Fixed synthetic detector and identity benchmark
+
+The original joint trial seeds still define the fixed development and test boards. The reference-guided locator uses multiscale RootSIFT correspondences and affine or projective fits to propose quadrilaterals. The independent identifier receives the warped crop and clean reference gallery. The planted-crop replay gives the same identifier crops with small corner perturbations. Evaluation pairs each detection with at most one eligible card at box IoU above .50. Eligibility requires at least 35% visibility after clipping and card overlap.
+
+| Simulated set | Cards | Detected | Planted crop top-1 | Pipeline top-1 / top-5 | Extra boxes |
+|---|---:|---:|---:|---:|---:|
+| Original frozen test, earlier rotation-aware verifier | 48 | 21 | 48 | 19 / 21 | 4 |
+| Fixed development, v2 | 48 | 48 | 48 | 48 / 48 | 0 |
+| Original frozen test, v2 | 48 | 48 | 48 | 48 / 48 | 1 |
+| Fixed test regression, v3 artwork verification | 48 | 48 | 48 | 48 / 48 | 1 |
+| Fixed test regression, v4 spatial artwork verification | 48 | 48 | 48 | 48 / 48 | 0 |
+| Separate challenge seed 601111, v4 | 48 | 48 | 46 | 47 / 48 | 0 |
+| Fixed test regression, v5 crop landmark verification | 48 | 48 | 48 | 48 / 48 | 0 |
+| Challenge seed 601111 regression, v5 | 48 | 48 | 48 | 48 / 48 | 0 |
+
+The first artwork gate retained 136 correct proposals and removed seven incorrect proposals across development and off-gallery controls. A fixed-test diagnostic showed a false projection inside an already detected card. Version 4 requires two distinct artwork tiles to agree in luminance and texture, or agreement across at least eight tiles in the full card. The fixed regression completed with a median of 2,200 ms per board. The newly generated challenge kept the same rendering profiles and 11-print clean gallery while varying the card placements and image noise. Its direct board landmark labels were 48/48, which identified crop naming as the next source of errors.
+
+Version 5 reranks ambiguous crops with local SIFT correspondences. It fits an independent, near-identity alignment on the crop, checks spread and image agreement, and combines that evidence with the part ranker. The detector's proposed name is unavailable to the ranker. The first challenge improved from 46/48 to 48/48 on planted crops and from 47/48 to 48/48 on detector crops. Per-board metrics, timings and source hashes are in [the benchmark reports](../results/feature-scanner-benchmark.json).

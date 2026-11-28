@@ -130,9 +130,13 @@ def duplicate(left, right, same_print=False):
 class FeatureBoardLocator:
     """Predict card identities and quadrilaterals from RGB pixels and a reference gallery."""
 
-    def __init__(self, records, *, variants=(0, 1.7, 3.2, 5.5), query_scales=(1, 2)):
+    def __init__(self, records, *, variants=(0, 1.7, 3.2, 5.5), query_scales=(1, 2),
+                 appearance_floor=0., suppress_nested_names=False):
         self.references = []
         self.query_scales = tuple(query_scales)
+        self.homography_floor = max(.54, appearance_floor)
+        self.affine_floor = max(.58, appearance_floor)
+        self.suppress_nested_names = suppress_nested_names
         self.sift = cv2.SIFT_create(nfeatures=2600, contrastThreshold=.012, edgeThreshold=12, sigma=1.25)
         self.matcher = cv2.BFMatcher(cv2.NORM_L2)
         for printing, name, *_, path in records:
@@ -158,14 +162,14 @@ class FeatureBoardLocator:
                 source = reference.points[matches[:, 0]]
                 target = points[matches[:, 1]]
                 model, mask = cv2.findHomography(source, target, cv2.USAC_MAGSAC, 3, maxIters=1000)
-                prediction = verify_model(gray, reference, source, target, model, mask, .54)
+                prediction = verify_model(gray, reference, source, target, model, mask, self.homography_floor)
                 if prediction is not None:
                     hypotheses.append(prediction)
                     if prediction["appearance"] >= .8 and prediction["support"] >= 8:
                         continue
                 for estimate in (cv2.estimateAffine2D, cv2.estimateAffinePartial2D):
                     model, mask = estimate(source, target, ransacReprojThreshold=3., maxIters=800)
-                    prediction = verify_model(gray, reference, source, target, model, mask, .58)
+                    prediction = verify_model(gray, reference, source, target, model, mask, self.affine_floor)
                     if prediction is not None:
                         hypotheses.append(prediction)
         return sorted(hypotheses, key=lambda item: item["score"], reverse=True)
@@ -173,7 +177,9 @@ class FeatureBoardLocator:
     def locate(self, board):
         predictions = []
         for item in self.hypotheses(board):
-            if any(duplicate(item["quad"], other["quad"], item["printing"] == other["printing"])
+            if any(duplicate(item["quad"], other["quad"],
+                             item["printing"] == other["printing"] or
+                             self.suppress_nested_names and item["name"] == other["name"])
                    for other in predictions):
                 continue
             item["image"] = Image.fromarray(cv2.warpPerspective(

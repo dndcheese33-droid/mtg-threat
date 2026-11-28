@@ -1,1 +1,1 @@
-Expand scanner training and add optional rotated boxes, review undo and summary export
+Reach perfect fixed-board detection and naming with spatial artwork verification

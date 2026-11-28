@@ -1,6 +1,6 @@
 """Generate card quads from contour and line evidence for offline evaluation."""
 
-from itertools import combinations
+from itertools import chain
 
 import cv2
 import numpy as np
@@ -54,7 +54,44 @@ def _segments(gray, short_side):
     return np.concatenate(selected) if selected else np.empty((0, 2, 2), dtype=np.float32)
 
 
-def _line_hypotheses(lines):
+def _parallel_hypotheses(lines, unit, lengths):
+    """Recover opposite edges without requiring them to meet visible corners."""
+    starts, ends = lines[:, 0], lines[:, 1]
+    midpoints = (starts + ends) * .5
+    cosine = unit @ unit.T
+    left, right = np.where(np.triu(np.abs(cosine) >= .91, k=1))
+    if not len(left):
+        return np.empty((0, 4, 2), dtype=np.float32)
+    axis = unit[left]
+    offset = lines[right] - midpoints[left, None]
+    projected = np.sum(offset * axis[:, None], axis=2)
+    normal = axis[:, [1, 0]] * np.float32((-1, 1))
+    distance = np.abs(np.sum(offset.mean(axis=1) * normal, axis=1))
+    half = lengths[left] * .5
+    begin, end = projected.min(axis=1), projected.max(axis=1)
+    overlap = np.minimum(half, end) - np.maximum(-half, begin)
+    union = np.maximum(half, end) - np.minimum(-half, begin)
+    keep = ((overlap > .34 * np.minimum(lengths[left], lengths[right]))
+            & (distance >= .43 * union) & (distance <= 1.90 * union))
+    left, right, begin, end, half = left[keep], right[keep], begin[keep], end[keep], half[keep]
+    if not len(left):
+        return np.empty((0, 4, 2), dtype=np.float32)
+    direction = np.where((cosine[left, right] >= 0)[:, None], unit[right], -unit[right])
+    center = (begin + end) * .5
+    denominator = np.sum(unit[left] * direction, axis=1)
+    beginnings = (np.minimum(-half, begin), .5 * (begin - half))
+    endings = (np.maximum(half, end), .5 * (end + half))
+    quads = []
+    for low, high in zip(beginnings, endings):
+        a = midpoints[left] + low[:, None] * unit[left]
+        b = midpoints[left] + high[:, None] * unit[left]
+        c = midpoints[right] + ((high - center) / denominator)[:, None] * direction
+        d = midpoints[right] + ((low - center) / denominator)[:, None] * direction
+        quads.append(np.stack((a, b, c, d), axis=1))
+    return np.concatenate(quads)
+
+
+def _line_hypotheses(lines, extended=False):
     if not len(lines):
         return np.empty((0, 4, 2), np.float32)
     start, end = lines[:, 0], lines[:, 1]
@@ -64,7 +101,10 @@ def _line_hypotheses(lines):
     results = []
     # A visible side can be the long or the short edge of a partly covered card.
     perpendicular = vector[:, [1, 0]] * np.float32((-1, 1))
-    for ratio in (.59, .72, .84, 1.20, 1.39, 1.65):
+    ratios = (.59, .72, .84, 1.20, 1.39, 1.65)
+    if extended:
+        ratios += (.51, .93, 1.12, 1.52, 1.78, 1.93, 2.13)
+    for ratio in ratios:
         for sign in (1, -1):
             offset = perpendicular * (ratio * sign)
             results.append(np.stack((start, end, end + offset, start + offset), axis=1))
@@ -86,6 +126,8 @@ def _line_hypotheses(lines):
                 continue
             corner, a, b = (p[left] + q[right]) * .5, lines[left, 1 - left_endpoint], lines[right, 1 - right_endpoint]
             results.append(np.stack((corner, a, a + b - corner, b), axis=1))
+    if extended:
+        results.append(_parallel_hypotheses(lines, unit, length))
     return np.concatenate(results).astype(np.float32)
 
 
@@ -130,14 +172,33 @@ def _evidence(points, lengths, edges, rgb):
     return scores, strongest, features
 
 
-def _overlap(box, other):
+def _intersection(box, other):
     a, b, c, d = other
     x, y, w, h = box
-    overlap = max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b))
-    return overlap / max(1e-9, w * h + c * d - overlap)
+    return max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b))
 
 
-def geometry_proposals(frame, existing=(), *, limit=40, min_evidence=.43, max_side=1280):
+def _overlap(box, other):
+    intersection = _intersection(box, other)
+    return intersection / max(1e-9, box[2] * box[3] + other[2] * other[3] - intersection)
+
+
+def _encloses_two(box, accepted):
+    # A merged contour can span a cluster of touching cards without scoring
+    # much IoU against any one of their better-supported individual outlines.
+    area = box[2] * box[3]
+    contained = 0
+    for proposal in accepted:
+        other = proposal["bbox"]
+        other_area = other[2] * other[3]
+        if area >= 1.55 * other_area and _intersection(box, other) >= .78 * other_area:
+            contained += 1
+            if contained == 2:
+                return True
+    return False
+
+
+def geometry_proposals(frame, existing=(), *, limit=40, min_evidence=.43, max_side=1280, extended=False):
     """Return supplemental PIL crops, normalized boxes, source quads and scores.
 
     No identities or frame annotations are used. The calling verifier should
@@ -157,7 +218,7 @@ def geometry_proposals(frame, existing=(), *, limit=40, min_evidence=.43, max_si
     high_edges = cv2.Canny(blurred, 38, 114)
     area = h * w
     contour_candidates = list(_contours(blurred, high_edges, max(180., area * .0008), area * .66))
-    line_candidates = _line_hypotheses(_segments(blurred, min(h, w)))
+    line_candidates = _line_hypotheses(_segments(blurred, min(h, w)), extended)
     candidates = np.concatenate((np.float32(contour_candidates).reshape(-1, 4, 2), line_candidates))
     if not len(candidates):
         return []
@@ -197,3 +258,115 @@ def geometry_proposals(frame, existing=(), *, limit=40, min_evidence=.43, max_si
         if len(found) >= limit:
             break
     return found
+
+
+def _shape_features(proposal):
+    from train_board_detector import features
+
+    geometry = np.zeros(7, dtype=np.float32)
+    if "quad" in proposal:
+        points = np.asarray(proposal["quad"])
+        sides = np.roll(points, -1, axis=0) - points
+        lengths = np.linalg.norm(sides, axis=1)
+        horizontal, vertical = lengths[[0, 2]], lengths[[1, 3]]
+        geometry[:3] = (horizontal.mean() / vertical.mean(), horizontal.min() / horizontal.max(),
+                        vertical.min() / vertical.max())
+        cosine = np.sum(sides * np.roll(sides, -1, axis=0), axis=1) / (lengths * np.roll(lengths, -1))
+        geometry[3:] = np.sort(np.abs(cosine))
+
+    image = proposal["image"]
+    color = cv2.resize(np.asarray(image), (48, 64), interpolation=cv2.INTER_AREA).astype(np.float32)
+    gray = cv2.cvtColor(color, cv2.COLOR_RGB2GRAY)
+    saturation = cv2.cvtColor(color, cv2.COLOR_RGB2HSV)[:, :, 1] * 255
+    perimeter = []
+    for channel in (gray, saturation):
+        for width in (2, 4, 6):
+            strips = (channel[:width], channel[-width:], channel[:, :width], channel[:, -width:])
+            perimeter.extend(np.sort([strip.mean() for strip in strips]) / 255)
+            perimeter.extend(np.sort([strip.std() for strip in strips]) / 255)
+
+    return np.r_[geometry, proposal["bbox"][2:4], proposal.get("geometry_score", .55),
+                 proposal.get("edge_evidence", [.4] * 8), perimeter, features(proposal)[5:]]
+
+
+def _proposal_features(proposal, reference):
+    shape = _shape_features(proposal)
+    if reference is None:
+        return shape, ()
+    from joint_scanner_trial import ranked
+
+    ranks = ranked(proposal["image"], reference)
+    names, values = zip(*ranks)
+    values = np.asarray(values)
+    combined = values[:, :3] @ [.62, .23, .15]
+    runner_up = next((index for index, name in enumerate(names) if name != names[0]), 0)
+    art = np.zeros(3, dtype=np.float32)
+    nearest = np.sort(values[:, 0])[-3:]
+    art[-len(nearest):] = nearest
+    descriptor = np.r_[shape, values[0], combined[0], combined[0] - combined[runner_up], art]
+    return descriptor, tuple(dict.fromkeys(names))[:5]
+
+
+def _verifier_inputs(frame, reference, extra_limit, extended=False):
+    from detect_cards import detect_cards
+    from rotated_proposals import rotated_proposals
+
+    standard = [item for item in detect_cards(frame) if item["detected"]]
+    found = standard + rotated_proposals(frame, standard)
+    found += geometry_proposals(frame, found, limit=extra_limit, min_evidence=.39, extended=extended)
+    return found, [_proposal_features(item, reference) for item in found]
+
+
+def fit_geometry_verifier(records, *, scene_count=44, seed=48893, extended=False,
+                          name_independent=False, extra_training=()):
+    """Fit proposal quality on generated boards and optional labeled training frames.
+
+    Extra frames are pairs of a PIL image and its normalized target boxes.
+    Set name_independent when no reference gallery is available at prediction time.
+    """
+    from sklearn.ensemble import ExtraTreesRegressor
+
+    from evaluate_boards import iou
+    from joint_scanner_trial import PROFILES, gallery, render_trial_frame
+    from train_board_detector import visible_boxes
+
+    def training_frames():
+        for i in range(scene_count):
+            frame, _, quads, _, _ = render_trial_frame(records, seed + i, PROFILES[i % len(PROFILES)])
+            yield frame, visible_boxes(quads, frame.size)
+
+    reference = None if name_independent else gallery(records, use_sections=True)
+    rows, targets = [], []
+    for frame, truth in chain(training_frames(), extra_training):
+        proposals, measurements = _verifier_inputs(frame, reference, 36, extended)
+        rows.extend(descriptor for descriptor, _ in measurements)
+        targets.extend(max((iou(item["bbox"], box) for box in truth), default=0.) for item in proposals)
+    targets = np.asarray(targets, dtype=np.float32)
+    verifier = ExtraTreesRegressor(n_estimators=76, max_features=.70, min_samples_leaf=3,
+                                    max_depth=18, n_jobs=1, random_state=4)
+    verifier.fit(np.asarray(rows, dtype=np.float32), targets, sample_weight=1 + 2 * targets)
+    return verifier
+
+
+def verified_geometry_proposals(frame, reference, verifier, *, cutoff=.66, nms_iou=.40, extra_limit=60,
+                                extended=False, filter_merged=False):
+    """Rank and suppress proposals using a matching verifier and reference mode.
+
+    Pass None for a name-independent verifier. Otherwise, enable section features.
+    """
+    proposals, measurements = _verifier_inputs(frame, reference, extra_limit, extended)
+    if not proposals:
+        return []
+    descriptors, names = zip(*measurements)
+    scores = verifier.predict(np.asarray(descriptors, dtype=np.float32))
+    accepted = []
+    for index in np.argsort(-scores, kind="stable"):
+        if scores[index] < cutoff:
+            break
+        item = proposals[index]
+        if any(_overlap(item["bbox"], other["bbox"]) > nms_iou for other in accepted):
+            continue
+        if filter_merged and _encloses_two(item["bbox"], accepted):
+            continue
+        accepted.append({**item, "quality_score": float(scores[index]), "names": names[index]})
+    return accepted
