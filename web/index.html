@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v7752879a</title>
+  <title>iTyrant · vb3d0f050</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -217,7 +217,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v7752879a</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vb3d0f050</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -1074,15 +1074,16 @@
       }
     }
     async function sampleAutoscan(session) {
+      const duration = 5000;
       const start = performance.now();
       const frames = [];
       let lastTime = -1;
       // Capture fresh samples before running the detector, which may still be loading.
-      for (const elapsed of [150, 650, 1150, 1750, 2000]) {
+      for (const elapsed of [100, 800, 1500, 2200, 2900, 3600, 4300, 4900, duration]) {
         const delay = start + elapsed - performance.now();
         if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
         if (cameraSession !== session) return [];
-        if (elapsed === 2000 || performance.now() >= start + 2000 || video.currentTime === lastTime) continue;
+        if (elapsed === duration || performance.now() >= start + duration || video.currentTime === lastTime) continue;
         const frame = sampleCameraFrame();
         if (frame) {
           frames.push(frame);
@@ -1150,7 +1151,7 @@
       }
       return best;
     }
-    async function reviewCapture(frames) {
+    async function reviewCapture(frames, collectAll = false) {
       const version = ++photoVersion;
       const current = () => version === photoVersion;
       closeCamera();
@@ -1162,6 +1163,8 @@
       showFrozen(preview);
       $('status').textContent = 'Detecting cards in capture…';
       try {
+        if (collectAll && await reviewMassBurst(frames, current)) return;
+        if (!current()) return;
         const {frame, boxes} = await bestCameraFrame(frames, current);
         for (const sample of frames) {
           if (sample !== frame) sample.width = sample.height = 0;
@@ -1283,8 +1286,9 @@
       clearCameraOutlines();
       try {
         let frames;
-        if (autoscan.checked) {
-          $('camera-status').textContent = 'Hold steady for 2 seconds…';
+        const collectAll = autoscan.checked;
+        if (collectAll) {
+          $('camera-status').textContent = 'Scanning for 5 seconds…';
           frames = await sampleAutoscan(session);
         } else {
           const frame = sampleCameraFrame();
@@ -1292,7 +1296,7 @@
         }
         if (cameraSession !== session) return;
         if (!frames.length) throw new Error('Camera frame unavailable');
-        await reviewCapture(frames);
+        await reviewCapture(frames, collectAll);
       } catch (_) {
         if (cameraSession !== session) return;
         shutter.disabled = false;
@@ -1315,13 +1319,15 @@
       const [rules] = partial.candidates, [original] = card.candidates;
       return partial.name || (rules?.rulesRead && (!original?.rulesRead || rules.score > original.score)) ? partial : card;
     }
-    async function showBoardMatches(frame, detections, current) {
+    async function readBoardMatches(frame, detections, current, draw = false) {
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
       if (!current()) return;
       const boxes = groups.flat();
       const cards = [], regions = [];
-      for (const bbox of boxes) drawBox(ctx, bbox, '');
-      if (boxes.length) $('status').textContent = `${boxes.length} card regions found. Reading names...`;
+      if (draw && boxes.length) {
+        for (const bbox of boxes) drawBox(ctx, bbox, '');
+        $('status').textContent = `${boxes.length} card regions found. Reading names...`;
+      }
       const basicLand = /^(?:Snow-Covered )?(?:Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
       for (const group of groups) {
         if (!current()) return;
@@ -1348,10 +1354,90 @@
         }
       }
       if (!current()) return;
-      const review = {frame, cards, regions};
+      return {frame, cards, regions};
+    }
+    async function showBoardMatches(frame, detections, current) {
+      const review = await readBoardMatches(frame, detections, current, true);
+      if (!review || !current()) return;
       reviewFrames.push(review);
-      if (cards.length) writeScanNames(cards, true);
+      if (review.cards.length) writeScanNames(review.cards, true);
       await showScanReview(review);
+    }
+
+    function burstOverlap(a, b) {
+      const w = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
+      const h = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+      return w * h / (a[2] * a[3] + b[2] * b[3] - w * h);
+    }
+    async function reviewMassBurst(frames, current) {
+      const samples = [];
+      for (const [index, frame] of frames.entries()) {
+        if (!current()) return true;
+        $('status').textContent = `Reading Auto Mass Scan frame ${index + 1} of ${frames.length}…`;
+        const boxes = await window.detectCardBoxes(frame).catch(() => []);
+        if (!current()) return true;
+        if (!boxes.length) continue;
+        const review = await readBoardMatches(frame, boxes, current);
+        if (review?.cards.length && (!hasTinyCloseupBox(frame, boxes) || review.cards.some(card => card.name))) {
+          samples.push(review);
+        }
+      }
+      if (!current()) return true;
+      if (!samples.length) return false;
+      const identity = card => {
+        const choice = cardChoice(card);
+        return choice ? choice.tokenId || choice.name : '';
+      };
+      const confirmed = new Set(samples.flatMap(({cards}) => cards.filter(card => card.name).map(identity)));
+      const byIdentity = new Map();
+      const unnamed = [];
+      const quality = card => card.candidates.find(candidate => candidate.name === (card.name || card.guess))?.score || 0;
+      for (const sample of samples) {
+        const groups = new Map();
+        for (const card of sample.cards) {
+          const key = identity(card);
+          if (!key) {
+            const matching = unnamed.find(entry => entry.sample !== sample &&
+              entry.card.box.partial === card.box.partial && burstOverlap(entry.card.box, card.box) >= .7);
+            if (!matching) unnamed.push({sample, card});
+            continue;
+          }
+          if (!card.name && confirmed.has(key)) continue;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push({sample, card});
+        }
+        for (const [key, group] of groups) {
+          // Keep the largest simultaneous count, then use the strongest frame
+          // for that count. Successive views of the same board do not add copies.
+          const value = entries => entries.reduce((count, entry) => count + entry.card.quantity, 0);
+          const score = entries => entries.reduce((total, entry) => total + quality(entry.card), 0);
+          const prior = byIdentity.get(key);
+          if (!prior || value(group) > value(prior) || value(group) === value(prior) && score(group) > score(prior)) {
+            byIdentity.set(key, group);
+          }
+        }
+      }
+      const kept = new Set([...byIdentity.values()].flat().concat(unnamed).map(entry => entry.card));
+      const next = [];
+      for (const sample of samples) {
+        const cards = sample.cards.filter(card => kept.has(card));
+        if (!cards.length) continue;
+        const owners = new Map(cards.map((card, index) => [card, index]));
+        const regions = sample.regions.flatMap(({box, owner}) => {
+          const index = owners.get(sample.cards[owner]);
+          return index === undefined ? [] : [{box, owner: index}];
+        });
+        next.push({frame: sample.frame, cards, regions, burst: true});
+      }
+      const retained = new Set(next.map(review => review.frame));
+      for (const frame of frames) {
+        if (!retained.has(frame)) frame.width = frame.height = 0;
+      }
+      reviewFrames.push(...next);
+      writeScanNames(next.flatMap(({cards}) => cards), true);
+      const pending = next.find(({cards}) => cards.some(card => !card.name));
+      await showScanReview(pending || next[0], pending?.cards.findIndex(card => !card.name));
+      return true;
     }
 
     async function reviewChain(captures) {
@@ -1577,12 +1663,13 @@
         for (const itemReview of reviewFrames) itemReview.cards.forEach((card, index) => {
           if (card.skipped) return;
           if (!card.name) {
-            if (!itemReview.chain) return;
+            if (!itemReview.chain && !itemReview.burst) return;
             const item = document.createElement('li');
             const button = document.createElement('button');
             button.type = 'button';
             const scan = index ? `${itemReview.chain}.${index + 1}` : itemReview.chain;
-            button.textContent = card.guess ? `Review ${entryLabel(cardChoice(card))}` : `Review scan ${scan}`;
+            button.textContent = card.guess ? `Review ${entryLabel(cardChoice(card))}` :
+              itemReview.burst ? 'Review unidentified card' : `Review scan ${scan}`;
             button.onclick = () => openEntry(itemReview, index);
             item.append(button);
             pending.append(item);

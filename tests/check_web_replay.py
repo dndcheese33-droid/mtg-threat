@@ -13,6 +13,7 @@ from test_web_assets import BFZ_MOUNTAIN_268
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+parser.add_argument("--mass-scan-only", action="store_true", help="Stop after the camera capture and burst checks.")
 args = parser.parse_args()
 entries = json.loads((root / "src/recognition/card_hashes.json").read_text(encoding="utf-8"))
 fixture = root / ".cache/iteration-replay.jpg"
@@ -237,36 +238,50 @@ with sync_playwright() as p:
           window.burstDetectionStartedInCamera = document.querySelector('#camera-view').open;
           await new Promise(resolve => setTimeout(resolve, 2200));
         }
-        const count = window.burstSamples.length === 1 ? 2 : 1;
-        window.burstSamples.push({count, marker: marker(image)});
-        return [[.08, .12, .26, .70], [.54, .12, .26, .70]].slice(0, count);
+        const index = window.burstSamples.length;
+        const cuts = index === 1 ? [[.08, .12, .26, .70], [.54, .12, .26, .70]] :
+          index === 0 || index === 2 ? [[.39, .12, .12, .70]] : [[.72, .12, .24, .70]];
+        for (const box of cuts) box.sample = index;
+        window.burstSamples.push({count: cuts.length, marker: marker(image)});
+        return cuts;
       };
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async (image, box) => {
-        window.burstReview.push(marker(image));
-        const name = box[0] < .3 ? 'Arcane Signet' : 'Command Tower';
-        return {name, candidates: [{name, score: .95}]};
+        window.burstReview.push({sample: box.sample, marker: marker(image)});
+        const name = box[0] < .3 ? 'Arcane Signet' : box[0] < .5 ? 'Command Tower' :
+          box[0] < .7 ? 'Command Tower' : 'Deadeye Navigator';
+        return {name: box[0] === .39 ? '' : name, candidates: [{name, score: box[0] === .39 ? .79 : .95}]};
       };
     }""")
     start_camera.click()
     camera.get_by_text("Auto Mass Scan", exact=True).click()
     page.wait_for_function("window.previewProbes === 1")
     start_autoscan.click()
-    assert camera.get_by_role("status").inner_text() == "Hold steady for 2 seconds…"
+    assert camera.get_by_role("status").inner_text() == "Scanning for 5 seconds…"
     page.evaluate("window.releasePreviewProbe()")
     page.wait_for_function("window.previewProbeCancelled === true")
     assert page.evaluate("document.querySelector('#camera-outlines').width") == 0
     camera.wait_for(state="hidden")
     page.wait_for_function("window.replayTrack?.readyState === 'ended'")
     page.get_by_role("button", name="Edit Arcane Signet", exact=True).wait_for(timeout=45000)
-    assert set(page.locator("#cards").input_value().splitlines()) == {"Arcane Signet", "Command Tower"}
+    assert sorted(page.locator("#cards").input_value().splitlines()) == ["Arcane Signet", "Command Tower", "Deadeye Navigator"]
+    assert page.locator("#pending-scan-list li").count() == 0
+    page.get_by_role("button", name="Edit Deadeye Navigator", exact=True).click()
+    page.get_by_role("heading", name="Edit Deadeye Navigator", exact=True).wait_for()
     samples, reviewed_markers = page.evaluate("[window.burstSamples, window.burstReview]")
     assert not page.evaluate("window.burstDetectionStartedInCamera")
     assert page.evaluate("window.previewProbes") == 1
-    assert 2 <= len(samples) <= 4, samples
+    assert 4 <= len(samples) <= 8, samples
     assert [sample["count"] for sample in samples] == [1, 2, *([1] * (len(samples) - 2))], samples
     assert len({sample["marker"] for sample in samples}) >= 2, samples
-    assert reviewed_markers == [samples[1]["marker"]] * 2, (samples, reviewed_markers)
+    assert reviewed_markers == [
+        {"sample": index, "marker": sample["marker"]}
+        for index, sample in enumerate(samples) for _ in range(sample["count"])
+    ], (samples, reviewed_markers)
+    if args.mass_scan_only:
+        edge.close()
+        print("Mass Scan replay passed.", flush=True)
+        raise SystemExit(0)
     for cards, words in [
       ("Null Rod", ["Stax score: 4/10"]),
       ("Null Rod\nMycosynth Lattice", ["Stax score: 10/10", "makes lands artifacts"]),

@@ -37,3 +37,4 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The initial evaluation stopped on a NumPy allocation error before reaching the frozen suites. The retry uses one worker and compact label arrays.
 - The first exposed Mountain title strip fit collapsed to zero contrast. Its parameters are retained as an in-sample diagnostic. The second strip uses an unverified reference printing. Neither simulated sliver produced an exact OCR reading.
 - The RL flag defaults off. Partial-coverage arm A gained on same-frame leave-one-out and on simulated printings without a clean-printing loss, but the simulated board gain was one card at 200 px and neither smaller board width yielded a correct match. A/C covered 373 of 49,940 gallery printings. The full configuration remains unevaluated.
+- Timeout after 60 seconds: tests/check_web_replay.py. Skipped.

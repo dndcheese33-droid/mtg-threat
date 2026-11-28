@@ -1,5 +1,1 @@
-Evaluate NexiGo appearance filters and verify two-way manual crop rotation
-
-Preserve the specification and frozen offline comparison. Keep the
-appearance filters opt-in pending full-catalog validation.
-Label the manual crop controls and replay quarter-turn geometry and recognition.
+Collect detections across the five-second Auto Mass Scan burst
