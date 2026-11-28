@@ -1,1 +1,1 @@
-Restore the original Auto Mass Scan box detector
+Show unresolved upload and Mass Scan cards in the review queue

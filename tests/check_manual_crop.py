@@ -660,11 +660,31 @@ def check_corner_loupe(browser):
     page.close()
 
 
+def check_pending_upload(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.1, .15, .25, .70], [.6, .15, .25, .70]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async (_, box) => box[0] < .5
+        ? {name: 'Sol Ring', candidates: []} : {name: '', candidates: []};
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    pending = page.get_by_role("button", name="Review unidentified card 1", exact=True)
+    pending.press("Enter")
+    page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.get_by_role("button", name="Not a card", exact=True).tap()
+    pending.wait_for(state="hidden")
+    assert page.locator("#cards").input_value() == "Sol Ring"
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
     checks = (check_crop, check_adjust, check_crop_gestures, check_rotated_adjust, check_rules_submit,
-              check_manual_rotation, check_sideways_print, check_corner_loupe)
+              check_manual_rotation, check_sideways_print, check_corner_loupe, check_pending_upload)
     parser.add_argument("--check", choices=[check.__name__ for check in checks])
     args = parser.parse_args()
     with sync_playwright() as playwright:

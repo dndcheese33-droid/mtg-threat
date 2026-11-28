@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v59417320</title>
+  <title>iTyrant · vf03590cf</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -217,7 +217,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v59417320</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vf03590cf</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -1671,13 +1671,12 @@
         for (const itemReview of reviewFrames) itemReview.cards.forEach((card, index) => {
           if (card.skipped) return;
           if (!card.name) {
-            if (!itemReview.chain && !itemReview.burst) return;
             const item = document.createElement('li');
             const button = document.createElement('button');
             button.type = 'button';
-            const scan = index ? `${itemReview.chain}.${index + 1}` : itemReview.chain;
+            const scan = itemReview.chain && (index ? `${itemReview.chain}.${index + 1}` : itemReview.chain);
             button.textContent = card.guess ? `Review ${entryLabel(cardChoice(card))}` :
-              itemReview.burst ? 'Review unidentified card' : `Review scan ${scan}`;
+              scan ? `Review scan ${scan}` : `Review unidentified card ${pending.children.length + 1}`;
             button.onclick = () => openEntry(itemReview, index);
             item.append(button);
             pending.append(item);

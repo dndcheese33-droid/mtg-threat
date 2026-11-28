@@ -42,3 +42,7 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 ## CNNscan and Partscan publishing
 
 - Build v66fec1e6 passed pytest and the focused Edge replay. The local commit is 53451e9 in the isolated checkout under .cache/experimental-scan-publish. The project checkout is read-only for Git metadata. The push to origin/main was blocked by GitHub authentication: Git Credential Manager could not access its Windows store and GitHub CLI reported an invalid token.
+- Timeout after 60 seconds: src/recognition/benchmark_identity_remakes.py. Skipped.
+- The first gated MTG download stalled at zero bytes using Xet. Stopped it and retried over HTTP.
+- The browser local-feature final replay reached 60 seconds and was skipped.
+- The Hugging Face HTTP client reached a memory error on the first large shard. Retried with bounded-memory streaming and size checks.

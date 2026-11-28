@@ -2,6 +2,8 @@
 
 import argparse
 import base64
+import csv
+from collections import defaultdict
 import json
 from pathlib import Path
 from statistics import median
@@ -56,6 +58,24 @@ def board(name, file, seed):
             "image": "data:image/jpeg;base64," + base64.b64encode(encoded).decode()}
 
 
+def solring_cases(folder):
+    groups = defaultdict(list)
+    with (folder / "corners.csv").open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            groups[row["card_id"]].append(row)
+    for printing, rows in sorted(groups.items()):
+        ordered = sorted(rows, key=lambda row: int(row["frame_number"]))
+        row = ordered[len(ordered) // 2]
+        path = folder / row["img_path"]
+        quad = np.float32([[float(row[f"corner{i}_x"]), float(row[f"corner{i}_y"])] for i in range(4)])
+        projection = cv2.getPerspectiveTransform(UNIT, quad)
+        offsets = np.float32([UNIT + PERTURBATIONS["offset"]])
+        moved = cv2.perspectiveTransform(offsets, projection)[0]
+        yield {"name": "Sol Ring", "file": row["img_path"], "printing": printing,
+               "quads": {"clean": quad.tolist(), "offset": moved.tolist()},
+               "image": "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()}
+
+
 REPLAY = """async fixtures => {
   const toFrame = async url => {
     const image = new Image();
@@ -72,7 +92,7 @@ REPLAY = """async fixtures => {
   await matchCardArtwork(warm);
   await matchCardArtwork(warm, true);
   const rows = [];
-  for (const {name, file, image, quads} of fixtures) {
+  for (const {name, file, image, quads, printing} of fixtures) {
     const frame = await toFrame(image);
     for (const [mode, quad] of Object.entries(quads)) {
       const x = Math.min(...quad.map(point => point[0])), y = Math.min(...quad.map(point => point[1]));
@@ -81,6 +101,7 @@ REPLAY = """async fixtures => {
       const start = performance.now();
       const result = await recognizeCardBox(frame, box, MTG_CARD_CATALOG, true);
       rows.push({name, file, mode, id: result.name, best: result.candidates[0]?.name || '',
+        printing, bestPrint: result.candidates[0]?.printId || '',
         token: result.tokenId || '', top5: result.candidates.map(candidate => candidate.name),
         ms: +(performance.now() - start).toFixed(3)});
     }
@@ -111,12 +132,15 @@ def replay(browser, dataset, baseline, ocr):
     if not ocr:
         page.evaluate("window.scanCardTitle = async () => []")
     result = page.evaluate(REPLAY, dataset)
+    errors = page.evaluate("window.localFeatureTrialErrors || []")
     page.close()
+    if errors:
+        raise RuntimeError(f"Local-feature pilot failed on {len(errors)} crops: {errors[0]}")
     return result
 
 
 def counts(rows):
-    return {
+    result = {
         "cases": len(rows),
         "identified": sum(row["id"] == row["name"] for row in rows),
         "wrong": sum(bool(row["id"]) and row["id"] != row["name"] for row in rows),
@@ -124,6 +148,9 @@ def counts(rows):
         "top5": sum(row["name"] in row["top5"] for row in rows),
         "median_ms": round(median(row["ms"] for row in rows), 3),
     }
+    if any(row.get("printing") for row in rows):
+        result["printing_top1"] = sum(row.get("printing") == row["bestPrint"] for row in rows)
+    return result
 
 
 def main():
@@ -131,13 +158,20 @@ def main():
     parser.add_argument("--split", choices=("dev", "final"), required=True)
     parser.add_argument("--baseline", type=Path, help="Optional saved live.js for the before comparison.")
     parser.add_argument("--name", help="Limit the diagnostic to one card name.")
+    parser.add_argument("--fixture-index", type=int, help="Replay a single fixture from the selected split.")
+    parser.add_argument("--solring-dir", type=Path, help="Replay one preselected real frame per Sol Ring printing.")
     parser.add_argument("--ocr", action="store_true", help="Use the cached browser OCR runtime.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     cv2.setNumThreads(1)
     seed_offset = 4210 if args.split == "dev" else 9915
-    dataset = [board(name, path, seed_offset + i) for i, (name, path) in enumerate(fixtures(args.split))
-               if not args.name or name == args.name]
+    if args.solring_dir:
+        dataset = list(solring_cases(args.solring_dir))
+        if args.fixture_index is not None:
+            dataset = dataset[args.fixture_index:args.fixture_index + 1]
+    else:
+        dataset = [board(name, path, seed_offset + i) for i, (name, path) in enumerate(fixtures(args.split))
+                   if (args.fixture_index is None or i == args.fixture_index) and (not args.name or name == args.name)]
     if not dataset:
         parser.error("No cached fixtures match that split and name.")
     with sync_playwright() as playwright:
@@ -145,10 +179,11 @@ def main():
         runs = {"before": replay(browser, dataset, args.baseline, args.ocr)} if args.baseline else {}
         runs["current"] = replay(browser, dataset, None, args.ocr)
         browser.close()
-    modes = {"clean", "perturbed", *PERTURBATIONS}
+    modes = {"clean", "perturbed", "offset"} if args.solring_dir else {"clean", "perturbed", *PERTURBATIONS}
     experiment = {
         "split": args.split,
-        "method": "Cached prints rendered on a seeded synthetic playmat, then rectified from perturbed quads.",
+        "method": ("Real Sol Ring frames using the labeled quad and one simulated offset per printing." if args.solring_dir
+                   else "Cached prints rendered on a seeded synthetic playmat, then rectified from perturbed quads."),
         "ocr": args.ocr,
         "perturbations": PERTURBATIONS,
         "metrics": {label: {
