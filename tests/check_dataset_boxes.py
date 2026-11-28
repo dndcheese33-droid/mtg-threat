@@ -47,7 +47,7 @@ def main():
     parser.add_argument("--limit", type=int, default=24)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, help="Local detector script to replay instead of Standard.")
-    parser.add_argument("--rotated", action="store_true", help="Select the experimental detector in the page UI.")
+    parser.add_argument("--rotated", action="store_true", help="Replay the rotated contour detector.")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("The report already exists")
@@ -59,7 +59,10 @@ def main():
         page = browser.new_page()
         page.goto((ROOT / "web/index.html").as_uri())
         if args.rotated:
-            page.locator("#scan-detector").select_option("rotated")
+            page.evaluate("""() => {
+              const detect = window.detectCardBoxes;
+              window.detectCardBoxes = (frame, options) => detect(frame, {...options, rotated: true});
+            }""")
         if args.candidate:
             page.add_script_tag(path=args.candidate.resolve())
         source = pq.ParquetFile(args.shard)

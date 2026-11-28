@@ -195,7 +195,8 @@
       edge >= (rowEdges[i + 1] || 0)).length;
     const mean = rowEdges.reduce((sum, edge) => sum + edge, 0) / rowEdges.length;
     if (light / size > .35 && peaks >= 3 && mean >= 3.5 && chroma / size < 67) return 'visible-rules';
-    if (ratio >= 1.72 && chroma / size > 23 && texture / size > 7) return 'visible-art';
+    if (ratio >= 1.72 && ((chroma / size > 20 && texture / size > 4) ||
+        (light / size < .30 && texture / size > 10))) return 'visible-art';
     return 'portrait';
   };
 

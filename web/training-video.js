@@ -27,6 +27,24 @@
     return frame;
   }
 
+  async function scanFrame(frame, meta, signal, consume) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort(signal.reason);
+    signal.addEventListener('abort', cancel, {once: true});
+    const timeout = setTimeout(() => controller.abort(new Error('Frame scan exceeded 60 seconds')), 60000);
+    try {
+      const done = await Promise.race([
+        consume(frame, {...meta, signal: controller.signal}).then(() => true),
+        new Promise(resolve => controller.signal.addEventListener('abort', () => resolve(false), {once: true})),
+      ]);
+      return done;
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      frame.width = frame.height = 0;
+    }
+  }
+
   async function visitVideo(file, signal, consume) {
     const video = document.createElement('video');
     video.muted = true;
@@ -62,8 +80,7 @@
           if (video.currentTime < end) { skipped++; break; }
         }
         const frame = snapshot(video);
-        try { await consume(frame, {index: i, count, timestamp: video.currentTime}); }
-        finally { frame.width = frame.height = 0; }
+        if (!await scanFrame(frame, {index: i, count, timestamp: video.currentTime}, signal, consume)) skipped++;
       }
       return skipped;
     } finally {

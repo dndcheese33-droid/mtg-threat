@@ -130,9 +130,7 @@ def replay(browser, dataset, baseline, ocr, crop_retry=False):
     if baseline:
         page.evaluate(baseline.read_text(encoding="utf-8"))
     if crop_retry:
-        selector = page.get_by_label("Card identification")
-        assert selector.input_value() == "standard"
-        selector.select_option("crop-retry")
+        page.evaluate("window.MTG_CROP_RETRY = true")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     if not ocr:
         page.evaluate("window.scanCardTitle = async () => []")

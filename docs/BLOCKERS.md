@@ -61,3 +61,11 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The 192-print indexed holdout still has two missed cards and one extra box. The repeated-card holdout has three missed cards. The indexed locator remains offline.
 - The gated synthetic geometry verifier found 49/55 complete cards but returned one extra on the saved NexiGo frame and took about three times as long there as native Standard. It remains offline.
 - Standard remains the browser default. The optional retry improved first suggestions in Edge on controlled corner errors. The real browser replay covers one name, Sol Ring, and its perturbed median increased from 134 to 529 ms. Physical phones and other real card names remain unmeasured.
+
+## Guided board and training video scan
+
+- The first board-photo browser proposal replay reached the 60-second limit while awaiting OpenCV. The wrapped loader retry completed.
+- The wide detector misses 70 of 93 substantially exposed labels across the six saved JPEGs. It found no matches on EDHBoard2. The close-up guide can fill missing boxes when there are enough shared features, or the user can choose a target and capture it manually.
+- Commander counts cover the three sampled EDHREC profiles and the local published-deck corpus. Broader EDHREC coverage needs a permitted aggregate snapshot. [EDHREC terms](https://edhrec.com/terms)
+
+- The combined `tests/check_web_replay.py` run reached the 60-second limit and was skipped. Its capture, saved-photo, upload, review, and table checks completed in separate runs.

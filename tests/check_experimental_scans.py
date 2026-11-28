@@ -1,4 +1,4 @@
-"""Exercise both experimental matchers and the crop discard button in Edge."""
+"""Replay the archived matchers and the crop discard button in Edge."""
 from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +23,7 @@ def main():
             page = browser.new_page(viewport={"width": 390, "height": 844})
             page.set_default_timeout(12000)
             page.goto(f"http://127.0.0.1:{server.server_port}/web/")
+            page.add_script_tag(url=f"http://127.0.0.1:{server.server_port}/web/experimental-scans.js")
             result = page.evaluate("""async path => {
               const picture = new Image();
               picture.src = '/' + path;
@@ -38,8 +39,7 @@ def main():
                 ctx.drawImage(picture, offset*146, -offset*204, 146, 204);
                 rows[label] = {};
                 for (const mode of ['cnnscan', 'partscan']) {
-                  document.querySelector('#scan-matcher').value = mode;
-                  const match = await recognizeCardBox(crop, [0, 0, 1, 1], MTG_CARD_CATALOG, true, false, 0);
+                  const match = await matchExperimentalScan(crop, mode, MTG_CARD_CATALOG);
                   rows[label][mode] = match.scanError || match.candidates[0]?.name;
                 }
               }

@@ -32,6 +32,7 @@ with sync_playwright() as p:
     page=edge.new_page(viewport={"width":390,"height":844})
     page.on("pageerror", lambda error: print("PAGE",error,flush=True))
     page.goto((root/"web/index.html").as_uri())
+    page.get_by_text("Other scan tools", exact=True).click()
     page.locator("#upload").set_input_files(fixture)
     page.wait_for_function("document.querySelector('#frozen').width === 1050")
     page.wait_for_function("!document.querySelector('#camera').disabled")
@@ -177,10 +178,10 @@ with sync_playwright() as p:
     }""")
 
     page.evaluate("""() => {
-      const detect = window.detectCardBoxes;
+      const detect = window.detectBoardPhotoBoxes;
       window.photoDetections = 0;
-      window.detectCardBoxes = (image, options) => {
-        if (!options) window.photoDetections++;
+      window.detectBoardPhotoBoxes = (image, options) => {
+        window.photoDetections++;
         return detect(image, options);
       };
     }""")
@@ -204,7 +205,8 @@ with sync_playwright() as p:
     start_autoscan.click()
     camera.wait_for(state="hidden")
     page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
-    assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
+    captured = page.locator("#cards").input_value().splitlines()
+    assert set(captured) == {"Sol Ring", "Command Tower"}, captured
     assert page.locator("#reviewed-list li").count() == 2
     print("autoscan:", page.locator("#status").inner_text(), flush=True)
 
@@ -226,14 +228,14 @@ with sync_playwright() as p:
       window.burstSamples = [];
       window.burstReview = [];
       window.previewProbes = 0;
-      window.detectCardBoxes = async (image, options) => {
-        if (options?.current) {
-          if (!document.querySelector('#mode-autoscan').checked) return [];
-          window.previewProbes++;
-          await new Promise(resolve => { window.releasePreviewProbe = resolve; });
-          window.previewProbeCancelled = !options.current();
-          return [[.39, .20, .10, .25]];
-        }
+      window.detectCardBoxes = async (_, options) => {
+        if (!document.querySelector('#mode-autoscan').checked) return [];
+        window.previewProbes++;
+        await new Promise(resolve => { window.releasePreviewProbe = resolve; });
+        window.previewProbeCancelled = !options.current();
+        return [[.39, .20, .10, .25]];
+      };
+      window.detectBoardPhotoBoxes = async image => {
         if (!window.burstSamples.length) {
           window.burstDetectionStartedInCamera = document.querySelector('#camera-view').open;
           await new Promise(resolve => setTimeout(resolve, 2200));
@@ -368,13 +370,14 @@ with sync_playwright() as p:
     upload_page.close()
     guess_page = edge.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     guess_page.goto((root / "web/index.html").as_uri())
+    guess_page.evaluate("() => { window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args); }")
     guess_page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=fixture))
     sol_ring_url = guess_page.evaluate("'https://cards.scryfall.io/normal/' + MTG_CARD_PREVIEWS['Sol Ring']")
     delayed_art = []
     guess_page.route(sol_ring_url, lambda route: delayed_art.append(route), times=1)
     guess_page.evaluate("""() => {
-      const valid = [.1,.1,.2,.5];
-      valid.quad = [[.16,.1],[.3,.17],[.25,.6],[.10,.54]];
+      const valid = [.1,.1,.26,.5];
+      valid.quad = [[.16,.1],[.36,.17],[.31,.6],[.10,.54]];
       window.detectCardBoxes = async () => [valid, [.5,.1,.2,.5]];
       window.recognizeCardBox = async (_, box) => box[0] < .3
         ? {name:'', candidates:[{name:'Sol Ring',score:.72},{name:'Arcane Signet',score:.69}]}
@@ -447,7 +450,7 @@ with sync_playwright() as p:
         expected = [(right - x) / length, (bottom - y) / length, x, y]
         assert actual and all(isclose(value, target, abs_tol=.01) for value, target in zip(actual, expected)), (label, actual, expected)
 
-    top_left, top_right, bottom_right, bottom_left = (.16, .1), (.3, .17), (.25, .6), (.10, .54)
+    top_left, top_right, bottom_right, bottom_left = (.16, .1), (.36, .17), (.31, .6), (.10, .54)
     assert_scan_label("Best guess: Sol Ring", top_left, top_right)
     original_crop = crop.evaluate("canvas => canvas.toDataURL()")
     rotate = guess_page.get_by_role("button", name="Rotate and rematch", exact=True)
@@ -535,6 +538,7 @@ with sync_playwright() as p:
     pile.evaluate("""() => {
       const visibleTitle = box => Object.assign(box, {partial: 'visible-title'});
       window.detectCardBoxes = async () => [[.1, .10, .28, .80]];
+      window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args);
       window.splitVisibleCards = async () => [
         visibleTitle([.1, .10, .28, .075]),
         visibleTitle([.1, .18, .28, .075]),
@@ -594,6 +598,7 @@ with sync_playwright() as p:
         }
       }});
     }""")
+    player_two.get_by_text("Other scan tools", exact=True).click()
     player_two.get_by_role("button", name="Mass Scan", exact=True).click()
     embedded_camera = player_two.get_by_role("dialog", name="Live camera", exact=True)
     embedded_camera.wait_for()

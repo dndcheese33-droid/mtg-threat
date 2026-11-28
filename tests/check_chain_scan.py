@@ -13,6 +13,7 @@ def check_chain_scan(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.goto((ROOT / "web/index.html").as_uri())
+    page.get_by_text("Other scan tools", exact=True).click()
     page.evaluate("""() => {
       const classify = ([red, green, blue]) =>
         red > green && red > blue ? 'Sol Ring' : green > blue ? 'Arcane Signet' : 'Command Tower';
@@ -22,6 +23,7 @@ def check_chain_scan(browser):
         if (options?.current) window.previewScans++;
         return [[.34, .16, .32, .67]];
       };
+      window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args);
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async image => {
         const name = classify(image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data);
@@ -273,6 +275,8 @@ def check_chain_scan(browser):
         "Sol Ring", "Command Tower", "Command Tower", "Dwarf Berserker (token)", "Dwarf Berserker (token)",
         "2 × Arcane Signet", "Sol Ring", "Sol Ring", "Plains",
     ]
+    assert page.get_by_role("button", name="Review Sol Ring", exact=True).count() == 0
+    page.get_by_role("button", name="Review possible Sol Ring from scan", exact=True).press("Enter")
     assert page.get_by_role("heading", name="Best guess: Sol Ring", exact=True).is_visible()
     assert page.get_by_role("button", name="Edit Sol Ring", exact=True).count() == 1
     signets.click()

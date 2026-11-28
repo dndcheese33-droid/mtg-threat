@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v4a8cdcdb</title>
+  <title>iTyrant · vde436b2a</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -31,6 +31,7 @@
     .scan-actions label { display: grid; gap: .25rem; }
     .scan-actions select { min-width: 0; }
     .live-scan-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    #guided-camera { grid-column: 1 / -1; }
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
@@ -226,7 +227,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v4a8cdcdb</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vde436b2a</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -250,7 +251,8 @@
         <button id="camera" type="button">Mass Scan</button>
         <button id="chain-camera" type="button">Chain Scan</button>
       </div>
-      <label>Record or upload a training video <input id="training-video" type="file" accept="video/*" capture="environment"></label>
+      <button id="record-training-video" type="button">Record training video</button>
+      <label>Upload a training video <input id="training-video" type="file" accept="video/*"></label>
     </details>
     <p id="scan-zone-help" hidden>Fan out the graveyard so each card can be seen, or use Chain Scan to show cards one at a time.</p>
     <dialog id="camera-view" aria-label="Live camera">
@@ -261,6 +263,7 @@
         <button id="done-chain" type="button" disabled>Done</button>
         <div id="guide-panel" hidden>
           <canvas id="guide-overview" aria-label="Full board with the next scan area highlighted"></canvas>
+          <select id="guide-target" aria-label="Close-up target"></select>
           <div><button id="guide-skip" type="button">Skip area</button><button id="guide-done" type="button">Review scans</button></div>
         </div>
         <div class="camera-controls">
@@ -316,7 +319,7 @@
       <button id="remove-repeat-scans" type="button" hidden>Remove duplicates (keep lands and tokens)</button>
     </div>
     <button id="download-scan-summary" type="button" hidden>Download scan summary</button>
-    <button id="download-training" type="button" hidden>Download training data</button>
+    <button id="download-training" type="button" title="Includes the reviewed frames and their corrections" hidden>Download training data</button>
     <button id="cancel-video-scan" type="button" hidden>Stop video scan</button>
   </section>
   <section>
@@ -416,7 +419,10 @@
     const chainMode = $('mode-chain'), autoChainMode = $('mode-auto-chain');
     const modes = [massMode, autoscan, chainMode, autoChainMode];
     const massLauncher = $('camera'), chainLauncher = $('chain-camera'), guideLauncher = $('guided-camera');
-    function setCameraLaunchDisabled(disabled) { massLauncher.disabled = chainLauncher.disabled = guideLauncher.disabled = disabled; }
+    const trainingLauncher = $('record-training-video');
+    function setCameraLaunchDisabled(disabled) {
+      for (const button of [massLauncher, chainLauncher, guideLauncher, trainingLauncher]) button.disabled = disabled;
+    }
     const doneChain = $('done-chain'), closeCameraButton = $('close-camera');
     if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
         !matchMedia('(display-mode: standalone)').matches && !document.fullscreenEnabled) {
@@ -753,13 +759,13 @@
       }
       return button;
     }
-    function compareCards(crop, choices, rotate, adjust, skip) {
+    function compareCards(crop, choices, rotate, adjust, skip, linkedCloseup) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
       captured.className = 'captured-card';
       const caption = document.createElement('figcaption');
-      caption.textContent = 'Captured card';
+      caption.textContent = linkedCloseup ? 'Linked close-up' : 'Captured card';
       captured.append(caption, skip, adjust, rotate);
       const guesses = document.createElement('div');
       const heading = document.createElement('span');
@@ -1022,7 +1028,7 @@
       context.fill();
     }
     function scheduleCameraOutlines(delay = (autoscan.checked || autoChainMode.checked) ? 500 : 1150) {
-      if (!cameraSession || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
+      if (!cameraSession || cameraSession.kind === 'training' || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
       if (cameraSession.guide) delay = Math.min(delay, 550);
       outlineTimer = setTimeout(updateCameraOutlines, delay);
     }
@@ -1122,11 +1128,14 @@
     }
     function closeCamera() {
       if (!cameraSession) return;
+      const recorder = cameraSession.recording?.recorder;
+      if (recorder?.state === 'recording') recorder.stop();
       cameraSession.guide?.alignment?.dispose();
       stopStream(cameraSession.stream);
       if (cameraSession.motionListener) window.removeEventListener('devicemotion', cameraSession.motionListener);
       cameraSession = null;
       $('guide-panel').hidden = true;
+      $('guide-skip').disabled = $('guide-target').disabled = false;
       video.srcObject = null;
       if (document.fullscreenElement === cameraSurface) void document.exitFullscreen().catch(() => {});
       if (cameraView.open) cameraView.close();
@@ -1139,7 +1148,8 @@
       cameraSurface.dataset.mode = chainMode.checked ? 'chain' : autoChainMode.checked ? 'auto-chain' : autoscan.checked ? 'auto-mass' : 'mass';
       cameraSurface.toggleAttribute('data-auto-running', running);
       const guided = cameraSession?.kind === 'guided';
-      const shutterLabel = guided ? cameraSession.guide ? 'Capture close-up now' : 'Capture full board' :
+      const training = cameraSession?.kind === 'training';
+      const shutterLabel = training ? 'Start recording' : guided ? cameraSession.guide ? 'Capture close-up now' : 'Capture full board' :
         chainMode.checked ? 'Capture card' : autoscan.checked ? 'Start Auto Mass Scan' :
         autoChainMode.checked ? `${running ? 'Stop' : 'Start'} Auto Chain Scan` : 'Take photo';
       shutter.setAttribute('aria-label', shutterLabel);
@@ -1150,7 +1160,9 @@
       closeCameraButton.setAttribute('aria-label', count ? 'Cancel Chain Scan' : 'Close camera');
       if (!shutter.disabled) {
         const captureCount = count ? `${count} ${count === 1 ? 'card' : 'cards'} captured.` : '';
-        const direction = guided ? 'Fit the full board in the frame.' : running ? 'Scanning for cards…' : chainMode.checked && !count ? 'Center a card or tap an outline.' :
+        const direction = training ? 'Show the board, then move slowly across the cards.' :
+          guided ? 'Fit the full board in the frame.' : running ? 'Scanning for cards…' :
+          chainMode.checked && !count ? 'Center a card or tap an outline.' :
           autoChainMode.checked ? 'Tap the shutter to scan automatically.' : '';
         $('camera-status').textContent = [captureCount, direction].filter(Boolean).join(' ');
       }
@@ -1177,13 +1189,17 @@
     massLauncher.onclick = () => openCamera('mass');
     chainLauncher.onclick = () => openCamera('chain');
     guideLauncher.onclick = () => openCamera('guided');
+    trainingLauncher.onclick = () => {
+      if (typeof MediaRecorder === 'function') void openCamera('training');
+      else $('status').textContent = 'Recording is unavailable in this browser. Choose a saved training video.';
+    };
     async function openCamera(kind, zone = selectedZone()) {
       if (cameraSession || massLauncher.disabled) return;
       const isChain = kind === 'chain';
       const guided = kind === 'guided';
       (isChain ? chainMode : massMode).checked = true;
       for (const mode of modes) mode.parentElement.hidden = (mode === chainMode || mode === autoChainMode) !== isChain;
-      cameraSurface.querySelector('.camera-modes').hidden = guided;
+      cameraSurface.querySelector('.camera-modes').hidden = guided || kind === 'training';
       const session = {kind, zone, stream: null, captures: [], target: null, autoChainRunning: false, stillAfter: 0,
         tracker: isChain ? window.createCameraTracker() : null};
       cameraSession = session;
@@ -1344,11 +1360,28 @@
       context.lineWidth = 3;
       context.strokeRect(...rect);
       $('guide-panel').hidden = false;
-      $('camera-status').textContent = `Area ${guide.index + 1} of ${guide.steps.length}. Move closer to the highlighted area and hold still.`;
+      const select = $('guide-target');
+      select.replaceChildren(...guide.steps.flatMap((target, index) => index < guide.index || target.card?.name ? [] :
+        [new Option(target.card?.guess || `${target.card ? 'Card' : 'Area'} ${index + 1}`, index)]));
+      select.hidden = select.options.length < 2;
+      $('camera-status').textContent = `Area ${guide.index + 1} of ${guide.steps.length}. Move closer to the highlight and hold still.` +
+        (select.hidden ? '' : ' Tap a box or choose another target.');
       shutter.setAttribute('aria-label', 'Capture close-up now');
       shutter.disabled = false;
       scheduleCameraOutlines(0);
     }
+    function selectGuideTarget(session, target) {
+      const {guide} = session;
+      const index = guide.steps.indexOf(target);
+      if (index < guide.index || guide.busy) return;
+      guide.steps.splice(index, 1);
+      guide.steps.splice(guide.index, 0, target);
+      guideStep(session);
+    }
+    $('guide-target').onchange = event => {
+      const session = cameraSession;
+      if (session?.guide) selectGuideTarget(session, session.guide.steps[Number(event.target.value)]);
+    };
     $('guide-overview').onclick = event => {
       const session = cameraSession;
       const guide = session?.guide;
@@ -1357,11 +1390,10 @@
       const rect = event.currentTarget.getBoundingClientRect();
       const point = [(event.clientX - rect.x) / rect.width, (event.clientY - rect.y) / rect.height];
       const steps = guide.steps.slice(guide.index);
-      const target = steps.find(step => step.card && !step.card.name && geometry.inside(step.card.box, point));
+      const target = steps.find(step => step.card && !step.card.name && geometry.inside(step.card.box, point)) ||
+        steps.find(step => !step.card && geometry.inside(step.box, point));
       if (!target) return;
-      guide.steps.splice(guide.steps.indexOf(target), 1);
-      guide.steps.splice(guide.index, 0, target);
-      guideStep(session);
+      selectGuideTarget(session, target);
     };
     $('guide-skip').onclick = () => {
       const session = cameraSession;
@@ -1405,6 +1437,27 @@
       }
     }
 
+    async function linkGuideCard(guide, card, frame, box, existing, current) {
+      const crop = await window.cardReviewCrop(card, frame, card.box).catch(() => null);
+      if (!current()) return false;
+      card.box = box;
+      card.linkedCloseup = true;
+      card.linkedCrop = crop;
+      if (existing) {
+        const index = guide.review.cards.indexOf(existing);
+        const region = guide.review.regions.find(item => item.owner === index && item.box === existing.box);
+        if (region) region.box = box;
+        Object.assign(card, {quantity: existing.quantity, initial: existing.initial});
+        guide.review.cards[index] = card;
+        for (const target of guide.steps) if (target.card === existing) target.card = card;
+      } else {
+        card.initial.selection = window.scanTrainingVideo.boxRecord(box);
+        guide.review.regions.push({box, owner: guide.review.cards.length});
+        guide.review.cards.push(card);
+      }
+      return true;
+    }
+
     async function checkGuideFrame(session, frame, manual = false) {
       const {guide, zone} = session;
       const step = guide.steps[guide.index];
@@ -1412,7 +1465,7 @@
       guide.lastProbe = performance.now();
       const current = () => cameraSession === session && step === guide.steps[guide.index];
       const geometry = window.boardGuide;
-      const alignment = guide.alignment?.align(frame);
+      const alignment = manual && step.card ? null : guide.alignment?.align(frame);
       const overTarget = alignment && geometry.inside(step.box, alignment.center, .08) &&
         geometry.area(alignment.coverage) <= .65;
       if (!manual && !overTarget) {
@@ -1425,10 +1478,14 @@
         if (!steady) return;
       }
       guide.busy = true;
+      shutter.disabled = true;
       $('guide-skip').disabled = true;
+      $('guide-target').disabled = true;
       try {
         const boxes = await window.detectCardBoxes(frame, {current});
         if (!current()) return;
+        liveOutlines = {width: frame.width, height: frame.height, boxes, captured: []};
+        drawCameraOutlines();
         let resolved = false;
         if (overTarget) {
           for (const box of boxes.slice(0, 10)) {
@@ -1441,38 +1498,24 @@
               .sort((a, b) => b.overlap - a.overlap);
             const [nearest, other] = overlaps;
             if (!manual && other && nearest.overlap - other.overlap < .10) continue;
-            const existing = manual && step.card && overlaps.some(({card}) => card === step.card) ? step.card : nearest?.card;
-            if (existing?.name) continue;
+            const existing = nearest?.card;
+            if (existing?.name || step.card && existing !== step.card) continue;
             const card = await readDetectedCard(frame, box, zone);
             if (!current()) return;
             if (!card.name) continue;
-            card.sourceBox = card.box;
-            card.box = mapped;
-            card.mappedFromCloseup = true;
-            if (existing) {
-              const index = guide.review.cards.indexOf(existing);
-              const region = guide.review.regions.find(item => item.owner === index && item.box === existing.box);
-              if (region) region.box = mapped;
-              guide.review.cards[index] = Object.assign(card, {quantity: existing.quantity});
-              if (existing === step.card) step.card = card;
-            } else {
-              guide.review.regions.push({box: mapped, owner: guide.review.cards.length});
-              guide.review.cards.push(card);
-            }
-            resolved = true;
+            if (await linkGuideCard(guide, card, frame, mapped, existing, current)) resolved = true;
           }
-        } else if (manual) {
-          const box = chooseChainBox(boxes, frame.width, frame.height);
+        }
+        if (manual && !resolved) {
+          const box = chooseChainBox(boxes, frame.width, frame.height) ||
+            (!overTarget ? (await findCameraCard(frame, current))[0] : null);
+          if (!current()) return;
           if (box) {
             const card = await readDetectedCard(frame, box, zone);
             if (!current()) return;
-            if (card.name && step.card) {
-              const index = guide.review.cards.indexOf(step.card);
-              if (index >= 0) {
-                step.card = guide.review.cards[index] = Object.assign(card, {box: step.card.box, mappedFromCloseup: true});
-                resolved = true;
-              }
-            } else if (card.name) {
+            if (step.card) {
+              resolved = await linkGuideCard(guide, card, frame, step.card.box, step.card, current);
+            } else if (!overTarget) {
               const source = await stageChainCard(frame, card.box).source;
               if (!current()) return;
               if (source) guide.extras.push({source, cards: [card], regions: [{box: card.box, owner: 0}], zone});
@@ -1480,7 +1523,8 @@
             }
           }
         }
-        if (step.card?.name || !step.card && (resolved || overTarget && !boxes.length)) {
+        if (!current()) return;
+        if (resolved || !step.card && overTarget && !boxes.length) {
           guide.index++;
           guideStep(session);
         } else {
@@ -1489,7 +1533,11 @@
         }
       } finally {
         guide.busy = false;
-        $('guide-skip').disabled = false;
+        if (cameraSession === session) {
+          shutter.disabled = false;
+          $('guide-skip').disabled = false;
+          $('guide-target').disabled = false;
+        }
       }
     }
 
@@ -1601,6 +1649,10 @@
     shutter.onclick = async () => {
       const session = cameraSession;
       if (!session || shutter.disabled) return;
+      if (session.kind === 'training') {
+        toggleTrainingRecording(session);
+        return;
+      }
       if (session.kind === 'guided') {
         if (!session.guide) await startBoardGuide(session);
         else {
@@ -2112,8 +2164,8 @@
         panel.append(heading);
         const choices = document.createElement('div');
         choices.className = 'choices';
-        const finish = ({name = '', tokenId, types} = {}) => {
-          Object.assign(card, {name, tokenId, tokenTypes: types, humanReviewed: Boolean(name)});
+        const finish = ({name = '', tokenId, types, tokenTypes = types} = {}) => {
+          Object.assign(card, {name, tokenId, tokenTypes, humanReviewed: Boolean(name)});
           card.guess = '';
           card.skipped = !name;
           syncNames(card);
@@ -2131,7 +2183,7 @@
           choices.append(button);
         }
         const index = selected;
-        const crop = window.cardReviewCrop(card, frame, card.box);
+        const crop = card.linkedCrop ? Promise.resolve(card.linkedCrop) : window.cardReviewCrop(card, frame, card.box);
         const adjust = document.createElement('button');
         adjust.type = 'button';
         adjust.className = 'adjust-edges';
@@ -2182,7 +2234,8 @@
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
               quantity: card.quantity, counters: card.counters, box: card.box, zone: card.zone, pileTitles: card.pileTitles,
               initial: card.initial, humanReviewed: card.humanReviewed && result.name === card.name,
-              geometryReviewed: true, rotationEdited: true, cropTurns: ((card.cropTurns || 0) + 1) % 4});
+              geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup,
+              cropTurns: ((card.cropTurns || 0) + 1) % 4});
             syncNames(cards[index]);
             renderReview();
             panel.querySelector('.rotate-card')?.focus();
@@ -2199,7 +2252,7 @@
         skip.className = 'discard-crop';
         skip.textContent = 'Not a card';
         skip.onclick = () => dismissCard(review, index, true);
-        panel.append(compareCards(crop, choices, rotate, adjust, skip));
+        panel.append(compareCards(crop, choices, rotate, adjust, skip, card.linkedCloseup));
         const rulesRead = card.candidates.find(item => item.name === active?.name && !item.tokenId)?.rulesRead;
         if (rulesRead) {
           const details = document.createElement('details');
@@ -2230,6 +2283,10 @@
       renderReview();
       if (focus) $('suggestions').querySelector('h3')?.focus();
       manualCrop.setFrame(frame, async (box, viewTurns) => {
+        if (!box.partial) {
+          const layout = window.cropRegionLayout(frame, box);
+          if (layout !== 'portrait') box.partial = layout;
+        }
         const turns = turnsFor(box, viewTurns);
         const card = await recognize(box, turns);
         if (!current()) return;
@@ -2286,16 +2343,50 @@
       context.fillText(label, 6, fontSize);
       context.restore();
     }
+    function toggleTrainingRecording(session) {
+      if (session.recording) {
+        shutter.disabled = true;
+        session.recording.recorder.stop();
+        return;
+      }
+      let recorder;
+      try {
+        recorder = new MediaRecorder(session.stream);
+        const chunks = [];
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onstop = () => {
+          if (cameraSession !== session) return;
+          closeCamera();
+          const file = new Blob(chunks, {type: recorder.mimeType});
+          if (file.size) void processTrainingVideo(file, session.zone);
+          else $('status').textContent = 'No video was recorded. Try again.';
+        };
+        recorder.onerror = () => {
+          if (cameraSession !== session) return;
+          closeCamera();
+          $('status').textContent = 'Recording stopped. Try again or choose a saved video.';
+        };
+        recorder.start(1000);
+        session.recording = {recorder};
+        shutter.setAttribute('aria-label', 'Stop recording and scan');
+        cameraSurface.toggleAttribute('data-auto-running', true);
+        $('camera-status').textContent = 'Recording. Move slowly so card faces stay visible.';
+      } catch (_) {
+        $('camera-status').textContent = 'Could not start recording. Try choosing a saved video.';
+      }
+    }
     $('cancel-video-scan').onclick = () => videoScan?.abort();
-    $('training-video').onchange = async event => {
+    $('training-video').onchange = event => {
       const file = event.target.files[0];
       if (!file) return;
       event.target.value = '';
+      void processTrainingVideo(file, selectedZone());
+    };
+    async function processTrainingVideo(file, zone) {
       if (videoScan) videoScan.abort();
       const controller = videoScan = new AbortController();
       const version = ++photoVersion;
       const current = () => version === photoVersion && videoScan === controller;
-      const zone = selectedZone();
       const tracker = window.createCameraTracker();
       photo = photoFrame = null;
       clearReview();
@@ -2305,7 +2396,7 @@
       let skipped = 0, failure = false;
       try {
         skipped = await window.scanTrainingVideo.visitVideo(file, controller.signal, async (frame, sample) => {
-          const active = () => current() && !controller.signal.aborted;
+          const active = () => current() && !sample.signal.aborted;
           if (!active()) return;
           $('status').textContent = `Scanning video frame ${sample.index + 1} of ${sample.count}…`;
           const detections = await detectPhoto(frame, active).catch(() => []);
@@ -2333,7 +2424,7 @@
       saveNewScan(next.flatMap(review => review.cards), zone);
       await showPendingOr(next[0]);
       if (version === photoVersion && (skipped || failure)) $('status').textContent += ' Some video frames could not be read.';
-    };
+    }
     $('upload').onchange = event => {
       const file = event.target.files[0];
       if (!file) return;

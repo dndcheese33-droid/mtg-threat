@@ -89,7 +89,8 @@ def check_upload(browser):
     page.locator("#upload").set_input_files(board_fixture())
     tower = page.get_by_role("button", name="Edit Command Tower · Graveyard", exact=True)
     expect(tower).to_be_visible(timeout=14000)
-    assert set(graveyard.input_value().splitlines()) == {"Rings of Brighthearth", "Sol Ring", "Command Tower"}
+    scanned = graveyard.input_value().splitlines()
+    assert set(scanned) == {"Rings of Brighthearth", "Sol Ring", "Command Tower"}, scanned
     expect(battlefield).to_have_value("Basalt Monolith")
 
     page.get_by_role("button", name="Edit Sol Ring · Graveyard", exact=True).click()
@@ -119,6 +120,7 @@ def check_upload(browser):
 
 def check_chain(browser):
     page = new_page(browser)
+    page.get_by_text("Other scan tools", exact=True).click()
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.34,.16,.32,.67]];
       window.splitVisibleCards = async (_, box) => [box];

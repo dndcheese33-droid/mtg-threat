@@ -149,10 +149,14 @@
   }
 
   const area = box => box[2] * box[3];
-  function overlap(a, b) {
+  function intersection(a, b) {
     const w = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
     const h = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-    return w * h / Math.max(1e-9, area(a) + area(b) - w * h);
+    return w * h;
+  }
+  function overlap(a, b) {
+    const shared = intersection(a, b);
+    return shared / Math.max(1e-9, area(a) + area(b) - shared);
   }
 
   function boxFeatures(candidate, votes) {
@@ -221,13 +225,14 @@
     const {cv} = await window.cardVision();
     if (current && !current()) return [];
     const candidates = verified(proposals(cv, boardCanvas(frame)), window.MTG_BOARD_BOX_VERIFIER);
-    const selected = [];
+    // A contour covering much of the frame can be the table or playmat.
+    const outlines = original.filter(box => area(box) <= .40);
+    const selected = [...outlines];
     for (const {box} of candidates) {
+      // Inner artwork and rules frames can look like cards to the verifier.
+      if (outlines.some(outline => intersection(box, outline) >= .80 * area(box))) continue;
       if (!selected.some(prior => overlap(box, prior) > .34)) selected.push(box);
       if (selected.length >= 32) break;
-    }
-    for (const box of original) {
-      if (selected.length < 32 && !selected.some(prior => overlap(box, prior) > .34)) selected.push(box);
     }
     return selected;
   };

@@ -35,6 +35,7 @@ def live_source(page, image):
 
     page.route("https://cdn.jsdelivr.net/npm/**", cached_runtime)
     page.goto((ROOT / "web/index.html").as_uri())
+    page.get_by_text("Other scan tools", exact=True).click()
     page.evaluate("""async source => {
       const photo = new Image(); photo.src = source; await photo.decode();
       window.previewBottoms = [];

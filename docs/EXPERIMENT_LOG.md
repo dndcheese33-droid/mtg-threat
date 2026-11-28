@@ -880,3 +880,19 @@ Edge now offers **Standard + crop retry**. For unresolved detections, it checks 
 The frozen simulated clean replay scored 13/14 top-1 and 14/14 top-5 in both modes. The original Sol Ring crops scored 21/21 for both ranks in both modes. Automatic confirmations matched exactly in both comparisons. The artwork scoring optimization kept all results identical on 20 paired queries across 50,293 references, including shortlist ranks. The median ranking call in Edge decreased from 11.73 to 10.54 ms. The browser option carries additional processing time on unresolved crops. Physical phone latency and other real card names remain unmeasured. [Per-crop scores and timing](../results/browser-crop-retry.json)
 
 The full Edge manual-crop run reproduced a missing synthetic click after a scroll in the loupe replay on both the previous and current builds. The fixture now checks rotation state with the keyboard before sampling the loupe's exact colors. The separate rotation replay still covers touch and mouse at 390 px.
+
+## Guided board detection and reviewed training export
+
+The browser board detector combines rotated contours with a verifier fitted on 9,505 candidate regions from 32 gated Hugging Face training boards. The cutoff was compared in five leave-table-group-out folds across the supplied JPEGs. Views of the same board stayed in the same fold. The complete-box comparison uses approximate manual annotations and IoU above .50. These are localization metrics.
+
+| Saved Edge replay | Rotated contours | Board detector |
+|---|---:|---:|
+| Substantially visible matches, six JPEGs | 4/93 | 23/93 |
+| Tight quadrilaterals | 3 | 18 |
+| Unmatched proposals | 8 | 10 |
+| Median board detection | 22 ms | 242 ms |
+| NexiGo matches | 10/10 | 10/10 |
+
+NexiGo retained the exact ten previous outlines with zero extra boxes. EDHBoard2 had no matches. The detector keeps the close-up path on the original Chain geometry. A containment check suppresses proposals inside detected cards. The guided scanner checks cropped camera frames against the photographed board with local feature registration and waits for stable alignment before placing new cards. The user can tap a target on the wide image or choose it from the list. The manual path keeps uncertain close-ups attached for review. Edge exercised both paths with fixture names and checked that each crop opens from the correct outline. [Per-photo measurements](../results/board-photo-boxes.json)
+
+Training videos are sampled every half second, or at wider intervals for clips longer than 30 seconds. The browser scans at most 60 frames and uses the capture tracker to reduce repeats. Review candidates are ordered by confidence. The export preserves human-confirmed names, geometry-only edits and rejected regions with video positions, original suggestions, final corners and rotation. Tests replay the export through the local importer and check that it is tagged as training data. Physical camera and phone validation are pending.

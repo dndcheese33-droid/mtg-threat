@@ -4,6 +4,8 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
+import sys
 from time import perf_counter
 
 import numpy as np
@@ -85,9 +87,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("training", nargs="+", type=Path, help="Cached gated-shard browser proposals.")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.out.exists():
         parser.error("The model export already exists")
+    if not args.worker:
+        try:
+            subprocess.run([sys.executable, __file__, *sys.argv[1:], "--worker"], timeout=60, check=True)
+        except subprocess.TimeoutExpired:
+            raise SystemExit("Board-box verifier fitting reached 60 seconds and was skipped")
+        return
     start = perf_counter()
     data = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(args.training)]
     if any(not entry["shard"].startswith("train-") for entry in data):
@@ -100,7 +109,7 @@ def main():
                         "proposal_sha256": sha256(path.read_bytes()).hexdigest()}
                        for path, entry in zip(sorted(args.training), data, strict=True)]
     payload = json.dumps(model, separators=(",", ":"))
-    with args.out.open("x", encoding="utf-8") as out:
+    with args.out.open("x", encoding="utf-8", newline="\n") as out:
         out.write("window.MTG_BOARD_BOX_VERIFIER = " + payload + ";\n")
     print(f"Fit {len(x)} proposals on {len(boards)} boards in {perf_counter() - start:.2f} s. "
           f"Model asset has {args.out.stat().st_size} bytes.")

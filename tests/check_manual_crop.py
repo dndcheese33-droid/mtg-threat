@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CORNERS = [(0.61, 0.22), (0.84, 0.30), (0.78, 0.80), (0.57, 0.72)]
 
 
+def open_crop_fixture(page):
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.locator("#scan-tools").evaluate("details => { details.open = true; }")
+    page.evaluate("() => { window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args); }")
+
+
 def photo():
     image = Image.new("RGB", (800, 500), "#ddd4be")
     draw = ImageDraw.Draw(image)
@@ -36,7 +42,7 @@ def move_handle(page, layer, handle, target):
 
 def check_crop(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
@@ -174,7 +180,7 @@ def check_crop(browser):
 
 def check_adjust(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
@@ -251,7 +257,7 @@ def check_adjust(browser):
 
 def check_crop_gestures(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.35, .22, .30, .56]];
@@ -364,7 +370,7 @@ def check_crop_gestures(browser):
 
 def check_rotated_adjust(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
@@ -430,7 +436,7 @@ def check_rotated_adjust(browser):
 
 def check_rules_submit(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844})
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [];
@@ -462,7 +468,7 @@ def check_rules_submit(browser):
 
 def check_manual_rotation(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [];
@@ -549,7 +555,7 @@ def check_manual_rotation(browser):
 def check_sideways_print(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     use_cached_ocr(page)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [];
       const match = window.matchCard;
@@ -589,7 +595,7 @@ def check_sideways_print(browser):
 
 def check_corner_loupe(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.route("https://cards.scryfall.io/**", lambda route: route.abort())
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .24, .23, .53]];
@@ -665,7 +671,7 @@ def check_corner_loupe(browser):
 
 def check_pending_upload(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70], [.6, .15, .25, .70]];
       window.splitVisibleCards = async (_, box) => [box];
@@ -714,7 +720,7 @@ def check_pending_upload(browser):
 def check_scan_summary(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
     page.route("https://**", lambda route: route.abort())
-    page.goto((ROOT / "web/index.html").as_uri())
+    open_crop_fixture(page)
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.05, .15, .24, .70], [.38, .15, .24, .70], [.71, .15, .24, .70]];
       window.splitVisibleCards = async (_, box) => [box];
@@ -724,8 +730,6 @@ def check_scan_summary(browser):
     }""")
     summary = page.get_by_role("button", name="Download scan summary", exact=True)
     assert summary.is_hidden()
-    page.locator("#scan-detector").select_option("rotated")
-    page.locator("#scan-matcher").select_option("partscan")
     page.locator("#upload").set_input_files(photo())
     page.get_by_role("button", name="Edit Sol Ring", exact=True).tap()
     page.get_by_role("button", name="Increase quantity").tap()
@@ -743,7 +747,7 @@ def check_scan_summary(browser):
         return json.loads(Path(result.path()).read_text(encoding="utf-8"))
 
     expected = {
-        "selectedSettings": {"detector": "rotated", "matcher": "partscan"},
+        "selectedSettings": {"detector": "board", "matcher": "standard"},
         "cards": [
             {"name": "Sol Ring", "status": "identified", "quantity": 2, "zone": "battlefield"},
             {"name": "Island", "status": "guess", "quantity": 1, "zone": "battlefield"},

@@ -1,0 +1,626 @@
+{
+  "scope": "Saved user-provided JPEGs and a previously saved webcam frame. Desktop Edge. Metrics describe box localization without identifying cards. The manual reference outlines are approximate, and the partial regions are review areas, sometimes grouped in stacks. Phone and live scanning were not tested.",
+  "training": {
+    "source": "gabraken/mtg-detection synthetic training data",
+    "proposal_count": 9505,
+    "boards": 32,
+    "shards": [
+      {
+        "shard": "train-00023-of-00045-34aec3431bcbfb62.parquet",
+        "offset": 23,
+        "boards": 8,
+        "proposal_sha256": "b6fde2ac246a01e692c7552a09291c0c4be749f5f306f95531a8e96d8794a801"
+      },
+      {
+        "shard": "train-00027-of-00045-4709e08ebef543a9.parquet",
+        "offset": 23,
+        "boards": 8,
+        "proposal_sha256": "169f730b0e9609a75d48cce48620e6f4f3681c6e2f4927eedd5b1891bd4a892b"
+      },
+      {
+        "shard": "train-00032-of-00045-8c45803a6e604e1c.parquet",
+        "offset": 23,
+        "boards": 8,
+        "proposal_sha256": "61fe71d4af44666c5274f61e612cecbf83b9591834d941a76872ec1e47f0f151"
+      },
+      {
+        "shard": "train-00040-of-00045-5cc0add7357c55de.parquet",
+        "offset": 23,
+        "boards": 8,
+        "proposal_sha256": "2fa5315e2b7ef859773513030605e356e3e8d1ef6864688a598ea38f9433ace8"
+      }
+    ]
+  },
+  "learned_only_leave_table_group_out": {
+    "cutoff": 0.42,
+    "duplicate_iou": 0.34,
+    "total": {
+      "complete": 93,
+      "matched": 19,
+      "tight_matches": 15,
+      "partial_regions": 31,
+      "partial_matches": 0,
+      "ignored": 3,
+      "unmatched": 5,
+      "proposals": 27
+    },
+    "folds": {
+      "fanned-deck-table": {
+        "rule": [
+          "blend",
+          0.42000000000000015,
+          0.34
+        ],
+        "development": {
+          "complete": 80,
+          "matched": 16,
+          "tight_matches": 12,
+          "partial_regions": 21,
+          "partial_matches": 0,
+          "ignored": 2,
+          "unmatched": 3,
+          "proposals": 21
+        },
+        "heldout": {
+          "complete": 13,
+          "matched": 3,
+          "tight_matches": 3,
+          "partial_regions": 10,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 2,
+          "proposals": 6
+        }
+      },
+      "red-blue-table": {
+        "rule": [
+          "blend",
+          0.42000000000000015,
+          0.34
+        ],
+        "development": {
+          "complete": 76,
+          "matched": 15,
+          "tight_matches": 13,
+          "partial_regions": 15,
+          "partial_matches": 0,
+          "ignored": 3,
+          "unmatched": 4,
+          "proposals": 22
+        },
+        "heldout": {
+          "complete": 17,
+          "matched": 4,
+          "tight_matches": 2,
+          "partial_regions": 16,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 5
+        }
+      },
+      "single-land-spread": {
+        "rule": [
+          "blend",
+          0.42000000000000015,
+          0.34
+        ],
+        "development": {
+          "complete": 81,
+          "matched": 15,
+          "tight_matches": 12,
+          "partial_regions": 31,
+          "partial_matches": 0,
+          "ignored": 3,
+          "unmatched": 5,
+          "proposals": 23
+        },
+        "heldout": {
+          "complete": 12,
+          "matched": 4,
+          "tight_matches": 3,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 4
+        }
+      },
+      "space-carpet": {
+        "rule": [
+          "blend",
+          0.42000000000000015,
+          0.34
+        ],
+        "development": {
+          "complete": 68,
+          "matched": 16,
+          "tight_matches": 13,
+          "partial_regions": 30,
+          "partial_matches": 0,
+          "ignored": 2,
+          "unmatched": 5,
+          "proposals": 23
+        },
+        "heldout": {
+          "complete": 25,
+          "matched": 3,
+          "tight_matches": 2,
+          "partial_regions": 1,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 0,
+          "proposals": 4
+        }
+      },
+      "woodland-table": {
+        "rule": [
+          "blend",
+          0.42000000000000015,
+          0.34
+        ],
+        "development": {
+          "complete": 67,
+          "matched": 14,
+          "tight_matches": 10,
+          "partial_regions": 27,
+          "partial_matches": 0,
+          "ignored": 2,
+          "unmatched": 3,
+          "proposals": 19
+        },
+        "heldout": {
+          "complete": 26,
+          "matched": 5,
+          "tight_matches": 5,
+          "partial_regions": 4,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 2,
+          "proposals": 8
+        }
+      }
+    }
+  },
+  "production_browser": {
+    "scope": "Manually traced outer card face or fitted sleeve outline in original JPEG pixel coordinates. Complete means an individual face with substantially visible content and all four corners on screen. Partial denotes a plausible exposed face whose edge or substantial content is covered, obscured by glare or clipped. Deck stacks, card backs, cases, phones, and a decorative insert are ignored. This is a geometric label set without card names.",
+    "labels_sha256": "15cf450232c6d0be99e3769e59aff607e857d70939b264cfdac133923ce372dc",
+    "detector_sha256": "404207aa86c32ce5d2bd844837580013201f1b1352bccacde34579da77365fa8",
+    "variant_sha256": {},
+    "one_to_one_box_iou_above": 0.5,
+    "tight_quad_iou_at_least": 0.7,
+    "summary": {
+      "standard": {
+        "med_ms": 25.1,
+        "complete": 93,
+        "matched": 0,
+        "tight_matches": 0,
+        "partial_regions": 31,
+        "partial_matches": 0,
+        "ignored": 0,
+        "unmatched": 7,
+        "proposals": 7
+      },
+      "rotated": {
+        "med_ms": 21.7,
+        "complete": 93,
+        "matched": 4,
+        "tight_matches": 3,
+        "partial_regions": 31,
+        "partial_matches": 0,
+        "ignored": 1,
+        "unmatched": 8,
+        "proposals": 13
+      },
+      "board": {
+        "med_ms": 241.8,
+        "complete": 93,
+        "matched": 23,
+        "tight_matches": 18,
+        "partial_regions": 31,
+        "partial_matches": 0,
+        "ignored": 4,
+        "unmatched": 10,
+        "proposals": 37
+      }
+    },
+    "board_module_sha256": {
+      "board-boxes.js": "ff53f9bd6d0668969888e8ce9d6004e307aa3403fbefd86787638eaabe7d6354",
+      "data/board-box-verifier.js": "2722b2a3767819c59cb75bde77a3213fe1b9f9eba3d1ca482c7ef6ba4bd984e3"
+    },
+    "arms": {
+      "standard": [
+        {
+          "file": "EDHBoard.jpg",
+          "group": "woodland-table",
+          "ms": 25.200000047683716,
+          "complete": 26,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 4,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard2.jpg",
+          "group": "red-blue-table",
+          "ms": 28,
+          "complete": 11,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 7,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard3.jpg",
+          "group": "space-carpet",
+          "ms": 25.299999952316284,
+          "complete": 25,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 1,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard4.jpg",
+          "group": "red-blue-table",
+          "ms": 24.700000047683716,
+          "complete": 6,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 9,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard5.jpg",
+          "group": "fanned-deck-table",
+          "ms": 25,
+          "complete": 13,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 10,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 2,
+          "proposals": 2
+        },
+        {
+          "file": "oneLand.jpg",
+          "group": "single-land-spread",
+          "ms": 21.700000047683716,
+          "complete": 12,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        }
+      ],
+      "rotated": [
+        {
+          "file": "EDHBoard.jpg",
+          "group": "woodland-table",
+          "ms": 26.90000009536743,
+          "complete": 26,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 4,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 1,
+          "proposals": 2
+        },
+        {
+          "file": "EDHBoard2.jpg",
+          "group": "red-blue-table",
+          "ms": 23.59999990463257,
+          "complete": 11,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 7,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard3.jpg",
+          "group": "space-carpet",
+          "ms": 20.299999952316284,
+          "complete": 25,
+          "matched": 4,
+          "tight_matches": 3,
+          "partial_regions": 1,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 4
+        },
+        {
+          "file": "EDHBoard4.jpg",
+          "group": "red-blue-table",
+          "ms": 19.700000047683716,
+          "complete": 6,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 9,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard5.jpg",
+          "group": "fanned-deck-table",
+          "ms": 22.799999952316284,
+          "complete": 13,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 10,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 4,
+          "proposals": 4
+        },
+        {
+          "file": "oneLand.jpg",
+          "group": "single-land-spread",
+          "ms": 20.600000143051147,
+          "complete": 12,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        }
+      ],
+      "board": [
+        {
+          "file": "EDHBoard.jpg",
+          "group": "woodland-table",
+          "ms": 330.19999980926514,
+          "complete": 26,
+          "matched": 5,
+          "tight_matches": 5,
+          "partial_regions": 4,
+          "partial_matches": 0,
+          "ignored": 2,
+          "unmatched": 3,
+          "proposals": 10
+        },
+        {
+          "file": "EDHBoard2.jpg",
+          "group": "red-blue-table",
+          "ms": 269.40000009536743,
+          "complete": 11,
+          "matched": 0,
+          "tight_matches": 0,
+          "partial_regions": 7,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 1
+        },
+        {
+          "file": "EDHBoard3.jpg",
+          "group": "space-carpet",
+          "ms": 238.70000004768372,
+          "complete": 25,
+          "matched": 7,
+          "tight_matches": 5,
+          "partial_regions": 1,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 0,
+          "proposals": 8
+        },
+        {
+          "file": "EDHBoard4.jpg",
+          "group": "red-blue-table",
+          "ms": 230.70000004768372,
+          "complete": 6,
+          "matched": 4,
+          "tight_matches": 2,
+          "partial_regions": 9,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 4
+        },
+        {
+          "file": "EDHBoard5.jpg",
+          "group": "fanned-deck-table",
+          "ms": 244.90000009536743,
+          "complete": 13,
+          "matched": 3,
+          "tight_matches": 3,
+          "partial_regions": 10,
+          "partial_matches": 0,
+          "ignored": 1,
+          "unmatched": 5,
+          "proposals": 9
+        },
+        {
+          "file": "oneLand.jpg",
+          "group": "single-land-spread",
+          "ms": 223.79999995231628,
+          "complete": 12,
+          "matched": 4,
+          "tight_matches": 3,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 1,
+          "proposals": 5
+        }
+      ]
+    }
+  },
+  "camera_fixture_guard": {
+    "scope": "Approximate prior labels on one saved NexiGo frame, converted from PNG to JPEG. Axis-aligned boxes only, so the tight quad count is diagnostic.",
+    "labels_sha256": "e0d033f5445b3b398e99074ea22abb46f5f4792b5fb4bf845a96b0042cba98f8",
+    "detector_sha256": "404207aa86c32ce5d2bd844837580013201f1b1352bccacde34579da77365fa8",
+    "variant_sha256": {},
+    "one_to_one_box_iou_above": 0.5,
+    "tight_quad_iou_at_least": 0.7,
+    "summary": {
+      "standard": {
+        "med_ms": 158,
+        "complete": 10,
+        "matched": 10,
+        "tight_matches": 4,
+        "partial_regions": 0,
+        "partial_matches": 0,
+        "ignored": 0,
+        "unmatched": 0,
+        "proposals": 10
+      },
+      "rotated": {
+        "med_ms": 159.4,
+        "complete": 10,
+        "matched": 10,
+        "tight_matches": 4,
+        "partial_regions": 0,
+        "partial_matches": 0,
+        "ignored": 0,
+        "unmatched": 0,
+        "proposals": 10
+      },
+      "board": {
+        "med_ms": 520,
+        "complete": 10,
+        "matched": 10,
+        "tight_matches": 4,
+        "partial_regions": 0,
+        "partial_matches": 0,
+        "ignored": 0,
+        "unmatched": 0,
+        "proposals": 10
+      }
+    },
+    "board_module_sha256": {
+      "board-boxes.js": "ff53f9bd6d0668969888e8ce9d6004e307aa3403fbefd86787638eaabe7d6354",
+      "data/board-box-verifier.js": "2722b2a3767819c59cb75bde77a3213fe1b9f9eba3d1ca482c7ef6ba4bd984e3"
+    },
+    "arms": {
+      "standard": [
+        {
+          "file": "nexigo-geometry-replay.jpg",
+          "group": "nexigo-saved",
+          "ms": 158,
+          "complete": 10,
+          "matched": 10,
+          "tight_matches": 4,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 10
+        }
+      ],
+      "rotated": [
+        {
+          "file": "nexigo-geometry-replay.jpg",
+          "group": "nexigo-saved",
+          "ms": 159.40000009536743,
+          "complete": 10,
+          "matched": 10,
+          "tight_matches": 4,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 10
+        }
+      ],
+      "board": [
+        {
+          "file": "nexigo-geometry-replay.jpg",
+          "group": "nexigo-saved",
+          "ms": 520,
+          "complete": 10,
+          "matched": 10,
+          "tight_matches": 4,
+          "partial_regions": 0,
+          "partial_matches": 0,
+          "ignored": 0,
+          "unmatched": 0,
+          "proposals": 10
+        }
+      ]
+    },
+    "same_legacy_quadrilaterals": true
+  },
+  "offline_native_transfer": {
+    "candidate": {
+      "med_ms": 888.816,
+      "complete": 93,
+      "matched": 22,
+      "tight_matches": 0,
+      "partial_regions": 31,
+      "partial_matches": 3,
+      "ignored": 0,
+      "unmatched": 9,
+      "proposals": 34
+    },
+    "previous": {
+      "med_ms": 516.785,
+      "complete": 93,
+      "matched": 7,
+      "tight_matches": 0,
+      "partial_regions": 31,
+      "partial_matches": 7,
+      "ignored": 0,
+      "unmatched": 20,
+      "proposals": 34
+    },
+    "standard": {
+      "med_ms": 102.918,
+      "complete": 93,
+      "matched": 4,
+      "tight_matches": 0,
+      "partial_regions": 31,
+      "partial_matches": 2,
+      "ignored": 1,
+      "unmatched": 26,
+      "proposals": 33
+    },
+    "rotated": {
+      "med_ms": 126.899,
+      "complete": 93,
+      "matched": 6,
+      "tight_matches": 0,
+      "partial_regions": 31,
+      "partial_matches": 2,
+      "ignored": 1,
+      "unmatched": 27,
+      "proposals": 36
+    },
+    "raw": {
+      "med_ms": 504.631,
+      "complete": 93,
+      "matched": 56,
+      "tight_matches": 0,
+      "partial_regions": 31,
+      "partial_matches": 12,
+      "ignored": 7,
+      "unmatched": 345,
+      "proposals": 420
+    }
+  }
+}
