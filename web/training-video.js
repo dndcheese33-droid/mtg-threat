@@ -108,11 +108,11 @@
     return {bbox: [...box], quad: box.quad || [[x,y], [x+w,y], [x+w,y+h], [x,y+h]], partial: box.partial || null};
   }
 
+  const hasLabel = card => card.notCard || !card.skipped && (card.humanReviewed || card.geometryReviewed);
   async function makeExport(reviews) {
     const frames = [];
     for (const review of reviews) {
-      const annotations = review.cards.filter(card => card.notCard ||
-        !card.skipped && (card.humanReviewed || card.geometryReviewed)).map(card => ({
+      const annotations = review.cards.filter(hasLabel).map(card => ({
         label: card.notCard ? 'not-a-card' : card.humanReviewed ? 'confirmed' : 'geometry-reviewed',
         name: card.notCard || !card.humanReviewed ? null : card.name,
         tokenId: card.humanReviewed && card.tokenId || null,
@@ -131,5 +131,5 @@
     return {version: 1, coordinateSpace: 'normalized image', frames};
   }
 
-  window.scanTrainingVideo = {visitVideo, encodedFrame, boxRecord, makeExport};
+  window.scanTrainingVideo = {visitVideo, encodedFrame, boxRecord, hasLabel, makeExport};
 })();

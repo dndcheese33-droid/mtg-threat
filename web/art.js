@@ -103,6 +103,7 @@
     }
     return indexes.get(key);
   }
+  window.prepareCardArtwork = () => loadIndex(false);
   window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false, query = descriptor(image)) => {
     const entries = await loadIndex(expanded);
     let ranked = artworkRanks(query, entries);
@@ -139,8 +140,9 @@
     }
     return best;
   }
-  window.matchArtworkViews = async views => {
-    const entries = await loadIndex(false);
+  window.matchArtworkViews = async (views, shortlist) => {
+    const index = await loadIndex(false);
+    const entries = shortlist ? index.filter(([name]) => shortlist.has(name)) : index;
     const leaders = new Map();
     for (const [image, penalty] of views) {
       for (const item of artworkRanks(descriptor(image), entries).slice(0, 2)) {

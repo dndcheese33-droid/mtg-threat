@@ -313,7 +313,7 @@
     return null;
   }
 
-  function* artworkCropViews(base, padded) {
+  function* artworkCropViews(base, padded, quick = false) {
     yield [base, 0];
     const view = document.createElement('canvas');
     view.width = 160;
@@ -325,6 +325,14 @@
       context.drawImage(padded, (padded.width - width) / 2 + dx * view.width,
         (padded.height - height) / 2 + dy * view.height, width, height, 0, 0, view.width, view.height);
     };
+    if (quick) {
+      for (const [x, y] of [[-.065, -.018], [.065, .018], [-.065, .018], [.065, -.018],
+        [-.045, 0], [.045, 0], [0, -.045], [0, .045]]) {
+        draw(x, y, 1);
+        yield [view, .012];
+      }
+      return;
+    }
     for (const [step, scales, penalty] of [[.083, [1], .012], [.062, [.87, 1.14], .029]]) {
       for (const dx of [-step, 0, step]) for (const dy of [-step, 0, step]) {
         if (dx === 0 && dy === 0) continue;
@@ -340,12 +348,12 @@
     }
   }
 
-  async function retryArtworkCrop(frame, box, oriented, turns, result) {
+  async function retryArtworkCrop(frame, box, oriented, turns, result, shortlist) {
     if (!box.quad || box.partial || box.stackFace) return result;
     try {
       const padded = await canonicalCrop(frame, box, false, .20);
-      const views = artworkCropViews(oriented, turns ? rotatedCrop(padded, turns) : padded);
-      const [lead, runnerUp] = await window.matchArtworkViews(views);
+      const views = artworkCropViews(oriented, turns ? rotatedCrop(padded, turns) : padded, Boolean(shortlist));
+      const [lead, runnerUp] = await window.matchArtworkViews(views, shortlist);
       if (lead?.score >= Math.max(.80, result.candidates[0]?.score || 0) &&
           lead.score - (runnerUp?.score || 0) >= .025) {
         const prior = result.candidates.find(item => item.name === lead.name);
@@ -411,15 +419,16 @@
       candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
   }
 
-  window.rotateCardMatch = async (crop, catalog, partial) => {
-    const rotated = rotatedCrop(crop, 1);
-    let result = await matchOrientedCrop(rotated, catalog, partial, true, true);
+  async function matchReviewCrop(crop, catalog, partial) {
+    let result = await matchOrientedCrop(crop, catalog, partial, true, true);
     if (!partial && !result.name) {
-      result = await matchRulesFallback(rotated, catalog, result);
+      result = await matchRulesFallback(crop, catalog, result);
     }
-    reviewCrops.set(result, rotated);
+    reviewCrops.set(result, crop);
     return result;
-  };
+  }
+  window.readReviewCard = matchReviewCrop;
+  window.rotateCardMatch = (crop, catalog, partial) => matchReviewCrop(rotatedCrop(crop, 1), catalog, partial);
 
   window.splitVisibleCards = async (frame, box) => {
     if (!box.quad || box.partial) return [box];
@@ -537,7 +546,8 @@
       ...result.candidates.filter(item => item !== art)].slice(0, 5)};
   }
 
-  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns) => {
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns, {quick = false} = {}) => {
+    const readText = ocr && !quick;
     const withCrop = (result, crop, turns = 0) => {
       if (ocr) {
         reviewCrops.set(result, crop);
@@ -549,8 +559,8 @@
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (Number.isInteger(explicitTurns)) {
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
-        let result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
-        if (ocr && !result.name) {
+        let result = await matchOrientedCrop(oriented, catalog, bbox.partial, readText, expanded);
+        if (readText && !result.name) {
           const repaired = await recoverNearbyCrop(frame, bbox, catalog, explicitTurns);
           if (repaired) return withCrop(repaired.result, repaired.crop, explicitTurns);
           if (expanded && !bbox.partial) result = await matchRulesFallback(oriented, catalog, result);
@@ -558,10 +568,10 @@
         return withCrop(result, oriented, explicitTurns);
       }
       if (bbox.partial) {
-        const result = await matchPartialCard(crop, catalog, bbox.partial, ocr);
+        const result = await matchPartialCard(crop, catalog, bbox.partial, readText);
         return withCrop(result, crop);
       }
-      let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
+      let primary = await window.matchCard(crop, catalog, readText, false, expanded);
       if (primary.name || !ocr) return withCrop(primary, crop);
 
       let oriented = crop;
@@ -570,7 +580,7 @@
       const rotatedToken = window.matchTokenArtwork(inverted)[0];
       const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
       if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + .02) {
-        const result = await window.matchCard(inverted, catalog, true, false, expanded);
+        const result = await window.matchCard(inverted, catalog, readText, false, expanded);
         if (result.name) return withCrop(result, inverted, 2);
         if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
           primary = result;
@@ -583,7 +593,7 @@
       inner.height = crop.height;
       inner.getContext('2d').drawImage(oriented, crop.width * .035, crop.height * .03,
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
-      const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
+      const alternate = await window.matchCard(inner, catalog, readText, true, expanded).catch(() => null);
       const turns = oriented === inverted ? 2 : 0;
       if (alternate?.name) return withCrop(alternate, inner, turns);
       const [lead, runnerUp] = primary.candidates;
@@ -605,6 +615,14 @@
       if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
           await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
+      if (quick) {
+        if (!merged.name && !merged.candidates[0]?.tokenId &&
+            Math.min(bbox[2] * frame.width, bbox[3] * frame.height) >= 120) {
+          const shortlist = new Set(merged.candidates.filter(item => !item.tokenId).map(item => item.name));
+          if (shortlist.size > 1) merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged, shortlist);
+        }
+        return withCrop(merged, oriented, turns);
+      }
       if (!merged.name) {
         const repaired = await recoverNearbyCrop(frame, bbox, catalog, turns);
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);

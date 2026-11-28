@@ -896,3 +896,18 @@ The browser board detector combines rotated contours with a verifier fitted on 9
 NexiGo retained the exact ten previous outlines with zero extra boxes. EDHBoard2 had no matches. The detector keeps the close-up path on the original Chain geometry. A containment check suppresses proposals inside detected cards. The guided scanner checks cropped camera frames against the photographed board with local feature registration and waits for stable alignment before placing new cards. The user can tap a target on the wide image or choose it from the list. The manual path keeps uncertain close-ups attached for review. Edge exercised both paths with fixture names and checked that each crop opens from the correct outline. [Per-photo measurements](../results/board-photo-boxes.json)
 
 Training videos are sampled every half second, or at wider intervals for clips longer than 30 seconds. The browser scans at most 60 frames and uses the capture tracker to reduce repeats. Review candidates are ordered by confidence. The export preserves human-confirmed names, geometry-only edits and rejected regions with video positions, original suggestions, final corners and rotation. Tests replay the export through the local importer and check that it is tagged as training data. Physical camera and phone validation are pending.
+
+## Guided capture turnaround and overlapping cards
+
+Desktop Edge replayed ten simulated development crops built from two indexed Construct tokens, The Reality Chip, and Deadeye Navigator. The set included four simulated attachments and two crops of Deadeye Navigator with blur and shifted corners. The Standard arm used a 300 ms OCR stub that returned no text. Warm medians exclude the first crop, which includes loading the artwork index. The timing covers recognition after a crop is available.
+
+| Simulated fixture measure | Standard | Guided |
+|---|---:|---:|
+| Correct first suggestion | 8/10 | 9/10 |
+| Automatically named | 5/10 | 5/10 |
+| Median recognition after first crop | 1,016 ms | 99 ms |
+| OCR calls during recognition | 17 | 0 |
+
+The shifted Deadeye Navigator crop moved from second to first. Both guided Deadeye Navigator crops with shifted corners stayed in review. Construct was the first suggestion on three of four attached-token crops in both arms. The fourth attachment still needs manual review. The timing comparison simulates OCR wait and uses desktop Edge.
+
+The duplicate fixture started with separate boxes mislabeled as The Reality Chip and a third repeat of the actual card's outline. Cleanup kept both distinct boxes, removed the weaker repeat, and supported undo and correction to Construct. The area capture fixture kept two detected cards even after registration failed. Edge also verified that an exact token title can be offered as a review choice, and that ordinary guided review hides the training-data download.

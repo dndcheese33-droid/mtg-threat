@@ -69,3 +69,5 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - Commander counts cover the three sampled EDHREC profiles and the local published-deck corpus. Broader EDHREC coverage needs a permitted aggregate snapshot. [EDHREC terms](https://edhrec.com/terms)
 
 - The combined `tests/check_web_replay.py` run reached the 60-second limit and was skipped. Its capture, saved-photo, upload, review, and table checks completed in separate runs.
+
+- One of four simulated attached Construct crops still missed the token in artwork matching. The user's phone scene and exact printing have yet to be replayed. Different boxes stay available for correction.

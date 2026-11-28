@@ -248,6 +248,8 @@ def check_chain_scan(browser):
       const names = ['Sol Ring', 'Sol Ring', 'Command Tower', 'Command Tower', tokenName, tokenName,
         'Arcane Signet', 'Arcane Signet', ''];
       const boxes = names.map((_, i) => [(i % 5) * .2 + .02, Math.floor(i / 5) * .45 + .05, .15, .33]);
+      boxes[1] = [.024, .054, .15, .33];
+      boxes[7] = [.224, .504, .15, .33];
       window.detectCardBoxes = async () => boxes;
       window.orientBoardFrame = (frame, boxes) => ({frame, boxes});
       window.recognizeCardBox = async (_, box) => {
@@ -258,7 +260,7 @@ def check_chain_scan(browser):
     }""")
     mass.click()
     dialog.get_by_role("button", name="Take photo", exact=True).click()
-    cleanup = page.get_by_role("button", name="Remove duplicates (keep lands and tokens)", exact=True)
+    cleanup = page.get_by_role("button", name="Remove duplicate boxes", exact=True)
     cleanup.wait_for()
     signets = page.get_by_role("button", name="Edit Arcane Signet", exact=True)
     signets.nth(1).click()
