@@ -26,14 +26,23 @@
     return box;
   }
 
-  function boxCorners(box, frame) {
-    const [x, y, width, height] = box;
-    const points = (box.quad || [[x, y], [x + width, y], [x + width, y + height], [x, y + height]])
-      .map(point => [...point]);
+  function rotatePoint([x, y], turns) {
+    switch (turns) {
+      case 1: return [1 - y, x];
+      case 2: return [1 - x, 1 - y];
+      case 3: return [y, 1 - x];
+      default: return [x, y];
+    }
+  }
+
+  function boxCorners(box, width, height, turns) {
+    const [x, y, boxWidth, boxHeight] = box;
+    const points = (box.quad || [[x, y], [x + boxWidth, y], [x + boxWidth, y + boxHeight], [x, y + boxHeight]])
+      .map(point => rotatePoint(point, turns));
     const center = centerOf(points);
     const angle = ([px, py]) => Math.atan2(py - center[1], px - center[0]);
     points.sort((a, b) => angle(a) - angle(b));
-    const distance = ([px, py]) => px * frame.width + py * frame.height;
+    const distance = ([px, py]) => px * width + py * height;
     const first = points.reduce((best, point, i) => distance(point) < distance(points[best]) ? i : best, 0);
     return [...points.slice(first), ...points.slice(0, first)];
   }
@@ -45,6 +54,7 @@
 
   window.createManualCropEditor = ({layer, start, actions, submit, cancel, status, targets}) => {
     const viewport = layer.parentElement;
+    const stage = viewport.parentElement;
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
     const bestGuess = actions.querySelector('#crop-best-guess');
@@ -102,10 +112,15 @@
         handle.style.left = `${100 * x}%`;
         handle.style.top = `${100 * y}%`;
       });
-      const box = cropBox(points, session.frame);
+      const box = sourceBox(draft);
       submit.disabled = !box;
       outline.classList.toggle('invalid', !box);
       return box;
+    }
+
+    function sourceBox({points, turns}) {
+      const original = turns ? points.map(point => rotatePoint(point, 4 - turns)) : points;
+      return cropBox(original, session.frame);
     }
 
     function settleZoom() {
@@ -129,6 +144,7 @@
       const editing = Boolean(draft);
       const changed = viewport.hidden === editing;
       viewport.hidden = actions.hidden = !editing;
+      stage.classList.toggle('crop-editing', editing);
       start.hidden = editing || !session;
       targets.inert = editing;
       if (!editing) {
@@ -150,18 +166,18 @@
     }
 
     function pointerPosition(event) {
-      const {width, height} = session.frame;
+      const {width, height} = draft;
       return [(event.clientX - pointerRect.left) * width / pointerRect.width,
         (event.clientY - pointerRect.top) * height / pointerRect.height];
     }
 
     function pixelCorners() {
-      const {width, height} = session.frame;
+      const {width, height} = draft;
       return draft.points.map(([x, y]) => [x * width, y * height]);
     }
 
     function moveCrop(points, dx, dy) {
-      const {width, height} = session.frame;
+      const {width, height} = draft;
       const [left, top, cropWidth, cropHeight] = pointBounds(points);
       // A single translation fits all the corners without changing the crop's shape.
       const shiftX = Math.max(-left, Math.min(width - left - cropWidth, dx));
@@ -194,7 +210,7 @@
         return [dx * cos - dy * sin, dx * sin + dy * cos];
       });
       const [,, cropWidth, cropHeight] = pointBounds(rotated);
-      const {width, height} = session.frame;
+      const {width, height} = draft;
       const scale = Math.min(width / cropWidth, height / cropHeight,
         Math.max(pinch.minimumScale, current.span / pinch.span));
       moveCrop(rotated.map(([x, y]) => [x * scale, y * scale]), ...current.center);
@@ -220,7 +236,7 @@
       const nearest = points.reduce((best, point, i) => toPointer(point) < toPointer(points[best]) ? i : best, 0);
       const centerDistance = toPointer(centerOf(points));
       // When a crop is small, a corner's large touch target can overlap its center.
-      const atCenter = centerDistance < Math.min(toPointer(points[nearest]), 14 * session.frame.width / pointerRect.width);
+      const atCenter = centerDistance < Math.min(toPointer(points[nearest]), 14 * draft.width / pointerRect.width);
       if (handles.includes(event.target) && !atCenter) {
         selectCorner(nearest);
         drag = {index: nearest, mode: 'corner'};
@@ -248,7 +264,7 @@
       }
       const {index, mode} = drag;
       const scale = mode === 'corner' && !event.shiftKey ? 1 : .25;
-      const {width, height} = session.frame;
+      const {width, height} = draft;
       const [x, y] = draft.points[index];
       moveCorner(index, x + dx * scale / width, y + dy * scale / height);
     };
@@ -277,21 +293,31 @@
         const [dx, dy] = direction[event.key];
         const [x, y] = draft.points[i];
         const scale = event.shiftKey ? 10 : 1;
-        moveCorner(i, x + dx * scale / session.frame.width, y + dy * scale / session.frame.height);
+        moveCorner(i, x + dx * scale / draft.width, y + dy * scale / draft.height);
         clearTimeout(zoomTimer);
         zoomTimer = setTimeout(settleZoom, 150);
       };
     });
 
-    function openCrop(points, scan, trigger, {guess, preview} = {}) {
-      draft = {points, scan, trigger, preview};
-      session.frame.setAttribute('aria-hidden', 'true');
-      layer.prepend(session.frame);
+    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0} = {}) {
+      const turns = ((quarterTurns % 4) + 4) % 4;
+      const {frame} = session;
+      const sideways = turns % 2;
+      const width = sideways ? frame.height : frame.width;
+      const height = sideways ? frame.width : frame.height;
+      draft = {points: boxCorners(box, width, height, turns), turns, width, height, scan, trigger, preview};
+      viewport.style.setProperty('--frame-aspect', width / height);
+      layer.style.setProperty('--source-width', `${100 * frame.width / width}%`);
+      layer.style.setProperty('--source-height', `${100 * frame.height / height}%`);
+      layer.style.setProperty('--source-angle', `${90 * turns}deg`);
+      layer.classList.toggle('rotated-photo', Boolean(turns));
+      frame.setAttribute('aria-hidden', 'true');
+      layer.prepend(frame);
       settleZoom();
       syncVisibility();
-      const box = draw();
+      const selection = draw();
       showGuess(guess);
-      if (!guess) queuePreview(box);
+      if (!guess) queuePreview(selection);
       actions.scrollIntoView({block: 'nearest'});
       handles[0].focus({preventScroll: true});
     }
@@ -300,9 +326,7 @@
       const {frame, scan, preview} = session;
       const halfHeight = Math.min(.275, .36 * frame.width / frame.height / .714);
       const halfWidth = halfHeight * frame.height / frame.width * .714;
-      const points = [[.5 - halfWidth, .5 - halfHeight], [.5 + halfWidth, .5 - halfHeight],
-        [.5 + halfWidth, .5 + halfHeight], [.5 - halfWidth, .5 + halfHeight]];
-      openCrop(points, scan, start, {preview});
+      openCrop([.5 - halfWidth, .5 - halfHeight, 2 * halfWidth, 2 * halfHeight], scan, start, {preview});
     };
 
     cancel.onclick = () => {
@@ -315,7 +339,7 @@
     submit.onclick = async () => {
       const active = session;
       const submitted = draft;
-      const box = cropBox(submitted.points, active.frame);
+      const box = sourceBox(submitted);
       if (!box) return;
       start.disabled = true;
       draft = null;
@@ -342,13 +366,12 @@
         if (previous?.frame.parentElement === layer) previous.frame.remove();
         session = {frame, scan, preview, onEditing};
         draft = null;
-        viewport.style.setProperty('--frame-aspect', frame.width / frame.height);
         start.disabled = false;
         syncVisibility(previous);
       },
       edit(box, scan, trigger, options) {
         if (!session || start.disabled || draft) return false;
-        openCrop(boxCorners(box, session.frame), scan, trigger, options);
+        openCrop(box, scan, trigger, options);
         return true;
       },
       reset() {

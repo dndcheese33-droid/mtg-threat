@@ -3,6 +3,7 @@
   "short_name": "iTyrant",
   "start_url": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#101815",
   "theme_color": "#13211d"
 }

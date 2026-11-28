@@ -83,6 +83,10 @@ def check_chain_scan(browser):
         overlay.getContext('2d').getImageData(0, 0, overlay.width, overlay.height).data.some((v, i) => i % 4 === 3 && v);
     }""")
     capture("red", "Sol Ring", 1)
+    dialog.get_by_text("Auto Chain Scan", exact=True).click()
+    assert dialog.get_by_role("radio", name="Auto Chain Scan", exact=True).is_checked()
+    assert dialog.get_by_text("1 card captured.", exact=False).is_visible()
+    dialog.get_by_text("Chain Scan", exact=True).click()
     capture("green", "Arcane Signet", 2)
     done.click()
     dialog.wait_for(state="hidden")

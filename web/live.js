@@ -224,10 +224,12 @@
     return {name, candidates};
   }
 
+  const matchOrientedCrop = (crop, catalog, partial, ocr, expanded) => partial ?
+    matchPartialCard(crop, catalog, partial, ocr) : window.matchCard(crop, catalog, ocr, false, expanded);
+
   window.rotateCardMatch = async (crop, catalog, partial) => {
     const rotated = rotatedCrop(crop, 1);
-    const result = partial ? await matchPartialCard(rotated, catalog, partial) :
-      await window.matchCard(rotated, catalog, true);
+    const result = await matchOrientedCrop(rotated, catalog, partial, true, true);
     reviewCrops.set(result, rotated);
     return result;
   };
@@ -348,13 +350,21 @@
       ...result.candidates.filter(item => item !== art)].slice(0, 5)};
   }
 
-  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
-    const withCrop = (result, crop) => {
-      if (ocr) reviewCrops.set(result, crop);
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns) => {
+    const withCrop = (result, crop, turns = 0) => {
+      if (ocr) {
+        reviewCrops.set(result, crop);
+        result.cropTurns = turns;
+      }
       return result;
     };
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
+      if (Number.isInteger(explicitTurns)) {
+        const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
+        const result = await matchOrientedCrop(oriented, catalog, bbox.partial, ocr, expanded);
+        return withCrop(result, oriented, explicitTurns);
+      }
       if (bbox.partial) {
         const result = await matchPartialCard(crop, catalog, bbox.partial, ocr);
         return withCrop(result, crop);
@@ -369,7 +379,7 @@
       const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
       if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + .02) {
         const result = await window.matchCard(inverted, catalog, true, false, expanded);
-        if (result.name) return withCrop(result, inverted);
+        if (result.name) return withCrop(result, inverted, 2);
         if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
           primary = result;
           oriented = inverted;
@@ -382,7 +392,8 @@
       inner.getContext('2d').drawImage(oriented, crop.width * .035, crop.height * .03,
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
       const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
-      if (!alternate || alternate.name) return withCrop(alternate || primary, alternate?.name ? inner : oriented);
+      const turns = oriented === inverted ? 2 : 0;
+      if (!alternate || alternate.name) return withCrop(alternate || primary, alternate?.name ? inner : oriented, turns);
       const [lead, runnerUp] = primary.candidates;
       const [other, otherRunnerUp] = alternate.candidates;
       // Agreeing, separated appearance matches survive a small change to the
@@ -401,7 +412,7 @@
       if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
           await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
-      return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented);
+      return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented, turns);
     } catch (_) { return {name: '', candidates: []}; }
   };
 })();

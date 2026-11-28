@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vfa402949</title>
+  <title>iTyrant · v719f6c70</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -41,11 +41,15 @@
       background: transparent; pointer-events: auto; }
     #frozen-boxes button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); }
     #manual-crop-viewport { z-index: 1; overflow: hidden; border-radius: 10px; }
+    .frozen-view.crop-editing #frozen { display: none !important; }
+    #manual-crop-viewport:not([hidden]) { position: relative; inset: auto; transform: none; margin: .75rem auto; }
     #manual-crop { position: absolute; top: var(--crop-top, 0%); left: var(--crop-left, 0%);
       width: calc(100% * var(--crop-zoom, 1)); height: calc(100% * var(--crop-zoom, 1));
       pointer-events: auto; touch-action: none; }
     #manual-crop > canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
       margin: 0; border-radius: 0; pointer-events: none; }
+    #manual-crop.rotated-photo > canvas { inset: auto; top: 50%; left: 50%; width: var(--source-width);
+      height: var(--source-height); transform: translate(-50%, -50%) rotate(var(--source-angle)); }
     #manual-crop.corner-selected { cursor: crosshair; }
     .manual-crop-outline { position: absolute; inset: 0; background: rgb(245 198 95 / .35); cursor: move; }
     .manual-crop-outline.invalid { background: rgb(255 108 108 / .35); }
@@ -97,17 +101,6 @@
     #shutter { position: absolute; bottom: var(--camera-bottom); left: 50%; transform: translateX(-50%);
       width: var(--shutter-size); height: var(--shutter-size); border: 2px solid #fff; padding: .3rem; border-radius: 50%;
       background: rgb(255 255 255 / .7); background-clip: content-box; }
-    @media (orientation: landscape) {
-      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) .camera-controls { padding-bottom: var(--camera-bottom); }
-      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) #shutter {
-        top: 50%; bottom: auto; transform: translateY(-50%); }
-      #camera-surface[data-shutter-edge="left"] #shutter { left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); }
-      #camera-surface[data-shutter-edge="right"] #shutter { left: auto; right: max(.75rem, calc(env(safe-area-inset-right) + .35rem)); }
-    }
-    @media (orientation: portrait) {
-      #camera-surface[data-shutter-edge="top"] .camera-controls { padding-bottom: var(--camera-bottom); }
-      #camera-surface[data-shutter-edge="top"] #shutter { top: max(.75rem, calc(env(safe-area-inset-top) + .35rem)); bottom: auto; }
-    }
     #shutter:active { background-color: #fff; }
     #shutter:disabled { opacity: .45; cursor: wait; }
     #camera-surface[data-auto-running] #shutter { display: grid; place-items: center; background-color: rgb(0 0 0 / .55); }
@@ -178,10 +171,10 @@
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { --page-padding: 1.5rem; } }
     @media (orientation: landscape) and (min-width: 600px) {
-      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-controls {
+      .camera-controls {
         grid-template: "status status status" auto ". . modes" var(--shutter-size) / minmax(0, 1fr) var(--shutter-size) minmax(0, 1fr);
         padding-bottom: var(--camera-bottom); }
-      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-modes { justify-self: start; margin-left: .35rem; }
+      .camera-modes { justify-self: start; margin-left: .35rem; }
     }
     @media (max-width: 520px) {
       body { --page-padding: .75rem; }
@@ -193,7 +186,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vfa402949</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v719f6c70</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -224,7 +217,7 @@
         <button id="shutter" type="button" aria-label="Take photo" disabled></button>
       </div>
     </dialog>
-    <p id="camera-install" hidden>In Safari’s Page Menu, tap Hide Toolbar. Tap the bottom of the screen to bring it back. To open without the toolbar, choose Share, Add to Home Screen, then Open as Web App.</p>
+    <p id="camera-install" hidden>For a portrait view without Safari’s toolbar, add iTyrant to your Home Screen as a web app. Turn on Portrait Orientation Lock in Control Center to keep the view upright.</p>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
@@ -333,7 +326,10 @@
     const cameraOutlines = $('camera-outlines');
     let outlineTimer = null, outlineVersion = 0, detectingOutlines = false, liveOutlines = null;
     const cameraResize = new ResizeObserver(drawCameraOutlines);
-    const screenOrientation = window.screen.orientation;
+    async function preferPortrait() {
+      try { await window.screen.orientation?.lock?.('portrait-primary'); } catch (_) { /* The browser manages orientation. */ }
+    }
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) void preferPortrait();
     const massMode = $('mode-photo'), autoscan = $('mode-autoscan');
     const chainMode = $('mode-chain'), autoChainMode = $('mode-auto-chain');
     const modes = [massMode, autoscan, chainMode, autoChainMode];
@@ -880,29 +876,15 @@
     function sizeCameraViewport() {
       cameraView.style.setProperty('--camera-height', `${window.visualViewport.height}px`);
     }
-    function placeCameraShutter() {
-      const screenAngle = screenOrientation?.angle;
-      const legacyAngle = window.orientation;
-      // Early iPhone versions of Screen Orientation reversed the two landscape angles.
-      const angle = Math.abs(legacyAngle) === 90 || !Number.isFinite(screenAngle) ? legacyAngle : screenAngle;
-      const edge = {90: 'right', 180: 'top', 270: 'left', '-90': 'left'}[angle];
-      if (edge) cameraSurface.dataset.shutterEdge = edge;
-      else delete cameraSurface.dataset.shutterEdge;
-    }
     function cameraViewport(open) {
       document.documentElement.classList.toggle('camera-open', open);
       if (open) {
-        placeCameraShutter();
         cameraResize.observe(video);
         video.addEventListener('resize', cameraSourceResized);
-        screenOrientation?.addEventListener('change', placeCameraShutter);
-        window.addEventListener('orientationchange', placeCameraShutter);
       } else {
         cameraResize.disconnect();
         video.removeEventListener('resize', cameraSourceResized);
         clearCameraOutlines();
-        screenOrientation?.removeEventListener('change', placeCameraShutter);
-        window.removeEventListener('orientationchange', placeCameraShutter);
       }
       if (window.visualViewport) {
         if (open) {
@@ -987,6 +969,7 @@
         if (document.fullscreenEnabled && cameraSurface.requestFullscreen && !document.fullscreenElement) {
           void cameraSurface.requestFullscreen({navigationUI: 'hide'}).then(() => {
             if (cameraSession !== session && document.fullscreenElement === cameraSurface) return document.exitFullscreen();
+            if (cameraSession === session) return preferPortrait();
           }).catch(() => {});
         }
         const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'},
@@ -1221,8 +1204,9 @@
         scheduleCameraOutlines(0);
       }
     };
-    async function readScanCard(frame, box) {
-      const result = await window.recognizeCardBox(frame, box, catalog, true).catch(() => ({name: '', candidates: []}));
+    async function readScanCard(frame, box, turns) {
+      const result = await window.recognizeCardBox(frame, box, catalog, true, true, turns)
+        .catch(() => ({name: '', candidates: []}));
       return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
         quantity: 1, counters: new Map(), box, pileTitles: 0});
     }
@@ -1308,10 +1292,10 @@
       const current = () => activeReview === review && photoVersion === version;
       showFrozen(frame);
       $('continue-chain').hidden = false;
-      const recognize = box => readScanCard(frame, box);
-      const previewGuess = async box => {
+      const recognize = (box, turns) => readScanCard(frame, box, turns);
+      const previewGuess = async (box, turns) => {
         if (!current()) return '';
-        const result = await window.recognizeCardBox(frame, box, catalog, false, false);
+        const result = await window.recognizeCardBox(frame, box, catalog, false, false, turns);
         return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
       };
       const updateStatus = () => countStatus(scanCards(), reviewFrames.reduce((sum, item) => sum + item.regions.length, 0));
@@ -1451,13 +1435,26 @@
         adjust.textContent = 'Adjust edges';
         const cropMode = box => Object.assign(box, {partial: card.box.partial,
           stackFace: card.box.stackFace, stackInverted: card.box.stackInverted});
+        const turns = card.rotationEdited ? card.cropTurns : undefined;
+        const topEdgeTurns = box => {
+          if (!box.quad) return 0;
+          const [[x, y], [right, bottom]] = window.cardOutline(box, frame.width, frame.height);
+          return Math.round(Math.atan2(bottom - y, right - x) / (Math.PI / 2));
+        };
+        const stackTurns = card.box.stackInverted ? 2 : 0;
+        const editorTurns = Number.isInteger(turns) ? (4 + turns - topEdgeTurns(card.box) + stackTurns) % 4 : 0;
+        // A changed quad can have a different canonical top edge.
+        const turnsFor = box => Number.isInteger(turns) ? (4 + editorTurns + topEdgeTurns(box) - stackTurns) % 4 : undefined;
         adjust.onclick = () => manualCrop.edit(card.box, async box => {
-          const updated = await recognize(cropMode(box));
+          const adjustedBox = cropMode(box);
+          const adjustedTurns = turnsFor(adjustedBox);
+          const updated = await recognize(adjustedBox, adjustedTurns);
           if (!current() || cards[index] !== card || card.skipped) return;
           // An uncertain re-scan can still offer choices for the edited crop.
           if (!updated.name && card.name) Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
           if (updated.name) updated.guess = '';
-          Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles});
+          Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles,
+            rotationEdited: card.rotationEdited, cropTurns: adjustedTurns ?? updated.cropTurns});
           const row = scanBoardRows.get(card.box);
           if (row) {
             scanBoardRows.delete(card.box);
@@ -1470,7 +1467,7 @@
           if (selected === index) openCard(index);
           else renderReview();
         }, adjust, {guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
-          preview: box => previewGuess(cropMode(box))});
+          preview: box => previewGuess(cropMode(box), turnsFor(box)), quarterTurns: editorTurns});
         const rotate = document.createElement('button');
         rotate.type = 'button';
         rotate.className = 'rotate-card';
@@ -1482,7 +1479,8 @@
             const result = await window.rotateCardMatch(await crop, catalog, card.box.partial);
             if (!current() || !panel.contains(rotate)) return;
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
-              quantity: card.quantity, counters: card.counters, box: card.box, pileTitles: card.pileTitles});
+              quantity: card.quantity, counters: card.counters, box: card.box, pileTitles: card.pileTitles,
+              rotationEdited: true, cropTurns: ((card.cropTurns || 0) + 1) % 4});
             syncNames(cards[index]);
             renderReview();
             panel.querySelector('.rotate-card')?.focus();

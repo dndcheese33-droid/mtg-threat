@@ -403,3 +403,9 @@ The offline proposal verifier improved box precision from 49.8% to 78.8% on 90 t
 ### Separate camera modes and captured-card tracking
 
 Mass Scan and Chain Scan have separate side-by-side launch buttons and each camera shows its own manual and automatic modes. Chain Scan keeps captured regions grey during short pans and removes their colored outlines. Auto Chain Scan waits for stable regions and can use permitted iPhone motion readings to pause staging during brisk movement. The Edge replay covered mode isolation, manual-to-auto behavior, captured-card suppression, and the motion pause with simulated frames and sensor events.
+
+### Portrait camera layout
+
+The shutter stays centered at the bottom of the camera viewport. The installed site declares an upright portrait preference and requests it where the browser supports orientation locking. On iPhone, Portrait Orientation Lock is the device-level control. Opening the site as a Home Screen web app hides the Safari toolbar.
+
+Adjust edges uses the card preview’s quarter-turn rotation. Corner edits map back to the original photo, and preview matching and rescanning keep the chosen orientation. Edge replay covered editing a rotated selection, correcting its original-source geometry and reopening the saved crop.

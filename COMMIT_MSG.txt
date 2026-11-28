@@ -1,1 +1,1 @@
-Split camera modes, track captured cards, and record supervised vision experiments
+Prefer portrait camera layout and carry card rotation into edge editing

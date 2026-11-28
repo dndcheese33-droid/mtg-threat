@@ -338,6 +338,63 @@ def check_crop_gestures(browser):
     page.close()
 
 
+def check_rotated_adjust(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.matchCard = async () => ({
+        name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .98}],
+      });
+      const recognize = window.recognizeCardBox;
+      window.recognizeCardBox = (frame, box, catalog, ocr, ...options) => {
+        if (ocr && box.quad) window.adjustedSourceQuad = box.quad;
+        return recognize(frame, box, catalog, ocr, ...options);
+      };
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
+    page.get_by_role("button", name="Rotate and rematch", exact=True).click()
+    landscape_preview = """() => {
+      const canvas = document.querySelector('.captured-card canvas');
+      return canvas && canvas.width > canvas.height;
+    }"""
+    page.wait_for_function(landscape_preview)
+    adjust = page.get_by_role("button", name="Adjust edges", exact=True)
+    adjust.click()
+
+    layer = page.get_by_role("group", name="Card corners")
+    frame = layer.bounding_box()
+    assert abs(frame["width"] / frame["height"] - 500 / 800) < .005
+    source = layer.locator("canvas")
+    assert source.evaluate("""canvas => {
+      const transform = new DOMMatrix(getComputedStyle(canvas).transform);
+      return transform.a === 0 && transform.b === 1 && transform.c === -1 && transform.d === 0;
+    }""")
+    source_bounds = source.bounding_box()
+    assert all(abs(frame[k] - source_bounds[k]) < .1 for k in frame)
+    first = layer.get_by_role("button", name="Top left corner")
+    left = "handle => parseFloat(handle.style.left)"
+    assert abs(first.evaluate(left) - 15) < .001
+    first.press("Shift+ArrowRight")
+    assert abs(first.evaluate(left) - 17) < .001
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.wait_for_function("""() => {
+      const canvas = document.querySelector('.captured-card canvas');
+      return canvas?.width === 504 && canvas.height === 360;
+    }""")
+    assert any(abs(x - .1) < .001 and abs(y - .83) < .001
+               for x, y in page.evaluate("window.adjustedSourceQuad"))
+
+    adjust.click()
+    assert abs(first.evaluate(left) - 17) < .001
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    assert page.locator("#frozen").is_visible()
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
@@ -347,5 +404,6 @@ if __name__ == "__main__":
         check_crop(browser)
         check_adjust(browser)
         check_crop_gestures(browser)
+        check_rotated_adjust(browser)
         browser.close()
     print("Manual cropping checks passed.")
