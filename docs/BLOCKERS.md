@@ -55,3 +55,9 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - Two dense template-search experiments in `.cache/feature_locator_patch.py` reached 60 seconds and were skipped. The completed board in the faster run showed no recall gain.
 - The first 12-board development check of the artwork verifier on a separate gallery reached 60 seconds and was skipped. The same development boards completed in two six-board checks.
 - The first fixed feature scanner v4 regression command reached its 60-second batch cap after 11 boards and was skipped. The replay completed with a per-board watchdog.
+
+## Wider scanner trials and browser crop retry
+
+- The 192-print indexed holdout still has two missed cards and one extra box. The repeated-card holdout has three missed cards. The indexed locator remains offline.
+- The gated synthetic geometry verifier found 49/55 complete cards but returned one extra on the saved NexiGo frame and took about three times as long there as native Standard. It remains offline.
+- Standard remains the browser default. The optional retry improved first suggestions in Edge on controlled corner errors. The real browser replay covers one name, Sol Ring, and its perturbed median increased from 134 to 529 ms. Physical phones and other real card names remain unmeasured.

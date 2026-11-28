@@ -110,8 +110,8 @@ REPLAY = """async fixtures => {
 }"""
 
 
-def replay(browser, dataset, baseline, ocr):
-    page = browser.new_page()
+def replay(browser, dataset, baseline, ocr, crop_retry=False):
+    page = browser.new_page(viewport={"width": 390, "height": 844})
     page.route("https://**", lambda route: route.abort())
     if ocr:
         runtime = ROOT / ".cache/title-ocr-runtime"
@@ -129,6 +129,11 @@ def replay(browser, dataset, baseline, ocr):
     page.goto((ROOT / "web/index.html").as_uri())
     if baseline:
         page.evaluate(baseline.read_text(encoding="utf-8"))
+    if crop_retry:
+        selector = page.get_by_label("Card identification")
+        assert selector.input_value() == "standard"
+        selector.select_option("crop-retry")
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     if not ocr:
         page.evaluate("window.scanCardTitle = async () => []")
     result = page.evaluate(REPLAY, dataset)
@@ -161,6 +166,7 @@ def main():
     parser.add_argument("--fixture-index", type=int, help="Replay a single fixture from the selected split.")
     parser.add_argument("--solring-dir", type=Path, help="Replay one preselected real frame per Sol Ring printing.")
     parser.add_argument("--ocr", action="store_true", help="Use the cached browser OCR runtime.")
+    parser.add_argument("--crop-retry", action="store_true", help="Compare the artwork retry with the default scanner.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     cv2.setNumThreads(1)
@@ -176,15 +182,20 @@ def main():
         parser.error("No cached fixtures match that split and name.")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
-        runs = {"before": replay(browser, dataset, args.baseline, args.ocr)} if args.baseline else {}
-        runs["current"] = replay(browser, dataset, None, args.ocr)
+        runs = {"before": replay(browser, dataset, args.baseline, args.ocr)} if args.baseline or args.crop_retry else {}
+        runs["current"] = replay(browser, dataset, None, args.ocr, crop_retry=args.crop_retry)
         browser.close()
+    if args.crop_retry:
+        assert [(row["id"], row["token"]) for row in runs["before"]] == [
+            (row["id"], row["token"]) for row in runs["current"]
+        ], "The artwork retry changed an automatic confirmation."
     modes = {"clean", "perturbed", "offset"} if args.solring_dir else {"clean", "perturbed", *PERTURBATIONS}
     experiment = {
         "split": args.split,
         "method": ("Real Sol Ring frames using the labeled quad and one simulated offset per printing." if args.solring_dir
                    else "Cached prints rendered on a seeded synthetic playmat, then rectified from perturbed quads."),
         "ocr": args.ocr,
+        "crop_retry": args.crop_retry,
         "perturbations": PERTURBATIONS,
         "metrics": {label: {
             mode: counts([row for row in rows if row["mode"] == mode or (mode == "perturbed" and row["mode"] != "clean")])

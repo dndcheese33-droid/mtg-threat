@@ -25,6 +25,10 @@ from train_board_detector import split_prints, visible_boxes
 SEEDS = {"fixed": (DEV_SEED, TEST_SEED), "repeat": (843019, 253031), "broad": (340111, 426589)}
 COUNTS = ("visible", "detected", "false_boxes", "reference_guided_top1",
           "pipeline_top1", "pipeline_top5", "oracle_top1", "oracle_top5")
+CODE = ("benchmark_indexed_scanner.py", "indexed_feature_scanner.py", "feature_board_locator.py",
+        "feature_board_evidence.py", "feature_board_ownership.py", "crop_landmark_identity.py",
+        "joint_scanner_trial.py", "augment_art.py", "robust_joint_identity.py", "scanner_benchmark.py",
+        "train_board_detector.py")
 
 
 def clean_references():
@@ -157,8 +161,13 @@ def matcher(records, arm, shortlist):
 
 
 def benchmark(args):
+    code_hashes = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in CODE}
     start = perf_counter()
     queries, records = catalog(split_prints(), args.split, args.mode, args.gallery, args.queries)
+    gallery_hash = hashlib.sha256()
+    for printing, name, *_, path in records:
+        gallery_hash.update(json.dumps((printing, name)).encode("utf8"))
+        gallery_hash.update(hashlib.sha256(path.read_bytes()).digest())
     locate, rank = matcher(records, args.arm, args.shortlist)
     setup_ms = (perf_counter() - start) * 1000
     seed = SEEDS[args.mode][args.split == "test"]
@@ -172,16 +181,12 @@ def benchmark(args):
         print(f"{args.split} board {len(rows)}/{args.boards}: {result['detected']}/{result['visible']} boxes, "
               f"{result['pipeline_top1']} pipeline names, {result['oracle_top1']} planted names, "
               f"{result['false_boxes']} extra, {result['end_to_end_ms']:.0f} ms", flush=True)
-    code = ("benchmark_indexed_scanner.py", "indexed_feature_scanner.py", "feature_board_locator.py",
-            "feature_board_evidence.py", "feature_board_ownership.py", "crop_landmark_identity.py",
-            "joint_scanner_trial.py", "augment_art.py", "robust_joint_identity.py", "scanner_benchmark.py",
-            "train_board_detector.py")
     return {
         "split": args.split, "mode": args.mode, "arm": args.arm, "boards": len(rows), "offset": args.offset,
         "seed": seed + args.offset, "references": len(records), "reference_names": len({row[1] for row in records}),
-        "query_names": len(seen), "planned_query_names": len(queries), "shortlist": args.shortlist,
+        "query_names": len(seen), "planned_query_printings": len(queries), "shortlist": args.shortlist,
         "scope": "Simulated boards with clean print references and additional distractors. Crop naming receives no board hypothesis.",
-        "code_sha256": {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in code},
+        "code_sha256": code_hashes, "gallery_sha256": gallery_hash.hexdigest(),
         "setup_ms": round(setup_ms, 3),
         **{key: sum(row[key] for row in rows) for key in COUNTS},
         **{f"median_{key}": round(float(np.median([row[key] for row in rows])), 3)

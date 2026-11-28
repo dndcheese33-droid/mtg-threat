@@ -69,10 +69,18 @@
     return result.concat(hist.map(count => Math.round(1020 * count / rgba.length)));
   }
   const pop = Array.from({length: 256}, (_, i) => i.toString(2).replaceAll('0', '').length);
+  function countBits(word) {
+    word -= (word >>> 1) & 0x55555555;
+    word = (word & 0x33333333) + ((word >>> 2) & 0x33333333);
+    return Math.imul((word + (word >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+  }
+  const hashWords = bytes => new Uint32Array(bytes.buffer, 0, 10);
   const indexes = new Map();
   const decodeBytes = hex => Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16));
-  const decode = ([name, hex, penalty = 0, printId]) =>
-    [name, decodeBytes(hex), penalty, printId];
+  const decode = ([name, hex, penalty = 0, printId]) => {
+    const bytes = decodeBytes(hex);
+    return [name, bytes, penalty, printId, bytes.length >= 52 ? hashWords(bytes) : null];
+  };
   function loadIndex(expanded) {
     const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
     const shards = expanded ? window.MTG_AUG_SHARDS : window.MTG_ART_SHARDS;
@@ -107,13 +115,14 @@
     return printing ? [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
   };
   function artworkRanks(query, entries, shortlist) {
-    if (!entries.length) return [];
+    if (!entries.length || query.length < 52) return [];
+    const queryWords = hashWords(Uint8Array.from(query));
     const names = new Map();
-    for (const [name, ref, penalty, printId] of entries) {
-      if (shortlist && !shortlist.has(name)) continue;
-      let art = 0, whole = 0, hist = 0;
-      for (let i = 0; i < 32; i++) art += pop[ref[i] ^ query[i]];
-      for (let i = 32; i < 40; i++) whole += pop[ref[i] ^ query[i]];
+    for (const [name, ref, penalty, printId, words] of entries) {
+      if (!words || shortlist && !shortlist.has(name)) continue;
+      let art = 0, hist = 0;
+      for (let i = 0; i < 8; i++) art += countBits(words[i] ^ queryWords[i]);
+      const whole = countBits(words[8] ^ queryWords[8]) + countBits(words[9] ^ queryWords[9]);
       for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
       const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530 - penalty;
       if (score > (names.get(name)?.score || 0)) names.set(name, {name, score, printId});
@@ -130,6 +139,19 @@
     }
     return best;
   }
+  window.matchArtworkViews = async views => {
+    const entries = await loadIndex(false);
+    const leaders = new Map();
+    for (const [image, penalty] of views) {
+      for (const item of artworkRanks(descriptor(image), entries).slice(0, 2)) {
+        const score = item.score - penalty;
+        if (score > (leaders.get(item.name)?.score || 0)) {
+          leaders.set(item.name, {...item, art: item.score, score});
+        }
+      }
+    }
+    return [...leaders.values()].sort((a, b) => b.score - a.score).slice(0, 2);
+  };
   let tokenIndex;
   window.matchTokenArtwork = (image, query = descriptor(image)) => {
     tokenIndex ??= (window.MTG_TOKEN_ART || []).map(decode);

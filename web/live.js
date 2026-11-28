@@ -171,28 +171,31 @@
     return samples ? clipped / samples : 0;
   };
 
-  async function canonicalCrop(image, bbox, highDetail) {
+  async function canonicalCrop(image, bbox, highDetail, padding = 0) {
     const crop = document.createElement('canvas');
     const [x, y, w, h] = bbox;
-    crop.width = Math.max(1, Math.round(w * image.width));
-    crop.height = Math.max(1, Math.round(h * image.height));
+    const left = (x - w * padding) * image.width;
+    const top = (y - h * padding) * image.height;
+    crop.width = Math.max(1, Math.round(w * image.width * (1 + 2 * padding)));
+    crop.height = Math.max(1, Math.round(h * image.height * (1 + 2 * padding)));
     const context = crop.getContext('2d');
-    context.drawImage(image, x*image.width, y*image.height, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    context.drawImage(image, left, top, crop.width, crop.height, 0, 0, crop.width, crop.height);
     if (!bbox.quad) return crop;
     const {cv} = await loadDetector();
     const quad = window.cardOutline(bbox, image.width, image.height)
-      .map(([px, py]) => [px - x*image.width, py - y*image.height]);
+      .map(([px, py]) => [px - left, py - top]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
     const wideOCR = bbox.partial === 'visible-title' || bbox.partial === 'visible-rules' && highDetail;
     const width = wideOCR ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
     const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
       Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
-    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width-1, 0, width-1, height-1, 0, height-1]);
+    const px = Math.round(width * padding), py = Math.round(height * padding);
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [px, py, px+width-1, py, px+width-1, py+height-1, px, py+height-1]);
     const source = cv.imread(crop), dest = new cv.Mat();
     const transform = cv.getPerspectiveTransform(from, to);
     try {
-      cv.warpPerspective(source, dest, transform, new cv.Size(width, height));
+      cv.warpPerspective(source, dest, transform, new cv.Size(width + 2 * px, height + 2 * py));
       cv.imshow(crop, dest);
     } finally {
       for (const mat of [from, to, source, dest, transform]) mat.delete();
@@ -250,6 +253,48 @@
         return {result, crop};
     } catch (_) { /* A local edge failure leaves the original candidates available. */ }
     return null;
+  }
+
+  function* artworkCropViews(base, padded) {
+    yield [base, 0];
+    const view = document.createElement('canvas');
+    view.width = 160;
+    view.height = 224;
+    const context = view.getContext('2d');
+    context.globalCompositeOperation = 'copy';
+    const draw = (dx, dy, scale) => {
+      const width = view.width * scale, height = view.height * scale;
+      context.drawImage(padded, (padded.width - width) / 2 + dx * view.width,
+        (padded.height - height) / 2 + dy * view.height, width, height, 0, 0, view.width, view.height);
+    };
+    for (const [step, scales, penalty] of [[.083, [1], .012], [.062, [.87, 1.14], .029]]) {
+      for (const dx of [-step, 0, step]) for (const dy of [-step, 0, step]) {
+        if (dx === 0 && dy === 0) continue;
+        for (const scale of scales) {
+          draw(dx, dy, scale);
+          yield [view, penalty];
+        }
+      }
+    }
+    for (const scale of [.85, 1.17]) {
+      draw(0, 0, scale);
+      yield [view, .02];
+    }
+  }
+
+  async function retryArtworkCrop(frame, box, oriented, turns, result) {
+    if (!box.quad || box.partial || box.stackFace) return result;
+    try {
+      const padded = await canonicalCrop(frame, box, false, .20);
+      const views = artworkCropViews(oriented, turns ? rotatedCrop(padded, turns) : padded);
+      const [lead, runnerUp] = await window.matchArtworkViews(views);
+      if (lead?.score >= Math.max(.80, result.candidates[0]?.score || 0) &&
+          lead.score - (runnerUp?.score || 0) >= .025) {
+        const prior = result.candidates.find(item => item.name === lead.name);
+        return {...result, candidates: [{...prior, ...lead}, ...result.candidates.filter(item => item.name !== lead.name)].slice(0, 5)};
+      }
+    } catch (_) { /* Preserve existing suggestions if an alternate crop cannot be read. */ }
+    return result;
   }
 
   const reviewCrops = new WeakMap();
@@ -519,6 +564,9 @@
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);
         if (bbox.stackFace) merged = await corroborateStackFace(oriented, catalog, merged);
         if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged);
+        if (!merged.name && (mode === 'crop-retry' || window.MTG_CROP_RETRY === true)) {
+          merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged);
+        }
       }
       return withCrop(merged, oriented, turns);
     } catch (_) { return {name: '', candidates: []}; }

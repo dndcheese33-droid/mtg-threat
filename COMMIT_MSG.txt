@@ -1,1 +1,1 @@
-Verify perfect synthetic board detection and identification with crop landmarks
+Add opt-in artwork crop retries and improve offline repeated-card detection

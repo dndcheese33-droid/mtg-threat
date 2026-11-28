@@ -649,8 +649,10 @@ def check_corner_loupe(browser):
     cancel = page.get_by_role("button", name="Cancel", exact=True)
     cancel.click()
     adjust.click()
-    page.get_by_role("button", name="Rotate right", exact=True).tap()
-    page.get_by_role("button", name="Zoom in", exact=True).tap()
+    # Exercise keyboard navigation on the reopened crop after the pointer checks.
+    page.get_by_role("button", name="Rotate right", exact=True).press("Enter")
+    assert layer.evaluate("element => element.style.getPropertyValue('--source-angle')") == "90deg"
+    page.get_by_role("button", name="Zoom in", exact=True).press("Enter")
     view.scroll_into_view_if_needed()
     layer.get_by_role("button", name="Top right corner", exact=True).press("Enter")
     loupe.wait_for()

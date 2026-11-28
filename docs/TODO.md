@@ -55,6 +55,8 @@ At the end of each measured trial, use its misses or failure modes to queue one 
 
 - [x] Compare local-feature verification against Standard on frozen perturbed crops. The verifier tied Standard on perturbed accuracy and increased latency.
 - [x] Compare both matchers on the public Sol Ring photo frames. The local-feature verifier tied Standard at 21/21 clean and 3/21 simulated-offset top-1.
+- [x] Check shifted artwork crop retries. The opt-in browser mode improved top-1 on the frozen simulated offsets and the saved Sol Ring frames with simulated corner errors.
+- [x] Compare full boxes on disjoint gated synthetic shards. The new offline geometry verifier increased fully visible matches from 38/55 to 49/55 and reduced unmatched boxes from 52 to 29.
 - [ ] Test whether landmark-based alignment can improve Standard on shifted real-photo crops. Fit the transform only when landmarks agree across multiple sections. Keep the displayed box stable and compare corrected and original crops on development photos before any frozen replay.
 - [ ] Train and score the corner verifier after the gated train and test shards arrive. Use the restored detector for live scanning and check complete-box recall before proposing a replacement.
 - [ ] Use the remaining failures to choose the next identity, speed or phone usability trial. For a UI change, verify the affected action at 390 px with keyboard and touch input. For a recognition change, record gallery coverage and check clean accuracy and incorrect confirmations before changing the default.

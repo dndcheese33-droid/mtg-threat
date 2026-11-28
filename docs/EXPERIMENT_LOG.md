@@ -838,3 +838,45 @@ Version 5 reranks ambiguous crops with local SIFT correspondences. It fits an in
 Separate development controls tested more difficult geometry. The trained geometry fallback recovered three missed cards and a containment check removed one false box in a 144-card development replay, reaching 144/144 detected and named. A pixel ownership check removed 12 cross-name false fragments and preserved both real cards in 12 physically nested pairs. Iterative inlier fitting raised repeated-print detection from 40/56 to 56/56 across two development batches and from 16/28 to 28/28 on a tightly fanned batch. Both repeated-print comparisons ended with zero extra boxes. These development experiments used their own controls. The v5 test results use the artwork gate and crop landmark pass.
 
 An independent title, art and rules patch matcher raised simulated crop-only top-1 from 54/55 to 55/55 on detector crops and from 55/56 to 56/56 on planted development crops. It raised planted crop top-1 from 117/120 to 120/120 across two training galleries. All three top-five counts were unchanged. The nine-print development trials added about 2 ms median and 56–66 ms at the 95th percentile per crop. [Spatial crop matcher](../src/recognition/spatial_crop_identity.py)
+
+## Wider galleries and repeated cards
+
+The offline indexed locator groups local feature votes by printing and position before exact matching. It refits a printing after removing the inliers for each detected copy. A second search uses features outside the interiors of confirmed cards. The artwork and pixel ownership checks verify each projection. An independent ranker chooses print candidates from the warped crop using the same clean gallery. All boxes are paired one to one at IoU above .50. The gallery and source hashes are recorded with each replay.
+
+| Simulated test | Gallery printings | Detected | Pipeline top-1 | Planted crop top-1 | Extra boxes | Median per board |
+|---|---:|---:|---:|---:|---:|---:|
+| Original fixed board regression, indexed | 11 | 48/48 | 48/48 | 48/48 | 0 | 1.19 s |
+| Wider gallery holdout, indexed | 192 | 46/48 | 46/48 | 47/48 | 1 | 3.14 s |
+| Repeated and fanned holdout, v5 | 32 | 20/32 | 20/32 | 31/32 | 0 | 4.60 s |
+| Repeated and fanned holdout, indexed | 32 | 29/32 | 29/32 | 31/32 | 0 | 1.98 s |
+
+The repeated-card rows use identical eight-board fixtures and the same gallery. The wider test covers 23 query names from 183 reference names. On three paired development boards with the 192-print gallery, the shortlist detected and named all 12 cards with zero extras. The same matching algorithm searching every print found all 12 with one extra. Median detector time was 2.60 s with the shortlist and 11.43 s across all printings. A 48-print shortlist in development added one box and one extra compared with the final 24-print shortlist, with the same 22/24 pipeline names. [Per-board benchmark](../results/indexed-feature-scanner.json)
+
+## Geometry transfer across synthetic datasets
+
+The new identity-independent proposal verifier uses geometry, perimeter contrast and gradients. It was fitted with 4,214 proposals from 64 boards. Training, calibration and test use separate cached data shards. The frozen test used 48 boards, with 55 fully visible and 34 partially visible targets.
+
+| Native CPU detector | Fully visible | Partial | Unmatched | Median per board |
+|---|---:|---:|---:|---:|
+| Standard | 19/55 | 5/34 | 79 | 217 ms |
+| Rotated | 30/55 | 5/34 | 85 | 270 ms |
+| Prior geometry verifier | 38/55 | 12/34 | 52 | 833 ms |
+| New geometry verifier | 49/55 | 8/34 | 29 | 1,094 ms |
+
+Some unmatched boxes may contain cards with every corner hidden or off-frame. On the saved NexiGo frame, both Standard and the new verifier found the ten approximate labels. The candidate added one unmatched box and took 1.61 s versus 0.48 s. The verifier remains offline. On development boards, reducing the input side from 1,024 to 768 pixels decreased median from 1,062 to 775 ms and full matches from 28/34 to 25/34. [Gated benchmark and source splits](../results/gated-box-transfer.json)
+
+## Artwork crop retries
+
+The offline prototype reads slightly shifted and scaled views from the original frame when the ordinary artwork matcher is uncertain. With OCR disabled, the full 50,293-print Python gallery scored 16/48 and 46/48 top-1 on simulated development crops. The saved NexiGo crop diagnostic rose from 4/10 to 7/10. Eight background crops gave zero promoted names. On 21 real Sol Ring frames, top-1 stayed 21/21 with the supplied corners and rose from 0/21 to 16/21 with a simulated offset. Edition accuracy was 0/21 because the queried print IDs were absent from the clean gallery. [Offline Sol Ring results](../results/real-crop-recovery-solring-v1.json)
+
+Edge now offers **Standard + crop retry**. For unresolved detections, it checks shifted and scaled views in the card's coordinates and can promote a suggestion when artwork agrees with sufficient score and margin. It preserves the displayed corners and automatic confirmations. Standard is selected by default. The Edge comparison used a 390 px viewport for both final sets and blocked remote OCR.
+
+| Edge set | Standard top-1 / top-5 | Crop retry top-1 / top-5 | Median per perturbed crop |
+|---|---:|---:|---:|
+| Simulated development errors, 48 cases | 38 / 40 | 42 / 44 | 148 to 166 ms |
+| Frozen simulated errors, 56 cases | 38 / 38 | 43 / 43 | 133 to 141 ms |
+| Sol Ring saved photos with simulated offsets, 21 cases | 3 / 3 | 10 / 10 | 134 to 529 ms |
+
+The frozen simulated clean replay scored 13/14 top-1 and 14/14 top-5 in both modes. The original Sol Ring crops scored 21/21 for both ranks in both modes. Automatic confirmations matched exactly in both comparisons. The artwork scoring optimization kept all results identical on 20 paired queries across 50,293 references, including shortlist ranks. The median ranking call in Edge decreased from 11.73 to 10.54 ms. The browser option carries additional processing time on unresolved crops. Physical phone latency and other real card names remain unmeasured. [Per-crop scores and timing](../results/browser-crop-retry.json)
+
+The full Edge manual-crop run reproduced a missing synthetic click after a scroll in the loupe replay on both the previous and current builds. The fixture now checks rotation state with the keyboard before sampling the loupe's exact colors. The separate rotation replay still covers touch and mouse at 390 px.

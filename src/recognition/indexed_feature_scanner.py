@@ -48,8 +48,10 @@ class LandmarkGallery:
 
     def __init__(self, records):
         self.records = tuple(records)
-        self.lookup = FeatureBoardLocator(self.records, variants=(0., 3.2))
+        self.lookup = FeatureBoardLocator(self.records, variants=(0., 1.7, 3.2))
         self.references = defaultdict(list)
+        self.variants = lru_cache(maxsize=48)(self._variants)
+        self.evidence = lru_cache(maxsize=48)(self._evidence)
         positions = {row[0]: i for i, row in enumerate(self.records)}
         descriptors, print_indices = [], []
         for variant in self.lookup.references:
@@ -58,26 +60,24 @@ class LandmarkGallery:
             sample = np.linspace(0, len(variant.descriptors) - 1, count, dtype=np.int32)
             descriptors.append(variant.descriptors[sample])
             print_indices.extend([positions[variant.printing]] * count)
+        if not descriptors:
+            raise ValueError("The gallery has no usable landmark descriptors")
         self.data = np.vstack(descriptors)
         self.print_indices = np.asarray(print_indices, dtype=np.int32)
         self.index = cv2.flann_Index(self.data, {"algorithm": 1, "trees": 4})
 
-    @lru_cache(maxsize=48)
-    def variants(self, printing):
+    def _variants(self, printing):
         known = self.references[printing]
         if not known:
             return ()
         sharp = known[0]
-        extra = []
-        for sigma in (1.7, 5.5):
-            gray = cv2.GaussianBlur(sharp.gray, (0, 0), sigma)
-            points, features = extract(self.lookup.sift, gray)
-            if len(points) >= 5:
-                extra.append(ReferenceFeatures(printing, sharp.name, gray, points, features))
-        return (*known, *extra)
+        gray = cv2.GaussianBlur(sharp.gray, (0, 0), 5.5)
+        points, features = extract(self.lookup.sift, gray)
+        if len(points) < 5:
+            return known
+        return (*known, ReferenceFeatures(printing, sharp.name, gray, points, features))
 
-    @lru_cache(maxsize=48)
-    def evidence(self, printing):
+    def _evidence(self, printing):
         return FeatureBoardEvidence(self.references[printing][:1])
 
     def votes(self, keypoints, features, size):
@@ -117,6 +117,19 @@ def fit_projection(gray, reference, source, target):
     return candidates
 
 
+def unexplained_points(points, projections):
+    unexplained = np.ones(len(points), dtype=bool)
+    for item in projections:
+        quad = item["quad"]
+        center = quad.mean(axis=0)
+        inner = center + .90 * (quad - center)
+        edges = np.roll(inner, -1, axis=0) - inner
+        delta = points[:, None, :] - inner
+        inside = (edges[:, 0] * delta[:, :, 1] >= edges[:, 1] * delta[:, :, 0]).all(axis=1)
+        unexplained &= ~inside
+    return unexplained
+
+
 class IndexedBoardLocator:
     """Fit more than one physical card when the same printing appears repeatedly."""
 
@@ -126,20 +139,10 @@ class IndexedBoardLocator:
         self.max_instances = max_instances
         self.ownership = FeatureBoardOwnership(gallery.lookup.references)
 
-    def locate(self, board):
-        rgb = np.asarray(board)
-        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-        height, width = gray.shape
-        scales = (1, 2, 3) if min(gray.shape) <= 275 else (1, 2)
-        views = [extract(self.gallery.lookup.sift, gray, scale) for scale in scales]
-        if self.shortlist is None or len(self.gallery.records) <= self.shortlist:
-            records = self.gallery.records
-        else:
-            votes = np.maximum.reduce([self.gallery.votes(points, data, (width, height))
-                                       for points, data in views])
-            records = [self.gallery.records[i] for i in np.argsort(-votes, kind="stable")[:self.shortlist]]
+    def proposals(self, gray, views, indices):
         candidates = []
-        for printing, *_ in records:
+        for i in indices:
+            printing = self.gallery.records[i][0]
             for reference in self.gallery.variants(printing):
                 for points, data in views:
                     matches = matrix_matches(reference.descriptors, data)
@@ -160,8 +163,9 @@ class IndexedBoardLocator:
                         if remaining.all():
                             break
                         source, target = source[remaining], target[remaining]
+        return candidates
 
-        found = []
+    def confirm(self, rgb, candidates, found):
         for item in sorted(candidates, key=lambda entry: entry["score"], reverse=True):
             if any(duplicate(item["quad"], other["quad"], item["name"] == other["name"]) for other in found):
                 continue
@@ -171,13 +175,39 @@ class IndexedBoardLocator:
                 found.append(item)
         return self.ownership.suppress(found)
 
+    def locate(self, board):
+        rgb = np.asarray(board)
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        scales = (1, 2, 3) if min(gray.shape) <= 275 else (1, 2)
+        views = [extract(self.gallery.lookup.sift, gray, scale) for scale in scales]
+        count = len(self.gallery.records)
+        if self.shortlist is None or count <= self.shortlist:
+            return self.confirm(rgb, self.proposals(gray, views, range(count)), [])
+
+        votes = np.maximum.reduce([self.gallery.votes(points, data, board.size) for points, data in views])
+        leading = np.argsort(-votes, kind="stable")[:self.shortlist]
+        found = self.confirm(rgb, self.proposals(gray, views, leading), [])
+        if not found:
+            return found
+        # A large, readable card can dominate the initial shortlist. Reuse
+        # unexplained landmarks to nominate printings in the quieter regions.
+        remainder = []
+        for points, data in views:
+            keep = unexplained_points(points, found)
+            remainder.append((points[keep], data[keep]))
+        votes = np.maximum.reduce([self.gallery.votes(points, data, board.size) for points, data in remainder])
+        votes[leading] = 0
+        rescue = np.argsort(-votes, kind="stable")[:8]
+        rescue = rescue[votes[rescue] >= 1.]
+        return self.confirm(rgb, self.proposals(gray, remainder, rescue), found)
+
 
 class IndexedCropIdentity:
     """Shortlist across the full gallery, then rank parts and local landmarks."""
 
     def __init__(self, gallery):
         self.gallery = gallery
-        self.names = [row[1] for row in gallery.records]
+        self.part_ranker = lru_cache(maxsize=8)(self._part_ranker)
         hashes = []
         for *_, path in gallery.records:
             with Image.open(path) as image:
@@ -194,8 +224,7 @@ class IndexedCropIdentity:
             scores.append(1 - .62 * bits[:, :32].sum(axis=1) / 256 - .23 * bits[:, 32:].sum(axis=1) / 64 - .15 * color)
         return np.maximum.reduce(scores)
 
-    @lru_cache(maxsize=8)
-    def part_ranker(self, selection):
+    def _part_ranker(self, selection):
         records = [self.gallery.records[i] for i in selection]
         parts = PartIdentityIndex(records, centered=True)
         locator = self.gallery.lookup
@@ -206,6 +235,8 @@ class IndexedCropIdentity:
         return ranker
 
     def rank_names(self, crop, *, limit=5):
+        if len(self.gallery.records) <= 18:
+            return self.part_ranker(tuple(range(len(self.gallery.records)))).rank_names(crop, limit=limit)
         compact = self.compact_scores(crop)
         gray = cv2.resize(np.asarray(crop.convert("L")), SIZE, interpolation=cv2.INTER_AREA)
         points, features = extract(self.gallery.lookup.sift, gray)

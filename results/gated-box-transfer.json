@@ -1,0 +1,4407 @@
+{
+  "source": "gabraken/mtg-detection cached synthetic boards",
+  "scope": "No reference gallery or card identities are used. Standard and rotated are the native Python arms. Test and development use disjoint shards. Some unmatched boxes can contain cards with all corners hidden or off-frame.",
+  "reproduce": [
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py prepare train",
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py fit train",
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py prepare dev",
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py evaluate dev",
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py prepare test",
+    ".venv312/Scripts/python.exe src/recognition/benchmark_gated_box_transfer.py evaluate test"
+  ],
+  "local_baseline_artifact": ".cache/geometry-reference-free.pkl",
+  "local_baseline_provenance": "The prior fit used fit_geometry_verifier with 24 local generated boards, seed 48893, extended geometry, and no card identities. Its extra training boards were every third row of train shard 00001, stopping at 22 boards.",
+  "training_shards": [
+    {
+      "file": "train-00004-of-00045-be9003b74c2e0e54.parquet",
+      "offset": 21,
+      "count": 8
+    },
+    {
+      "file": "train-00010-of-00045-5dbdad4a664e2a47.parquet",
+      "offset": 57,
+      "count": 8
+    },
+    {
+      "file": "train-00017-of-00045-d49af71852a04aea.parquet",
+      "offset": 93,
+      "count": 8
+    },
+    {
+      "file": "train-00024-of-00045-669d4fb08b74e8dd.parquet",
+      "offset": 129,
+      "count": 8
+    },
+    {
+      "file": "train-00031-of-00045-d37fdff771721636.parquet",
+      "offset": 165,
+      "count": 8
+    },
+    {
+      "file": "train-00038-of-00045-0e05af3302c0f1b5.parquet",
+      "offset": 42,
+      "count": 8
+    },
+    {
+      "file": "train-00044-of-00045-9181bbb16de398c4.parquet",
+      "offset": 78,
+      "count": 8
+    },
+    {
+      "file": "train-00006-of-00045-a5e5a5f10a2161a7.parquet",
+      "offset": 115,
+      "count": 8
+    }
+  ],
+  "dataset_labels": {
+    "training": {
+      "exact_duplicate_full_boxes": 1,
+      "full_boxes_shorter_than_24_px_on_at_least_one_axis": 6
+    },
+    "development": {
+      "exact_duplicate_full_boxes": 0,
+      "full_boxes_shorter_than_24_px_on_at_least_one_axis": 2
+    },
+    "heldout": {
+      "exact_duplicate_full_boxes": 0,
+      "full_boxes_shorter_than_24_px_on_at_least_one_axis": 1
+    }
+  },
+  "development": {
+    "partition": "dev",
+    "frames": 32,
+    "one_to_one_iou_above": 0.5,
+    "source": "gabraken/mtg-detection, synthetic board images with groups of four normalized corners",
+    "scope": "The primary metric counts only cards with four visible corners. A second greedy assignment labels remaining boxes that overlap annotated partial cards with at least one visible corner. Some unmatched boxes can contain rendered cards whose corners are all hidden or off-frame.",
+    "arms": {
+      "standard": {
+        "eligible": 34,
+        "partial": 31,
+        "matched": 12,
+        "matched_partial": 6,
+        "proposals": 71,
+        "unmatched": 53,
+        "median_ms": 217.64,
+        "p95_ms": 356.559
+      },
+      "rotated": {
+        "eligible": 34,
+        "partial": 31,
+        "matched": 18,
+        "matched_partial": 6,
+        "proposals": 79,
+        "unmatched": 55,
+        "median_ms": 277.05,
+        "p95_ms": 462.001
+      },
+      "raw": {
+        "eligible": 34,
+        "partial": 31,
+        "matched": 30,
+        "matched_partial": 23,
+        "proposals": 2127,
+        "unmatched": 2074,
+        "median_ms": 811.982,
+        "p95_ms": 1194.78
+      },
+      "previous": {
+        "eligible": 34,
+        "partial": 31,
+        "matched": 21,
+        "matched_partial": 15,
+        "proposals": 82,
+        "unmatched": 46,
+        "median_ms": 819.437,
+        "p95_ms": 1202.387
+      },
+      "candidate": {
+        "eligible": 34,
+        "partial": 31,
+        "matched": 28,
+        "matched_partial": 10,
+        "proposals": 63,
+        "unmatched": 25,
+        "median_ms": 1062.415,
+        "p95_ms": 1520.473
+      }
+    },
+    "calibration_rule": "Maximize fully visible matches within rotated baseline unmatched box budget, then minimize unmatched and maximize partial matches.",
+    "selected": {
+      "previous": [
+        0.38,
+        0.3
+      ],
+      "candidate": [
+        0.38,
+        0.3
+      ]
+    },
+    "signature": {
+      "model_sha256": "f0fdcafa1735b75434d75afbef4d9423c1dc99a2475d44e6c5b5bd66cb62499e",
+      "baseline_sha256": "83cd05a514cc431b78b7bf174fad2d1b6aafc7adb58de3af1d37d6d3dd26c2f9",
+      "evaluator_sha256": "c6793b297be8090a457a333e518d47c550d0025ab7e5a2a4d7a83da2b696efa1"
+    },
+    "training": {
+      "boards": 64,
+      "proposals": 4214,
+      "fit_seconds": 15.908
+    },
+    "shards": [
+      {
+        "file": "train-00000-of-00045-b57aac797b1dcfc1.parquet",
+        "offset": 55,
+        "count": 8
+      },
+      {
+        "file": "train-00043-of-00045-a83ee56c6a64c3d2.parquet",
+        "offset": 70,
+        "count": 8
+      },
+      {
+        "file": "train-00013-of-00045-503820d187734866.parquet",
+        "offset": 105,
+        "count": 8
+      },
+      {
+        "file": "train-00036-of-00045-23bdb308f811c52e.parquet",
+        "offset": 141,
+        "count": 8
+      }
+    ],
+    "boards": {
+      "standard": [
+        {
+          "id": "card_009166",
+          "ms": 155.90450004674494,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004661",
+          "ms": 236.19420011527836,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_001887",
+          "ms": 166.48680018261075,
+          "eligible": 3,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_009020",
+          "ms": 210.77830018475652,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_003567",
+          "ms": 183.8554998394102,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002689",
+          "ms": 334.29290005005896,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_000216",
+          "ms": 278.27859995886683,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_001596",
+          "ms": 180.66349998116493,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001927",
+          "ms": 224.50120002031326,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009777",
+          "ms": 119.25890017300844,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006942",
+          "ms": 135.59610000811517,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007822",
+          "ms": 180.16049987636507,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001983",
+          "ms": 295.3945000190288,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_008389",
+          "ms": 260.5376997962594,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 5
+        },
+        {
+          "id": "card_000436",
+          "ms": 200.94559993594885,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003658",
+          "ms": 288.95309986546636,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 5
+        },
+        {
+          "id": "card_004916",
+          "ms": 147.98080013133585,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_005144",
+          "ms": 245.43410004116595,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 5
+        },
+        {
+          "id": "card_004235",
+          "ms": 266.02780004031956,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_001654",
+          "ms": 383.7739999871701,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000965",
+          "ms": 193.55919980444014,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003166",
+          "ms": 116.10620003193617,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000845",
+          "ms": 226.53029998764396,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003543",
+          "ms": 113.1880001630634,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004256",
+          "ms": 295.6997000146657,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006233",
+          "ms": 441.3431999273598,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_007460",
+          "ms": 233.70079998858273,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_007044",
+          "ms": 177.82889981754124,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_008848",
+          "ms": 265.92210005037487,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_008526",
+          "ms": 138.73999984934926,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009121",
+          "ms": 248.47269989550114,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000039",
+          "ms": 114.54840004444122,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        }
+      ],
+      "rotated": [
+        {
+          "id": "card_009166",
+          "ms": 177.25030006840825,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004661",
+          "ms": 286.08150011859834,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_001887",
+          "ms": 198.68650007992983,
+          "eligible": 3,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 2
+        },
+        {
+          "id": "card_009020",
+          "ms": 271.94310002960265,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_003567",
+          "ms": 216.65169997140765,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002689",
+          "ms": 419.9821001384407,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_000216",
+          "ms": 371.9898001290858,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_001596",
+          "ms": 221.18470002897084,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001927",
+          "ms": 293.6134000774473,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009777",
+          "ms": 146.85200015082955,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006942",
+          "ms": 153.5384999588132,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007822",
+          "ms": 220.16440005972981,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001983",
+          "ms": 409.2941000126302,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_008389",
+          "ms": 332.5456997845322,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 5
+        },
+        {
+          "id": "card_000436",
+          "ms": 263.2015000563115,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003658",
+          "ms": 364.32069982402027,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 5
+        },
+        {
+          "id": "card_004916",
+          "ms": 174.40750007517636,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_005144",
+          "ms": 285.4096000082791,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 5
+        },
+        {
+          "id": "card_004235",
+          "ms": 329.72549996338785,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_001654",
+          "ms": 513.3578001987189,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000965",
+          "ms": 246.02829990908504,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003166",
+          "ms": 134.3978000804782,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000845",
+          "ms": 297.6283000316471,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003543",
+          "ms": 126.12660019658506,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004256",
+          "ms": 385.9195001423359,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006233",
+          "ms": 609.2288999352604,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_007460",
+          "ms": 282.15610003098845,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_007044",
+          "ms": 222.69369987770915,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_008848",
+          "ms": 322.7377000730485,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_008526",
+          "ms": 163.70299994014204,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009121",
+          "ms": 311.64189986884594,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000039",
+          "ms": 132.10169994272292,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        }
+      ],
+      "raw": [
+        {
+          "id": "card_009166",
+          "ms": 582.4353001080453,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_004661",
+          "ms": 917.6887001376599,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 66
+        },
+        {
+          "id": "card_001887",
+          "ms": 639.5120001398027,
+          "eligible": 3,
+          "partial": 1,
+          "matched": 3,
+          "matched_partial": 1,
+          "proposals": 69,
+          "unmatched": 65
+        },
+        {
+          "id": "card_009020",
+          "ms": 900.4497001878917,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_003567",
+          "ms": 615.9033998847008,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002689",
+          "ms": 1058.5907001513988,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 71,
+          "unmatched": 69
+        },
+        {
+          "id": "card_000216",
+          "ms": 1000.2683999482542,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 69,
+          "unmatched": 66
+        },
+        {
+          "id": "card_001596",
+          "ms": 739.1899998765439,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_001927",
+          "ms": 803.9040002040565,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 67,
+          "unmatched": 65
+        },
+        {
+          "id": "card_009777",
+          "ms": 507.40500004030764,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 62
+        },
+        {
+          "id": "card_006942",
+          "ms": 487.4129998497665,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_007822",
+          "ms": 747.2154998686165,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 65
+        },
+        {
+          "id": "card_001983",
+          "ms": 1096.9616000074893,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 63
+        },
+        {
+          "id": "card_008389",
+          "ms": 870.4364998266101,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 69,
+          "unmatched": 67
+        },
+        {
+          "id": "card_000436",
+          "ms": 735.3960000909865,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 67,
+          "unmatched": 65
+        },
+        {
+          "id": "card_003658",
+          "ms": 1028.8668998982757,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 69,
+          "unmatched": 69
+        },
+        {
+          "id": "card_004916",
+          "ms": 586.0590001102537,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_005144",
+          "ms": 820.0608999468386,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 71,
+          "unmatched": 69
+        },
+        {
+          "id": "card_004235",
+          "ms": 884.5580001361668,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 67
+        },
+        {
+          "id": "card_001654",
+          "ms": 1191.4244000799954,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 67,
+          "unmatched": 66
+        },
+        {
+          "id": "card_000965",
+          "ms": 694.1527999006212,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_003166",
+          "ms": 472.6313999854028,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 2,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_000845",
+          "ms": 957.0999001152813,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 63
+        },
+        {
+          "id": "card_003543",
+          "ms": 506.9696002174169,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_004256",
+          "ms": 1198.881700169295,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_006233",
+          "ms": 1441.3723000325263,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 65
+        },
+        {
+          "id": "card_007460",
+          "ms": 934.7995000425726,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 66
+        },
+        {
+          "id": "card_007044",
+          "ms": 679.0638999082148,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_008848",
+          "ms": 932.5135999824852,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 67
+        },
+        {
+          "id": "card_008526",
+          "ms": 515.8199998550117,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_009121",
+          "ms": 895.4707998782396,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_000039",
+          "ms": 441.8925999198109,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 64
+        }
+      ],
+      "previous": [
+        {
+          "id": "card_009166",
+          "ms": 628.2556001096964,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 3
+        },
+        {
+          "id": "card_004661",
+          "ms": 924.9442000873387,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001887",
+          "ms": 646.8535002786666,
+          "eligible": 3,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 2
+        },
+        {
+          "id": "card_009020",
+          "ms": 907.5764000881463,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003567",
+          "ms": 622.8802998084575,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002689",
+          "ms": 1065.460100537166,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000216",
+          "ms": 1008.1927001010627,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_001596",
+          "ms": 747.1076000947505,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001927",
+          "ms": 811.2952003721148,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_009777",
+          "ms": 514.4319999963045,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_006942",
+          "ms": 495.14509993605316,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_007822",
+          "ms": 754.4744997285306,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001983",
+          "ms": 1104.2585999239236,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_008389",
+          "ms": 877.6681998278946,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000436",
+          "ms": 742.5132000353187,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003658",
+          "ms": 1035.923299845308,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_004916",
+          "ms": 593.2507999241352,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_005144",
+          "ms": 827.5780999101698,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_004235",
+          "ms": 893.7596001196653,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001654",
+          "ms": 1199.3990002665669,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000965",
+          "ms": 701.4041997026652,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_003166",
+          "ms": 479.94029987603426,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000845",
+          "ms": 965.132900280878,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_003543",
+          "ms": 514.663300011307,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 6,
+          "unmatched": 6
+        },
+        {
+          "id": "card_004256",
+          "ms": 1206.0392000712454,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006233",
+          "ms": 1448.233500123024,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007460",
+          "ms": 941.9230001512915,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_007044",
+          "ms": 685.8930999878794,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_008848",
+          "ms": 939.4511999562383,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_008526",
+          "ms": 522.5941999815404,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009121",
+          "ms": 902.5265995878726,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000039",
+          "ms": 448.73719988390803,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        }
+      ],
+      "candidate": [
+        {
+          "id": "card_009166",
+          "ms": 863.9855999499559,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004661",
+          "ms": 1218.4257998596877,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001887",
+          "ms": 877.3190001957119,
+          "eligible": 3,
+          "partial": 1,
+          "matched": 3,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 1
+        },
+        {
+          "id": "card_009020",
+          "ms": 1211.7808002512902,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003567",
+          "ms": 936.1147000454366,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002689",
+          "ms": 1289.5562001504004,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000216",
+          "ms": 1242.2937999945134,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_001596",
+          "ms": 973.9252999424934,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_001927",
+          "ms": 1042.535100132227,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_009777",
+          "ms": 740.328999934718,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006942",
+          "ms": 764.6202999167144,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007822",
+          "ms": 959.6949997358024,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001983",
+          "ms": 1316.215300001204,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 1
+        },
+        {
+          "id": "card_008389",
+          "ms": 1082.6157997362316,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000436",
+          "ms": 978.978700004518,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003658",
+          "ms": 1290.3630996588618,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_004916",
+          "ms": 818.5126997996122,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_005144",
+          "ms": 1082.2949002031237,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_004235",
+          "ms": 1168.6776001006365,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001654",
+          "ms": 1453.3503998536617,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000965",
+          "ms": 944.712899858132,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003166",
+          "ms": 696.9979000277817,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000845",
+          "ms": 1189.31380007416,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_003543",
+          "ms": 722.386899869889,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_004256",
+          "ms": 1602.5109000038356,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_006233",
+          "ms": 1754.4289997313172,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007460",
+          "ms": 1282.5892001856118,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_007044",
+          "ms": 913.119699805975,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_008848",
+          "ms": 1172.9553004261106,
+          "eligible": 0,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_008526",
+          "ms": 748.6592999193817,
+          "eligible": 1,
+          "partial": 2,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_009121",
+          "ms": 1138.0957998335361,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000039",
+          "ms": 744.9021998327225,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        }
+      ]
+    }
+  },
+  "heldout": {
+    "partition": "test",
+    "frames": 48,
+    "one_to_one_iou_above": 0.5,
+    "source": "gabraken/mtg-detection, synthetic board images with groups of four normalized corners",
+    "scope": "The primary metric counts only cards with four visible corners. A second greedy assignment labels remaining boxes that overlap annotated partial cards with at least one visible corner. Some unmatched boxes can contain rendered cards whose corners are all hidden or off-frame.",
+    "arms": {
+      "standard": {
+        "eligible": 55,
+        "partial": 34,
+        "matched": 19,
+        "matched_partial": 5,
+        "proposals": 103,
+        "unmatched": 79,
+        "median_ms": 216.993,
+        "p95_ms": 407.84
+      },
+      "rotated": {
+        "eligible": 55,
+        "partial": 34,
+        "matched": 30,
+        "matched_partial": 5,
+        "proposals": 120,
+        "unmatched": 85,
+        "median_ms": 269.579,
+        "p95_ms": 518.26
+      },
+      "raw": {
+        "eligible": 55,
+        "partial": 34,
+        "matched": 50,
+        "matched_partial": 20,
+        "proposals": 3078,
+        "unmatched": 3008,
+        "median_ms": 825.271,
+        "p95_ms": 1382.212
+      },
+      "previous": {
+        "eligible": 55,
+        "partial": 34,
+        "matched": 38,
+        "matched_partial": 12,
+        "proposals": 102,
+        "unmatched": 52,
+        "median_ms": 832.874,
+        "p95_ms": 1392.054
+      },
+      "candidate": {
+        "eligible": 55,
+        "partial": 34,
+        "matched": 49,
+        "matched_partial": 8,
+        "proposals": 86,
+        "unmatched": 29,
+        "median_ms": 1093.917,
+        "p95_ms": 1740.361
+      }
+    },
+    "calibration_rule": "Maximize fully visible matches within rotated baseline unmatched box budget, then minimize unmatched and maximize partial matches.",
+    "selected": {
+      "previous": [
+        0.38,
+        0.3
+      ],
+      "candidate": [
+        0.38,
+        0.3
+      ]
+    },
+    "signature": {
+      "model_sha256": "f0fdcafa1735b75434d75afbef4d9423c1dc99a2475d44e6c5b5bd66cb62499e",
+      "baseline_sha256": "83cd05a514cc431b78b7bf174fad2d1b6aafc7adb58de3af1d37d6d3dd26c2f9",
+      "evaluator_sha256": "c6793b297be8090a457a333e518d47c550d0025ab7e5a2a4d7a83da2b696efa1"
+    },
+    "training": {
+      "boards": 64,
+      "proposals": 4214,
+      "fit_seconds": 15.908
+    },
+    "shards": [
+      {
+        "file": "test-00007-of-00014-b518fa526a38f21d.parquet",
+        "offset": 23,
+        "count": 8
+      },
+      {
+        "file": "test-00010-of-00014-8aefc4f20fa10b83.parquet",
+        "offset": 49,
+        "count": 8
+      },
+      {
+        "file": "test-00012-of-00014-82417e92417bc2b9.parquet",
+        "offset": 76,
+        "count": 8
+      },
+      {
+        "file": "test-00013-of-00014-a5629250810505de.parquet",
+        "offset": 102,
+        "count": 8
+      },
+      {
+        "file": "test-00004-of-00014-833a941b662c9087.parquet",
+        "offset": 121,
+        "count": 8
+      },
+      {
+        "file": "test-00011-of-00014-ec471210f65ed4d2.parquet",
+        "offset": 151,
+        "count": 8
+      }
+    ],
+    "boards": {
+      "standard": [
+        {
+          "id": "card_001525",
+          "ms": 184.5803998876363,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001526",
+          "ms": 253.8666999898851,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001527",
+          "ms": 161.324999993667,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001528",
+          "ms": 225.87650013156235,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001529",
+          "ms": 155.66920000128448,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001530",
+          "ms": 174.89519994705915,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001531",
+          "ms": 171.4550000615418,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001532",
+          "ms": 146.22539980337024,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002193",
+          "ms": 167.2974000684917,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002194",
+          "ms": 171.8225998338312,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002195",
+          "ms": 145.20679996348917,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002196",
+          "ms": 124.58830000832677,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002197",
+          "ms": 252.84940004348755,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002198",
+          "ms": 316.5482999756932,
+          "eligible": 0,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 8,
+          "unmatched": 8
+        },
+        {
+          "id": "card_002199",
+          "ms": 173.34380000829697,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002200",
+          "ms": 158.30030012875795,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002648",
+          "ms": 175.4505999851972,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002649",
+          "ms": 225.83239991217852,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002650",
+          "ms": 160.08389997296035,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002651",
+          "ms": 261.70590007677674,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002652",
+          "ms": 179.69250003807247,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002653",
+          "ms": 163.44740008935332,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002654",
+          "ms": 183.51180013269186,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002655",
+          "ms": 165.59190000407398,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002888",
+          "ms": 267.3539000097662,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002889",
+          "ms": 367.2030000016093,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 6,
+          "unmatched": 6
+        },
+        {
+          "id": "card_002890",
+          "ms": 341.64480003528297,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_002891",
+          "ms": 318.7360998708755,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002892",
+          "ms": 208.1538001075387,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002893",
+          "ms": 113.49530005827546,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002894",
+          "ms": 269.3593001458794,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002895",
+          "ms": 187.67580017447472,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000981",
+          "ms": 412.78469981625676,
+          "eligible": 2,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000982",
+          "ms": 310.8490000013262,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000983",
+          "ms": 398.4942000824958,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000984",
+          "ms": 398.65699992515147,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 16,
+          "unmatched": 16
+        },
+        {
+          "id": "card_000985",
+          "ms": 293.3412999846041,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 6,
+          "unmatched": 6
+        },
+        {
+          "id": "card_000986",
+          "ms": 237.5107000116259,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000987",
+          "ms": 435.6511998921633,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000988",
+          "ms": 177.9372999444604,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002509",
+          "ms": 311.54440017417073,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002510",
+          "ms": 317.7131998818368,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002511",
+          "ms": 331.6812999546528,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_002512",
+          "ms": 135.7120000757277,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002513",
+          "ms": 330.6202997919172,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002514",
+          "ms": 425.40660011582077,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002515",
+          "ms": 126.8331001047045,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002516",
+          "ms": 343.46679993905127,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        }
+      ],
+      "rotated": [
+        {
+          "id": "card_001525",
+          "ms": 207.84329995512962,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001526",
+          "ms": 310.68170000799,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001527",
+          "ms": 188.59550007618964,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001528",
+          "ms": 310.1914001163095,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001529",
+          "ms": 186.11539993435144,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001530",
+          "ms": 202.99930009059608,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001531",
+          "ms": 199.90900019183755,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001532",
+          "ms": 162.46249992400408,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002193",
+          "ms": 200.69240010343492,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002194",
+          "ms": 196.43369992263615,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002195",
+          "ms": 175.6335999816656,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002196",
+          "ms": 143.21220014244318,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002197",
+          "ms": 312.8343001008034,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002198",
+          "ms": 390.42160008102655,
+          "eligible": 0,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 8,
+          "unmatched": 8
+        },
+        {
+          "id": "card_002199",
+          "ms": 229.3658999260515,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002200",
+          "ms": 193.81000008434057,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002648",
+          "ms": 210.24339995346963,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002649",
+          "ms": 293.2146000675857,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 3,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002650",
+          "ms": 191.01110007613897,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002651",
+          "ms": 326.46450004540384,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002652",
+          "ms": 209.69139994122088,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002653",
+          "ms": 186.30319996736944,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002654",
+          "ms": 244.56320004537702,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002655",
+          "ms": 205.026000039652,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002888",
+          "ms": 317.12340004742146,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002889",
+          "ms": 518.1392999365926,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 7
+        },
+        {
+          "id": "card_002890",
+          "ms": 425.4793000873178,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_002891",
+          "ms": 395.26830008253455,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002892",
+          "ms": 245.94389996491373,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002893",
+          "ms": 131.67640008032322,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002894",
+          "ms": 350.20970017649233,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002895",
+          "ms": 228.68860000744462,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000981",
+          "ms": 513.6321999598294,
+          "eligible": 2,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_000982",
+          "ms": 373.1261999346316,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000983",
+          "ms": 518.3253001887351,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000984",
+          "ms": 504.26690001040697,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 16,
+          "unmatched": 16
+        },
+        {
+          "id": "card_000985",
+          "ms": 382.18109984882176,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 6,
+          "unmatched": 6
+        },
+        {
+          "id": "card_000986",
+          "ms": 307.9448000062257,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000987",
+          "ms": 525.7522000465542,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000988",
+          "ms": 215.04759998060763,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002509",
+          "ms": 385.5139999650419,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002510",
+          "ms": 389.82299994677305,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002511",
+          "ms": 391.62439992651343,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 7,
+          "unmatched": 6
+        },
+        {
+          "id": "card_002512",
+          "ms": 155.6178000755608,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002513",
+          "ms": 429.07999991439283,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002514",
+          "ms": 524.0158000960946,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002515",
+          "ms": 145.94290009699762,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002516",
+          "ms": 454.47939983569086,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        }
+      ],
+      "raw": [
+        {
+          "id": "card_001525",
+          "ms": 585.7219998724759,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_001526",
+          "ms": 813.0844000261277,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_001527",
+          "ms": 604.4481000863016,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_001528",
+          "ms": 837.4733000528067,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_001529",
+          "ms": 634.8937000147998,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_001530",
+          "ms": 612.7706000115722,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 65
+        },
+        {
+          "id": "card_001531",
+          "ms": 607.9614001791924,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 65
+        },
+        {
+          "id": "card_001532",
+          "ms": 579.2099998798221,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002193",
+          "ms": 737.9258000291884,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 1,
+          "matched_partial": 2,
+          "proposals": 67,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002194",
+          "ms": 635.68349997513,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002195",
+          "ms": 614.2545999027789,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 67,
+          "unmatched": 65
+        },
+        {
+          "id": "card_002196",
+          "ms": 499.4793999940157,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 3,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002197",
+          "ms": 864.7131999023259,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002198",
+          "ms": 1077.5045999325812,
+          "eligible": 0,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 2,
+          "proposals": 72,
+          "unmatched": 70
+        },
+        {
+          "id": "card_002199",
+          "ms": 694.3933998700231,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002200",
+          "ms": 573.5965000931174,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 10,
+          "unmatched": 10
+        },
+        {
+          "id": "card_002648",
+          "ms": 717.8168001119047,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002649",
+          "ms": 840.7223999965936,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 3,
+          "matched_partial": 0,
+          "proposals": 68,
+          "unmatched": 65
+        },
+        {
+          "id": "card_002650",
+          "ms": 663.2738001644611,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 64,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002651",
+          "ms": 904.1930001694709,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002652",
+          "ms": 672.4660000763834,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002653",
+          "ms": 545.048699947074,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 65
+        },
+        {
+          "id": "card_002654",
+          "ms": 790.2185001876205,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002655",
+          "ms": 837.4572999309748,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002888",
+          "ms": 992.9177002049983,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002889",
+          "ms": 1420.5612998921424,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 71,
+          "unmatched": 70
+        },
+        {
+          "id": "card_002890",
+          "ms": 1163.4031001012772,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 71,
+          "unmatched": 69
+        },
+        {
+          "id": "card_002891",
+          "ms": 1083.085099933669,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002892",
+          "ms": 767.503899987787,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002893",
+          "ms": 413.20680011995137,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002894",
+          "ms": 912.8017001785338,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002895",
+          "ms": 743.0361001752317,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 66
+        },
+        {
+          "id": "card_000981",
+          "ms": 1229.9316998105496,
+          "eligible": 2,
+          "partial": 2,
+          "matched": 2,
+          "matched_partial": 1,
+          "proposals": 68,
+          "unmatched": 65
+        },
+        {
+          "id": "card_000982",
+          "ms": 985.6879999861121,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 68,
+          "unmatched": 66
+        },
+        {
+          "id": "card_000983",
+          "ms": 1265.703400131315,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_000984",
+          "ms": 1495.8736000116915,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 80,
+          "unmatched": 79
+        },
+        {
+          "id": "card_000985",
+          "ms": 1163.349699927494,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 70,
+          "unmatched": 68
+        },
+        {
+          "id": "card_000986",
+          "ms": 1129.9573997966945,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 64,
+          "unmatched": 63
+        },
+        {
+          "id": "card_000987",
+          "ms": 1383.2408001180738,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 67,
+          "unmatched": 66
+        },
+        {
+          "id": "card_000988",
+          "ms": 711.8155998177826,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 63
+        },
+        {
+          "id": "card_002509",
+          "ms": 1055.6280999444425,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 69,
+          "unmatched": 67
+        },
+        {
+          "id": "card_002510",
+          "ms": 1041.7060998734087,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002511",
+          "ms": 1188.8023999053985,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 71,
+          "unmatched": 70
+        },
+        {
+          "id": "card_002512",
+          "ms": 521.6065999120474,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 65,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002513",
+          "ms": 1380.3009998518974,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 68,
+          "unmatched": 67
+        },
+        {
+          "id": "card_002514",
+          "ms": 1244.0853000152856,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 67,
+          "unmatched": 66
+        },
+        {
+          "id": "card_002515",
+          "ms": 523.9500000607222,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 66,
+          "unmatched": 64
+        },
+        {
+          "id": "card_002516",
+          "ms": 1072.98139994964,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 65,
+          "unmatched": 64
+        }
+      ],
+      "previous": [
+        {
+          "id": "card_001525",
+          "ms": 627.8810997027904,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001526",
+          "ms": 820.4365998972207,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001527",
+          "ms": 612.423200160265,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001528",
+          "ms": 845.3110998962075,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001529",
+          "ms": 642.7430999465287,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 5,
+          "unmatched": 3
+        },
+        {
+          "id": "card_001530",
+          "ms": 621.2383999954909,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_001531",
+          "ms": 615.7335001043975,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001532",
+          "ms": 586.642799898982,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002193",
+          "ms": 745.915399864316,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002194",
+          "ms": 643.3246999513358,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002195",
+          "ms": 622.3430999089032,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002196",
+          "ms": 507.4626998975873,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002197",
+          "ms": 872.7120999246836,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002198",
+          "ms": 1085.4875997174531,
+          "eligible": 0,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_002199",
+          "ms": 702.1806996781379,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002200",
+          "ms": 580.0398003775626,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002648",
+          "ms": 726.1955002322793,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002649",
+          "ms": 849.4927999563515,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 3,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002650",
+          "ms": 671.3062000926584,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 3
+        },
+        {
+          "id": "card_002651",
+          "ms": 911.8176002521068,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002652",
+          "ms": 679.7911999747157,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002653",
+          "ms": 552.623899653554,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002654",
+          "ms": 797.6238001137972,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002655",
+          "ms": 847.5897999014705,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002888",
+          "ms": 1000.2956003881991,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002889",
+          "ms": 1428.275599842891,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002890",
+          "ms": 1171.0779001004994,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002891",
+          "ms": 1090.8193995710462,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002892",
+          "ms": 777.1731000393629,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002893",
+          "ms": 427.2221000865102,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002894",
+          "ms": 921.1734000127763,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002895",
+          "ms": 753.5539001692086,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000981",
+          "ms": 1240.854799747467,
+          "eligible": 2,
+          "partial": 2,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000982",
+          "ms": 996.5915000066161,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 3
+        },
+        {
+          "id": "card_000983",
+          "ms": 1276.746500050649,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000984",
+          "ms": 1510.3031999897212,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 6,
+          "unmatched": 5
+        },
+        {
+          "id": "card_000985",
+          "ms": 1172.683699754998,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000986",
+          "ms": 1139.385299757123,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000987",
+          "ms": 1394.1935000475496,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_000988",
+          "ms": 724.2131996899843,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002509",
+          "ms": 1068.9791000913829,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002510",
+          "ms": 1053.2409998122603,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002511",
+          "ms": 1199.480300070718,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002512",
+          "ms": 528.8787998724729,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002513",
+          "ms": 1388.0804998334497,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002514",
+          "ms": 1252.1558001171798,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002515",
+          "ms": 532.418199814856,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002516",
+          "ms": 1080.6656999047846,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        }
+      ],
+      "candidate": [
+        {
+          "id": "card_001525",
+          "ms": 850.3505997359753,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001526",
+          "ms": 1196.5234000235796,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001527",
+          "ms": 910.9624002594501,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001528",
+          "ms": 1079.8794000875205,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001529",
+          "ms": 871.9517996069044,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001530",
+          "ms": 868.2627996895462,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_001531",
+          "ms": 850.0115999486297,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_001532",
+          "ms": 894.4580999668688,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002193",
+          "ms": 1079.0217001922429,
+          "eligible": 1,
+          "partial": 3,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 4
+        },
+        {
+          "id": "card_002194",
+          "ms": 876.9699998665601,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002195",
+          "ms": 884.1504000592977,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002196",
+          "ms": 752.0777997560799,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002197",
+          "ms": 1165.4791999608278,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002198",
+          "ms": 1340.0489997584373,
+          "eligible": 0,
+          "partial": 3,
+          "matched": 0,
+          "matched_partial": 2,
+          "proposals": 3,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002199",
+          "ms": 945.0385998934507,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002200",
+          "ms": 615.6885002274066,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002648",
+          "ms": 995.363200083375,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002649",
+          "ms": 1103.6245001014322,
+          "eligible": 3,
+          "partial": 0,
+          "matched": 3,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002650",
+          "ms": 968.9887000713497,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002651",
+          "ms": 1210.373200243339,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002652",
+          "ms": 959.0012999251485,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002653",
+          "ms": 779.7216000035405,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 1,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002654",
+          "ms": 1033.741099992767,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002655",
+          "ms": 1149.1898999083787,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002888",
+          "ms": 1276.958100264892,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002889",
+          "ms": 1799.3735002819449,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_002890",
+          "ms": 1489.9074002169073,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002891",
+          "ms": 1410.6574000325054,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002892",
+          "ms": 1021.1031001526862,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 1,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002893",
+          "ms": 675.0825003255159,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002894",
+          "ms": 1177.5556998327374,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002895",
+          "ms": 1084.209900116548,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000981",
+          "ms": 1521.8925999943167,
+          "eligible": 2,
+          "partial": 2,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_000982",
+          "ms": 1321.7857996933162,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000983",
+          "ms": 1291.1823999602348,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000984",
+          "ms": 1858.4906999021769,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000985",
+          "ms": 1477.5096997618675,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000986",
+          "ms": 1608.5413000546396,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_000987",
+          "ms": 1670.6040997523814,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 2,
+          "unmatched": 1
+        },
+        {
+          "id": "card_000988",
+          "ms": 965.3065998572856,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 5,
+          "unmatched": 3
+        },
+        {
+          "id": "card_002509",
+          "ms": 1353.6789999343455,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002510",
+          "ms": 1284.7182003315538,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 3,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002511",
+          "ms": 1551.5892000403255,
+          "eligible": 2,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002512",
+          "ms": 825.1905001234263,
+          "eligible": 0,
+          "partial": 1,
+          "matched": 0,
+          "matched_partial": 0,
+          "proposals": 0,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002513",
+          "ms": 1777.9217998031527,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        },
+        {
+          "id": "card_002514",
+          "ms": 1564.494399819523,
+          "eligible": 1,
+          "partial": 0,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 3
+        },
+        {
+          "id": "card_002515",
+          "ms": 850.0503001268953,
+          "eligible": 2,
+          "partial": 1,
+          "matched": 2,
+          "matched_partial": 0,
+          "proposals": 4,
+          "unmatched": 2
+        },
+        {
+          "id": "card_002516",
+          "ms": 1414.1454997006804,
+          "eligible": 1,
+          "partial": 1,
+          "matched": 1,
+          "matched_partial": 0,
+          "proposals": 1,
+          "unmatched": 0
+        }
+      ]
+    }
+  },
+  "saved_camera_development": {
+    "source": "saved NexiGo frame",
+    "scope": "Approximate development labels, one photo.",
+    "standard": {
+      "ms": 476.53379989787936,
+      "eligible": 10,
+      "partial": 0,
+      "matched": 10,
+      "matched_partial": 0,
+      "proposals": 10,
+      "unmatched": 0
+    },
+    "rotated": {
+      "ms": 607.5594997964799,
+      "eligible": 10,
+      "partial": 0,
+      "matched": 10,
+      "matched_partial": 0,
+      "proposals": 10,
+      "unmatched": 0
+    },
+    "candidate": {
+      "ms": 1613.2847999688238,
+      "eligible": 10,
+      "partial": 0,
+      "matched": 10,
+      "matched_partial": 0,
+      "proposals": 11,
+      "unmatched": 1,
+      "best_ious": [
+        0.613,
+        0.98,
+        0.985,
+        0.985,
+        0.987,
+        0.991,
+        0.969,
+        0.972,
+        0.984,
+        0.78
+      ]
+    },
+    "previous": {
+      "ms": 1296.756399795413,
+      "eligible": 10,
+      "partial": 0,
+      "matched": 10,
+      "matched_partial": 0,
+      "proposals": 10,
+      "unmatched": 0,
+      "best_ious": [
+        0.613,
+        0.98,
+        0.985,
+        0.985,
+        0.617,
+        0.991,
+        0.969,
+        0.972,
+        0.706,
+        0.78
+      ]
+    }
+  },
+  "resolution_development": {
+    "scope": "Development only. Resize input pixels before frame_proposals and reuse frozen candidate model and cutoff. Original and reduced runs used separate worker sessions.",
+    "arms": {
+      "1024": {
+        "frames": 32,
+        "median_ms": 1062.415,
+        "eligible": 34,
+        "partial": 31,
+        "matched": 28,
+        "matched_partial": 10,
+        "proposals": 63,
+        "unmatched": 25
+      },
+      "768": {
+        "frames": 32,
+        "median_ms": 775.316,
+        "eligible": 34,
+        "partial": 31,
+        "matched": 25,
+        "matched_partial": 12,
+        "proposals": 49,
+        "unmatched": 12
+      },
+      "640": {
+        "frames": 32,
+        "median_ms": 653.267,
+        "eligible": 34,
+        "partial": 31,
+        "matched": 24,
+        "matched_partial": 11,
+        "proposals": 46,
+        "unmatched": 11
+      }
+    }
+  }
+}

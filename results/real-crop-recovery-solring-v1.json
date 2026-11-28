@@ -1,0 +1,1104 @@
+{
+  "suite": "solring",
+  "scope": "Offline Python artwork replay with OCR disabled. Both arms use the existing name gallery. The rescue changes suggestions only and keeps the original confirmed result.",
+  "fixtures": 21,
+  "gallery_printings": 50293,
+  "source_sha256": "54190b2e11ab741edaef370747eaa90b6a58e19fc8b6abfb0ff38503141822cd",
+  "metrics": {
+    "clean": {
+      "cases": 21,
+      "promoted": 0,
+      "standard": {
+        "top1": 21,
+        "top5": 21,
+        "median_ms": 270.044
+      },
+      "recovered": {
+        "top1": 21,
+        "top5": 21,
+        "median_ms": 270.045
+      }
+    },
+    "perturbed": {
+      "cases": 21,
+      "promoted": 16,
+      "standard": {
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 878.201
+      },
+      "recovered": {
+        "top1": 16,
+        "top5": 16,
+        "median_ms": 1324.123
+      }
+    },
+    "offset": {
+      "cases": 21,
+      "promoted": 16,
+      "standard": {
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 878.201
+      },
+      "recovered": {
+        "top1": 16,
+        "top5": 16,
+        "median_ms": 1324.123
+      }
+    }
+  },
+  "skipped": [],
+  "cases": [
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/0afa0e33-4804-4b00-b625-c2d6b61090fc_solring_khc_20221219_153056.mp4-0367.jpg",
+      "printing": "0afa0e33-4804-4b00-b625-c2d6b61090fc",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Tuinvale Guide",
+        "Veil of Assimilation"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Tuinvale Guide",
+        "Veil of Assimilation"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 234.158,
+      "recovered_ms": 234.159
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/0afa0e33-4804-4b00-b625-c2d6b61090fc_solring_khc_20221219_153056.mp4-0367.jpg",
+      "printing": "0afa0e33-4804-4b00-b625-c2d6b61090fc",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Silent Departure"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 813.65,
+      "recovered_ms": 1250.0
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/0f003fde-be17-4159-a361-711ed0bee911_solring_c16_20221219_153333.mp4-0422.jpg",
+      "printing": "0f003fde-be17-4159-a361-711ed0bee911",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Balefire Dragon",
+        "Crystal Grotto",
+        "Dragonborn Looter"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Balefire Dragon",
+        "Crystal Grotto",
+        "Dragonborn Looter"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 241.131,
+      "recovered_ms": 241.132
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/0f003fde-be17-4159-a361-711ed0bee911_solring_c16_20221219_153333.mp4-0422.jpg",
+      "printing": "0f003fde-be17-4159-a361-711ed0bee911",
+      "mode": "offset",
+      "standard": [
+        "Island",
+        "Grand Architect",
+        "Night Soil",
+        "Mishra's War Machine",
+        "Thada Adel, Acquisitor"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Island",
+        "Grand Architect",
+        "Night Soil",
+        "Mishra's War Machine"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 958.983,
+      "recovered_ms": 1603.704
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/199cde21-5bc3-49cd-acd4-bae3af6e5881_solring_clb_20221219_153212.mp4-0482.jpg",
+      "printing": "199cde21-5bc3-49cd-acd4-bae3af6e5881",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Vicious Clown",
+        "Icon of Ancestry"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Vicious Clown",
+        "Icon of Ancestry"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 1030.046,
+      "recovered_ms": 1506.154
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/199cde21-5bc3-49cd-acd4-bae3af6e5881_solring_clb_20221219_153212.mp4-0482.jpg",
+      "printing": "199cde21-5bc3-49cd-acd4-bae3af6e5881",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Academy Ruins",
+        "Gold-Forged Thopteryx",
+        "Snow-Covered Forest"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Academy Ruins",
+        "Gold-Forged Thopteryx"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 183.403,
+      "recovered_ms": 581.876
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/1b3a4537-1d51-47ac-a12e-6b8d68f530e6_solring_mb1_20221219_153504.mp4-0360.jpg",
+      "printing": "1b3a4537-1d51-47ac-a12e-6b8d68f530e6",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Veil of Assimilation",
+        "Crystal Grotto"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Veil of Assimilation",
+        "Crystal Grotto"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 236.25,
+      "recovered_ms": 236.25
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/1b3a4537-1d51-47ac-a12e-6b8d68f530e6_solring_mb1_20221219_153504.mp4-0360.jpg",
+      "printing": "1b3a4537-1d51-47ac-a12e-6b8d68f530e6",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Island",
+        "Thada Adel, Acquisitor",
+        "Grand Architect",
+        "Mishra's War Machine"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Island",
+        "Thada Adel, Acquisitor",
+        "Grand Architect"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 810.367,
+      "recovered_ms": 1232.974
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/1b59533a-3e38-495d-873e-2f89fbd08494_solring_c13_20221219_153409.mp4-0420.jpg",
+      "printing": "1b59533a-3e38-495d-873e-2f89fbd08494",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Tuinvale Guide",
+        "Crystal Grotto",
+        "Secluded Courtyard"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Tuinvale Guide",
+        "Crystal Grotto",
+        "Secluded Courtyard"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 410.506,
+      "recovered_ms": 410.507
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/1b59533a-3e38-495d-873e-2f89fbd08494_solring_c13_20221219_153409.mp4-0420.jpg",
+      "printing": "1b59533a-3e38-495d-873e-2f89fbd08494",
+      "mode": "offset",
+      "standard": [
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Grand Architect",
+        "Infiltration Lens",
+        "Night Soil"
+      ],
+      "recovered": [
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Grand Architect",
+        "Infiltration Lens",
+        "Night Soil"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 955.749,
+      "recovered_ms": 1381.036
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/286bea73-8ad8-4423-8a7c-8497420fdb54_solring_c20_20221219_153135.mp4-0300.jpg",
+      "printing": "286bea73-8ad8-4423-8a7c-8497420fdb54",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Planar Genesis",
+        "Moss Diamond",
+        "Hall of Tagsin",
+        "Awe for the Guilds"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Planar Genesis",
+        "Moss Diamond",
+        "Hall of Tagsin",
+        "Awe for the Guilds"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 228.365,
+      "recovered_ms": 228.366
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/286bea73-8ad8-4423-8a7c-8497420fdb54_solring_c20_20221219_153135.mp4-0300.jpg",
+      "printing": "286bea73-8ad8-4423-8a7c-8497420fdb54",
+      "mode": "offset",
+      "standard": [
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Night Soil",
+        "Infiltration Lens"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Night Soil"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 821.393,
+      "recovered_ms": 1240.182
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/2c52c96d-e20f-4025-b759-674b36cf0db3_solring_afc_20221219_153115.mp4-0422.jpg",
+      "printing": "2c52c96d-e20f-4025-b759-674b36cf0db3",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Shefet Archfiend",
+        "Vicious Clown",
+        "Icon of Ancestry"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Shefet Archfiend",
+        "Vicious Clown",
+        "Icon of Ancestry"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 1408.865,
+      "recovered_ms": 1955.545
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/2c52c96d-e20f-4025-b759-674b36cf0db3_solring_afc_20221219_153115.mp4-0422.jpg",
+      "printing": "2c52c96d-e20f-4025-b759-674b36cf0db3",
+      "mode": "offset",
+      "standard": [
+        "Magical Hack",
+        "Call Forth the Tempest",
+        "Bleachbone Verge",
+        "Witch Enchanter // Witch-Blessed Meadow",
+        "Slicer, Hired Muscle // Slicer, High-Speed Antagonist"
+      ],
+      "recovered": [
+        "Magical Hack",
+        "Call Forth the Tempest",
+        "Bleachbone Verge",
+        "Witch Enchanter // Witch-Blessed Meadow",
+        "Slicer, Hired Muscle // Slicer, High-Speed Antagonist"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 246.479,
+      "recovered_ms": 851.527
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/3459b229-7c46-4f70-87d4-bb31c2c17dd9_solring_c15_20221219_153523.mp4-0360.jpg",
+      "printing": "3459b229-7c46-4f70-87d4-bb31c2c17dd9",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Brine Comber // Brinebound Gift",
+        "Icon of Ancestry",
+        "Devoted Grafkeeper // Departed Soulkeeper"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Brine Comber // Brinebound Gift",
+        "Icon of Ancestry",
+        "Devoted Grafkeeper // Departed Soulkeeper"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 288.754,
+      "recovered_ms": 288.754
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/3459b229-7c46-4f70-87d4-bb31c2c17dd9_solring_c15_20221219_153523.mp4-0360.jpg",
+      "printing": "3459b229-7c46-4f70-87d4-bb31c2c17dd9",
+      "mode": "offset",
+      "standard": [
+        "Magical Hack",
+        "Call Forth the Tempest",
+        "Mindwrack Demon",
+        "Academy Ruins",
+        "Bleachbone Verge"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Magical Hack",
+        "Call Forth the Tempest",
+        "Mindwrack Demon",
+        "Academy Ruins"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 1070.699,
+      "recovered_ms": 1611.103
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/38d347b7-dc17-417a-ab07-29fe99b9a101_solring_phed_20221219_153646.mp4-0541.jpg",
+      "printing": "38d347b7-dc17-417a-ab07-29fe99b9a101",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Dreamstone Hedron",
+        "Crystal Grotto"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Dreamstone Hedron",
+        "Crystal Grotto"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 253.139,
+      "recovered_ms": 253.139
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/38d347b7-dc17-417a-ab07-29fe99b9a101_solring_phed_20221219_153646.mp4-0541.jpg",
+      "printing": "38d347b7-dc17-417a-ab07-29fe99b9a101",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Fire of Orthanc"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Island"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 853.033,
+      "recovered_ms": 1261.011
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/3917f744-b876-47ae-94ad-f72b215ff1e7_solring_nec_20221219_153541.mp4-0420.jpg",
+      "printing": "3917f744-b876-47ae-94ad-f72b215ff1e7",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Devoted Grafkeeper // Departed Soulkeeper",
+        "Prophetic Prism",
+        "Awe for the Guilds"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Devoted Grafkeeper // Departed Soulkeeper",
+        "Prophetic Prism",
+        "Awe for the Guilds"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 270.044,
+      "recovered_ms": 270.045
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/3917f744-b876-47ae-94ad-f72b215ff1e7_solring_nec_20221219_153541.mp4-0420.jpg",
+      "printing": "3917f744-b876-47ae-94ad-f72b215ff1e7",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Ruxa, Patient Professor",
+        "Magical Hack",
+        "Fatehold Charm",
+        "Fountainport Bell"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Call Forth the Tempest",
+        "Ruxa, Patient Professor",
+        "Magical Hack",
+        "Fatehold Charm"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 1110.218,
+      "recovered_ms": 1715.181
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/4cbc6901-6a4a-4d0a-83ea-7eefa3b35021_solring_c21_20221219_153619.mp4-0600.jpg",
+      "printing": "4cbc6901-6a4a-4d0a-83ea-7eefa3b35021",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Tuinvale Guide",
+        "Niblis of Dusk",
+        "Dreamstone Hedron"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Tuinvale Guide",
+        "Niblis of Dusk",
+        "Dreamstone Hedron"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 237.318,
+      "recovered_ms": 237.318
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/4cbc6901-6a4a-4d0a-83ea-7eefa3b35021_solring_c21_20221219_153619.mp4-0600.jpg",
+      "printing": "4cbc6901-6a4a-4d0a-83ea-7eefa3b35021",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Mishra's War Machine",
+        "Thada Adel, Acquisitor",
+        "Grand Architect",
+        "Island"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Mishra's War Machine",
+        "Thada Adel, Acquisitor",
+        "Grand Architect"
+      ],
+      "confirmed": "",
+      "promoted_print": "219210d3-263c-41c4-9211-0e59b2d4ccf3",
+      "hypotheses": 31,
+      "standard_ms": 853.827,
+      "recovered_ms": 1276.486
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/58b26011-e103-45c4-a253-900f4e6b2eeb_solring_cmr_20221219_153234.mp4-0300.jpg",
+      "printing": "58b26011-e103-45c4-a253-900f4e6b2eeb",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Moss Diamond",
+        "Tolls of War",
+        "Dreamstone Hedron",
+        "Sanctum of Ugin"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Moss Diamond",
+        "Tolls of War",
+        "Dreamstone Hedron",
+        "Sanctum of Ugin"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 303.676,
+      "recovered_ms": 303.676
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/58b26011-e103-45c4-a253-900f4e6b2eeb_solring_cmr_20221219_153234.mp4-0300.jpg",
+      "printing": "58b26011-e103-45c4-a253-900f4e6b2eeb",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Peggy Carter, Secret Agent",
+        "Island"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Peggy Carter, Secret Agent"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 1080.889,
+      "recovered_ms": 1791.939
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/71357a3d-9a9f-4ec6-8e01-1966b220206c_solring_cmd_20221219_153427.mp4-0360.jpg",
+      "printing": "71357a3d-9a9f-4ec6-8e01-1966b220206c",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Brine Comber // Brinebound Gift",
+        "Planar Genesis",
+        "Eye of Ugin"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Brine Comber // Brinebound Gift",
+        "Planar Genesis",
+        "Eye of Ugin"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 244.568,
+      "recovered_ms": 244.569
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/71357a3d-9a9f-4ec6-8e01-1966b220206c_solring_cmd_20221219_153427.mp4-0360.jpg",
+      "printing": "71357a3d-9a9f-4ec6-8e01-1966b220206c",
+      "mode": "offset",
+      "standard": [
+        "Aragorn, Hornburg Hero",
+        "Island",
+        "Telepathic Spies",
+        "Swamp",
+        "Mindwrack Demon"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Aragorn, Hornburg Hero",
+        "Island",
+        "Telepathic Spies",
+        "Swamp"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 778.634,
+      "recovered_ms": 1179.417
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca_solring_c18_20221219_153710.mp4-0540.jpg",
+      "printing": "83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Crystal Grotto",
+        "Dreamstone Hedron"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Niblis of Dusk",
+        "Crystal Grotto",
+        "Dreamstone Hedron"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 293.619,
+      "recovered_ms": 293.62
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca_solring_c18_20221219_153710.mp4-0540.jpg",
+      "printing": "83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca",
+      "mode": "offset",
+      "standard": [
+        "Night Soil",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Grand Architect",
+        "Moss Kami"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Night Soil",
+        "Thada Adel, Acquisitor",
+        "Island",
+        "Grand Architect"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 977.147,
+      "recovered_ms": 1398.899
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/8a5edac3-855a-4820-b913-44de5b29b7d0_solring_znc_20221219_153253.mp4-0420.jpg",
+      "printing": "8a5edac3-855a-4820-b913-44de5b29b7d0",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Intangible Virtue",
+        "Awe for the Guilds",
+        "Prophetic Prism"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Intangible Virtue",
+        "Awe for the Guilds",
+        "Prophetic Prism"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 306.987,
+      "recovered_ms": 306.987
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/8a5edac3-855a-4820-b913-44de5b29b7d0_solring_znc_20221219_153253.mp4-0420.jpg",
+      "printing": "8a5edac3-855a-4820-b913-44de5b29b7d0",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Vampire Noble",
+        "Snow-Covered Forest",
+        "Bleachbone Verge"
+      ],
+      "recovered": [
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Vampire Noble",
+        "Snow-Covered Forest",
+        "Bleachbone Verge"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 974.979,
+      "recovered_ms": 1422.722
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/b79cb394-eb91-4b3b-91d4-c6a0f723feb1_solring_c14_20221219_153445.mp4-0420.jpg",
+      "printing": "b79cb394-eb91-4b3b-91d4-c6a0f723feb1",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Balefire Dragon",
+        "Consuming Aberration",
+        "Niblis of Dusk"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "The Modern Age // Vector Glider",
+        "Balefire Dragon",
+        "Consuming Aberration",
+        "Niblis of Dusk"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 238.563,
+      "recovered_ms": 238.564
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/b79cb394-eb91-4b3b-91d4-c6a0f723feb1_solring_c14_20221219_153445.mp4-0420.jpg",
+      "printing": "b79cb394-eb91-4b3b-91d4-c6a0f723feb1",
+      "mode": "offset",
+      "standard": [
+        "Thada Adel, Acquisitor",
+        "Grand Architect",
+        "Night Soil",
+        "Mishra's War Machine",
+        "Island"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Thada Adel, Acquisitor",
+        "Grand Architect",
+        "Night Soil",
+        "Mishra's War Machine"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 878.201,
+      "recovered_ms": 1303.557
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/beebe533-29b9-4041-ab66-0a8233c50d56_solring_dmc_20221219_153029.mp4-0485.jpg",
+      "printing": "beebe533-29b9-4041-ab66-0a8233c50d56",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Prophetic Prism",
+        "Graypelt Refuge"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Prophetic Prism",
+        "Graypelt Refuge"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 233.146,
+      "recovered_ms": 233.146
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/beebe533-29b9-4041-ab66-0a8233c50d56_solring_dmc_20221219_153029.mp4-0485.jpg",
+      "printing": "beebe533-29b9-4041-ab66-0a8233c50d56",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Oppressive Rays",
+        "Insidious Bookworms",
+        "Tamanoa",
+        "Scare Tactics"
+      ],
+      "recovered": [
+        "Call Forth the Tempest",
+        "Oppressive Rays",
+        "Insidious Bookworms",
+        "Tamanoa",
+        "Scare Tactics"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 775.669,
+      "recovered_ms": 1169.033
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/c6399a22-cebf-4c1d-a23e-4c68f784ac1b_solring_c17_20221219_153312.mp4-0480.jpg",
+      "printing": "c6399a22-cebf-4c1d-a23e-4c68f784ac1b",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Crystal Grotto",
+        "Niblis of Dusk",
+        "Retrieve"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Crystal Grotto",
+        "Niblis of Dusk",
+        "Retrieve"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 316.098,
+      "recovered_ms": 316.098
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/c6399a22-cebf-4c1d-a23e-4c68f784ac1b_solring_c17_20221219_153312.mp4-0480.jpg",
+      "printing": "c6399a22-cebf-4c1d-a23e-4c68f784ac1b",
+      "mode": "offset",
+      "standard": [
+        "Grand Architect",
+        "Island",
+        "Night Soil",
+        "Thada Adel, Acquisitor",
+        "Mishra's War Machine"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Grand Architect",
+        "Island",
+        "Night Soil",
+        "Thada Adel, Acquisitor"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 924.558,
+      "recovered_ms": 1370.354
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/e672d408-997c-4a19-810a-3da8411eecf2_solring_c19_20221219_153559.mp4-0420.jpg",
+      "printing": "e672d408-997c-4a19-810a-3da8411eecf2",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Icon of Ancestry",
+        "Brine Comber // Brinebound Gift"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Immortal Coil",
+        "Icon of Ancestry",
+        "Brine Comber // Brinebound Gift"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 321.917,
+      "recovered_ms": 321.917
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/e672d408-997c-4a19-810a-3da8411eecf2_solring_c19_20221219_153559.mp4-0420.jpg",
+      "printing": "e672d408-997c-4a19-810a-3da8411eecf2",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Swamp",
+        "Witch Enchanter // Witch-Blessed Meadow",
+        "Bleachbone Verge"
+      ],
+      "recovered": [
+        "Call Forth the Tempest",
+        "Magical Hack",
+        "Swamp",
+        "Witch Enchanter // Witch-Blessed Meadow",
+        "Bleachbone Verge"
+      ],
+      "confirmed": "",
+      "promoted_print": null,
+      "hypotheses": 31,
+      "standard_ms": 1005.315,
+      "recovered_ms": 1587.754
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/f48f7190-9ee3-477f-8b25-91e8c2916624_solring_cma_20221219_153349.mp4-0422.jpg",
+      "printing": "f48f7190-9ee3-477f-8b25-91e8c2916624",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Intangible Virtue",
+        "Immortal Coil",
+        "Prophetic Prism"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Hall of Tagsin",
+        "Intangible Virtue",
+        "Immortal Coil",
+        "Prophetic Prism"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 233.394,
+      "recovered_ms": 233.395
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/f48f7190-9ee3-477f-8b25-91e8c2916624_solring_cma_20221219_153349.mp4-0422.jpg",
+      "printing": "f48f7190-9ee3-477f-8b25-91e8c2916624",
+      "mode": "offset",
+      "standard": [
+        "Call Forth the Tempest",
+        "Soul Manipulation",
+        "Swamp",
+        "Witch Enchanter // Witch-Blessed Meadow",
+        "Bleachbone Verge"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Call Forth the Tempest",
+        "Soul Manipulation",
+        "Swamp",
+        "Witch Enchanter // Witch-Blessed Meadow"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 808.543,
+      "recovered_ms": 1324.123
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/f9a32f17-49c4-4654-a087-1ba474f37377_solring_cm2_20221219_153152.mp4-0420.jpg",
+      "printing": "f9a32f17-49c4-4654-a087-1ba474f37377",
+      "mode": "clean",
+      "standard": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Veil of Assimilation",
+        "Niblis of Dusk",
+        "Dreamstone Hedron"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Balefire Dragon",
+        "Veil of Assimilation",
+        "Niblis of Dusk",
+        "Dreamstone Hedron"
+      ],
+      "confirmed": "Sol Ring",
+      "promoted_print": null,
+      "hypotheses": 0,
+      "standard_ms": 286.44,
+      "recovered_ms": 286.44
+    },
+    {
+      "name": "Sol Ring",
+      "file": "data/frames/f9a32f17-49c4-4654-a087-1ba474f37377_solring_cm2_20221219_153152.mp4-0420.jpg",
+      "printing": "f9a32f17-49c4-4654-a087-1ba474f37377",
+      "mode": "offset",
+      "standard": [
+        "Island",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Night Soil",
+        "Containment Breach"
+      ],
+      "recovered": [
+        "Sol Ring",
+        "Island",
+        "Grand Architect",
+        "Thada Adel, Acquisitor",
+        "Night Soil"
+      ],
+      "confirmed": "",
+      "promoted_print": "4f152dd9-2b35-45b2-90fe-8c71d0634226",
+      "hypotheses": 31,
+      "standard_ms": 929.087,
+      "recovered_ms": 1342.248
+    }
+  ]
+}
