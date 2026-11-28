@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v293b38ac</title>
+  <title>iTyrant · vfa402949</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -29,6 +29,7 @@
     .scan-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
     .scan-actions > * { flex: 1 1 12rem; min-width: 0; }
     .scan-actions label { display: grid; gap: .25rem; }
+    .live-scan-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
@@ -109,6 +110,9 @@
     }
     #shutter:active { background-color: #fff; }
     #shutter:disabled { opacity: .45; cursor: wait; }
+    #camera-surface[data-auto-running] #shutter { display: grid; place-items: center; background-color: rgb(0 0 0 / .55); }
+    #camera-surface[data-auto-running] #shutter::after { content: ''; width: 1.35rem; height: 1.35rem;
+      background: #ef877d; border-radius: .22rem; }
     .comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; align-items: start; }
     .captured-card { margin: 0; min-width: 0; }
     .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
@@ -189,14 +193,17 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v293b38ac</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vfa402949</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
   <section aria-labelledby="scan-title">
     <h2 id="scan-title">Card recognition</h2>
     <div class="scan-actions">
-      <button id="camera">Start live scan</button>
+      <div class="live-scan-actions">
+        <button id="camera" type="button">Mass Scan</button>
+        <button id="chain-camera" type="button">Chain Scan</button>
+      </div>
       <label>Upload a photo <input id="upload" type="file" accept="image/*"></label>
     </div>
     <dialog id="camera-view" aria-label="Live camera">
@@ -208,12 +215,13 @@
         <div class="camera-controls">
           <p id="camera-status" role="status"></p>
           <div class="camera-modes" role="group" aria-label="Camera mode">
-            <label><input type="radio" name="camera-mode" id="mode-chain" checked><span>Chain Scan</span></label>
-            <label><input type="radio" name="camera-mode" id="mode-photo"><span>Mass Scan</span></label>
-            <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Autoscan</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Mass Scan</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Auto Mass Scan</span></label>
+            <label hidden><input type="radio" name="camera-mode" id="mode-chain"><span>Chain Scan</span></label>
+            <label hidden><input type="radio" name="camera-mode" id="mode-auto-chain"><span>Auto Chain Scan</span></label>
           </div>
         </div>
-        <button id="shutter" type="button" aria-label="Capture card" disabled></button>
+        <button id="shutter" type="button" aria-label="Take photo" disabled></button>
       </div>
     </dialog>
     <p id="camera-install" hidden>In Safari’s Page Menu, tap Hide Toolbar. Tap the bottom of the screen to bring it back. To open without the toolbar, choose Share, Add to Home Screen, then Open as Web App.</p>
@@ -310,6 +318,7 @@
   <script src="live.js"></script>
   <script src="board-orientation.js"></script>
   <script src="manual-crop.js"></script>
+  <script src="camera-tracking.js"></script>
   <script src="table.js"></script>
   <script>
   (() => {
@@ -325,8 +334,11 @@
     let outlineTimer = null, outlineVersion = 0, detectingOutlines = false, liveOutlines = null;
     const cameraResize = new ResizeObserver(drawCameraOutlines);
     const screenOrientation = window.screen.orientation;
-    const chainMode = $('mode-chain'), autoscan = $('mode-autoscan');
-    const modes = [chainMode, $('mode-photo'), autoscan];
+    const massMode = $('mode-photo'), autoscan = $('mode-autoscan');
+    const chainMode = $('mode-chain'), autoChainMode = $('mode-auto-chain');
+    const modes = [massMode, autoscan, chainMode, autoChainMode];
+    const massLauncher = $('camera'), chainLauncher = $('chain-camera');
+    function setCameraLaunchDisabled(disabled) { massLauncher.disabled = chainLauncher.disabled = disabled; }
     const doneChain = $('done-chain'), closeCameraButton = $('close-camera');
     if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
         !matchMedia('(display-mode: standalone)').matches && !document.fullscreenEnabled) {
@@ -394,7 +406,7 @@
       const current = () => version === photoVersion;
       const input = photoFrame;
       scanning = true;
-      $('camera').disabled = true;
+      setCameraLaunchDisabled(true);
       clearReview();
       $('status').textContent = 'Detecting cards in photo…';
       try {
@@ -411,7 +423,7 @@
         if (current()) $('status').textContent = 'Automatic recognition unavailable. Use search to add cards.';
       } finally {
         scanning = false;
-        if (current()) $('camera').disabled = false;
+        if (current()) setCameraLaunchDisabled(false);
         else if (photoFrame) void scanPhoto();
       }
     }
@@ -764,11 +776,11 @@
       drawCameraOutlines();
     });
     function drawCameraOutlines() {
-      if (!liveOutlines?.boxes.length) {
+      if (!liveOutlines || !liveOutlines.boxes.length && !liveOutlines.captured.length) {
         if (cameraOutlines.width) cameraOutlines.width = cameraOutlines.height = 0;
         return;
       }
-      const {width: frameWidth, height: frameHeight, boxes} = liveOutlines;
+      const {width: frameWidth, height: frameHeight, boxes, captured} = liveOutlines;
       const {width, height, scale, offsetX, offsetY} = cameraProjection(frameWidth, frameHeight);
       if (!width || !height) return;
       const density = Math.min(window.devicePixelRatio || 1, 2);
@@ -801,8 +813,16 @@
         context.lineWidth = 3;
         context.stroke();
       }
+      context.beginPath();
+      captured.forEach(trace);
+      context.globalCompositeOperation = 'destination-out';
+      context.fillStyle = '#000';
+      context.fill();
+      context.globalCompositeOperation = 'source-over';
+      context.fillStyle = 'rgb(114 119 123 / .65)';
+      context.fill();
     }
-    function scheduleCameraOutlines(delay = 700) {
+    function scheduleCameraOutlines(delay = (autoscan.checked || autoChainMode.checked) ? 500 : 1150) {
       if (!cameraSession || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
       outlineTimer = setTimeout(updateCameraOutlines, delay);
     }
@@ -830,11 +850,23 @@
       let frame;
       detectingOutlines = true;
       try {
-        frame = sampleCameraFrame(1200);
+        frame = sampleCameraFrame(session.autoChainRunning ? 1920 : 1200);
         if (!frame) return;
         const boxes = await window.detectCardBoxes(frame, {current});
         if (current()) {
-          liveOutlines = {width: frame.width, height: frame.height, boxes};
+          let available = boxes, captured = [];
+          if (session.tracker) {
+            const tracked = session.tracker.update(frame, boxes);
+            if (session.autoChainRunning && performance.now() >= session.stillAfter) {
+              const box = chooseChainBox(tracked.stable, frame.width, frame.height);
+              if (box) {
+                stageTrackedChainCard(session, frame, box, tracked);
+                updateCameraMode();
+              }
+            }
+            ({available, captured} = tracked);
+          }
+          liveOutlines = {width: frame.width, height: frame.height, boxes: available, captured};
           drawCameraOutlines();
         }
       } catch (_) {
@@ -886,28 +918,34 @@
     function closeCamera() {
       if (!cameraSession) return;
       stopStream(cameraSession.stream);
+      if (cameraSession.motionListener) window.removeEventListener('devicemotion', cameraSession.motionListener);
       for (const {frame} of cameraSession.captures) frame.width = frame.height = 0;
       cameraSession = null;
       video.srcObject = null;
       if (document.fullscreenElement === cameraSurface) void document.exitFullscreen().catch(() => {});
       if (cameraView.open) cameraView.close();
       cameraViewport(false);
-      $('camera').disabled = false;
+      setCameraLaunchDisabled(false);
     }
     function updateCameraMode() {
       const count = cameraSession?.captures.length || 0;
-      cameraSurface.dataset.mode = chainMode.checked ? 'chain' : autoscan.checked ? 'autoscan' : 'mass';
-      shutter.setAttribute('aria-label', chainMode.checked ? 'Capture card' : autoscan.checked ? 'Start Autoscan' : 'Take photo');
-      doneChain.hidden = !chainMode.checked;
+      const running = Boolean(cameraSession?.autoChainRunning);
+      cameraSurface.dataset.mode = chainMode.checked ? 'chain' : autoChainMode.checked ? 'auto-chain' : autoscan.checked ? 'auto-mass' : 'mass';
+      cameraSurface.toggleAttribute('data-auto-running', running);
+      const shutterLabel = chainMode.checked ? 'Capture card' : autoscan.checked ? 'Start Auto Mass Scan' :
+        autoChainMode.checked ? `${running ? 'Stop' : 'Start'} Auto Chain Scan` : 'Take photo';
+      shutter.setAttribute('aria-label', shutterLabel);
+      doneChain.hidden = cameraSession?.kind !== 'chain';
       doneChain.disabled = shutter.disabled || !count;
       closeCameraButton.toggleAttribute('data-pending', count > 0);
       closeCameraButton.textContent = count ? 'Cancel' : '×';
       closeCameraButton.setAttribute('aria-label', count ? 'Cancel Chain Scan' : 'Close camera');
       if (!shutter.disabled) {
-        $('camera-status').textContent = count ? `${count} ${count === 1 ? 'card' : 'cards'} captured.` :
-          chainMode.checked ? 'Center a card or tap an outline.' : '';
+        const captureCount = count ? `${count} ${count === 1 ? 'card' : 'cards'} captured.` : '';
+        const direction = running ? 'Scanning for cards…' : chainMode.checked && !count ? 'Center a card or tap an outline.' :
+          autoChainMode.checked ? 'Tap the shutter to scan automatically.' : '';
+        $('camera-status').textContent = [captureCount, direction].filter(Boolean).join(' ');
       }
-      drawCameraOutlines();
     }
     closeCameraButton.onclick = closeCamera;
     doneChain.onclick = () => {
@@ -918,14 +956,27 @@
     };
     cameraView.oncancel = event => { event.preventDefault(); closeCamera(); };
     addEventListener('pagehide', closeCamera);
-    modes.forEach(mode => { mode.onchange = updateCameraMode; });
-    $('camera').onclick = () => openCamera();
-    async function openCamera(mode) {
-      if (cameraSession) return;
-      if (mode === 'chain') chainMode.checked = true;
-      const session = {stream: null, captures: [], target: null};
+    modes.forEach(mode => {
+      mode.onchange = () => {
+        if (!cameraSession) return;
+        cameraSession.target = null;
+        pauseCameraOutlines();
+        updateCameraMode();
+        drawCameraOutlines();
+        scheduleCameraOutlines(0);
+      };
+    });
+    massLauncher.onclick = () => openCamera('mass');
+    chainLauncher.onclick = () => openCamera('chain');
+    async function openCamera(kind) {
+      if (cameraSession || massLauncher.disabled) return;
+      const isChain = kind === 'chain';
+      (isChain ? chainMode : massMode).checked = true;
+      for (const mode of modes) mode.parentElement.hidden = (mode === chainMode || mode === autoChainMode) !== isChain;
+      const session = {kind, stream: null, captures: [], target: null, autoChainRunning: false, stillAfter: 0,
+        tracker: isChain ? window.createCameraTracker() : null};
       cameraSession = session;
-      $('camera').disabled = true;
+      setCameraLaunchDisabled(true);
       shutter.disabled = true;
       modes.forEach(mode => { mode.disabled = false; });
       $('camera-status').textContent = 'Opening camera…';
@@ -1035,7 +1086,7 @@
       const version = ++photoVersion;
       const current = () => version === photoVersion;
       closeCamera();
-      $('camera').disabled = true;
+      setCameraLaunchDisabled(true);
       photo = null;
       photoFrame = null;
       clearReview();
@@ -1054,7 +1105,7 @@
       } catch (_) {
         if (current()) $('status').textContent = 'Detection unavailable. Add cards with search.';
       } finally {
-        if (current()) $('camera').disabled = false;
+        if (current()) setCameraLaunchDisabled(false);
       }
     }
     function stageChainCard(frame, box) {
@@ -1074,6 +1125,12 @@
       if (box.quad) bounds.quad = box.quad.map(point);
       return {frame: cropped, box: bounds};
     }
+    function stageTrackedChainCard(session, frame, box, tracked) {
+      session.captures.push(stageChainCard(frame, box));
+      session.tracker.markCaptured(box, frame);
+      tracked.available = tracked.available.filter(candidate => candidate !== box);
+      tracked.captured = [...tracked.captured, box];
+    }
     async function captureChainCard(session) {
       const frame = sampleCameraFrame();
       if (!frame) return 'Camera frame unavailable. Try again.';
@@ -1087,18 +1144,46 @@
           if (closeup.length) boxes = closeup;
         }
         if (!current()) return '';
-        const box = chooseChainBox(boxes, frame.width, frame.height, target);
+        const tracked = session.tracker.update(frame, boxes);
+        const box = chooseChainBox(tracked.available, frame.width, frame.height, target);
         session.target = null;
-        if (!box) return target ? 'Selected card moved. Tap its outline again.' : 'No card found. Move closer or center a card.';
-        session.captures.push(stageChainCard(frame, box));
-        return '';
+        if (box) stageTrackedChainCard(session, frame, box, tracked);
+        liveOutlines = {width: frame.width, height: frame.height, boxes: tracked.available, captured: tracked.captured};
+        if (box) return '';
+        return target ? 'Selected card moved. Tap its outline again.' : 'Center a card that hasn’t been captured.';
       } finally {
         frame.width = frame.height = 0;
       }
     }
+    async function enableCameraMotion(session) {
+      const Motion = window.DeviceMotionEvent;
+      if (session.motionRequested || typeof Motion?.requestPermission !== 'function') return;
+      session.motionRequested = true;
+      try {
+        const permission = await Motion.requestPermission();
+        if (permission !== 'granted' || cameraSession !== session) return;
+        session.motionListener = event => {
+          const {alpha, beta, gamma} = event.rotationRate || {};
+          const {x, y, z} = event.acceleration || {};
+          if (Math.hypot(alpha || 0, beta || 0, gamma || 0) > 45 || Math.hypot(x || 0, y || 0, z || 0) > 3) {
+            session.stillAfter = performance.now() + 400;
+          }
+        };
+        window.addEventListener('devicemotion', session.motionListener);
+      } catch (_) { /* Visual tracking works without motion permission. */ }
+    }
     shutter.onclick = async () => {
       const session = cameraSession;
       if (!session || shutter.disabled) return;
+      if (autoChainMode.checked) {
+        session.autoChainRunning = !session.autoChainRunning;
+        if (session.autoChainRunning) void enableCameraMotion(session);
+        modes.forEach(mode => { mode.disabled = session.autoChainRunning; });
+        pauseCameraOutlines();
+        updateCameraMode();
+        scheduleCameraOutlines(0);
+        return;
+      }
       shutter.disabled = true;
       modes.forEach(mode => { mode.disabled = true; });
       if (chainMode.checked) {
@@ -1108,8 +1193,9 @@
         const error = await captureChainCard(session).catch(() => 'Could not capture a card. Try again.');
         if (cameraSession !== session) return;
         shutter.disabled = false;
-        modes.forEach(mode => { mode.disabled = session.captures.length > 0; });
+        modes.forEach(mode => { mode.disabled = false; });
         updateCameraMode();
+        drawCameraOutlines();
         if (error) $('camera-status').textContent = error;
         scheduleCameraOutlines(0);
         return;
@@ -1186,7 +1272,8 @@
       manualCrop.reset();
       activeReview = null;
       photo = photoFrame = null;
-      $('camera').disabled = $('continue-chain').disabled = true;
+      setCameraLaunchDisabled(true);
+      $('continue-chain').disabled = true;
       try {
         const next = [];
         const chainStart = reviewFrames.filter(review => review.chain).length;
@@ -1208,7 +1295,7 @@
           $('status').textContent = 'Could not read the Chain Scan. Open the camera to try again.';
         }
       } finally {
-        if (current()) $('camera').disabled = false;
+        if (current()) setCameraLaunchDisabled(false);
         $('continue-chain').disabled = false;
       }
     }
@@ -1495,7 +1582,7 @@
       const version = ++photoVersion;
       photo = null;
       photoFrame = null;
-      $('camera').disabled = true;
+      setCameraLaunchDisabled(true);
       clearReview();
       canvas.style.display = 'none';
       $('status').textContent = 'Loading photo...';
@@ -1516,7 +1603,7 @@
         URL.revokeObjectURL(url);
         if (version !== photoVersion) return;
         $('status').textContent = 'Could not open this photo. Try a JPEG or PNG.';
-        $('camera').disabled = false;
+        setCameraLaunchDisabled(false);
       };
       image.src = url;
     };

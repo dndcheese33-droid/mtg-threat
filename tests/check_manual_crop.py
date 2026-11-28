@@ -158,8 +158,7 @@ def check_crop(browser):
         return stream;
       };
     }""")
-    page.get_by_role("button", name="Start live scan", exact=True).click()
-    page.get_by_text("Mass Scan", exact=True).click()
+    page.get_by_role("button", name="Mass Scan", exact=True).click()
     page.get_by_role("button", name="Take photo", exact=True).click()
     page.get_by_role("status").filter(has_text="No card boxes found").wait_for()
     start.click()

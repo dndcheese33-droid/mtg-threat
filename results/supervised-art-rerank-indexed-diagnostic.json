@@ -1,0 +1,2089 @@
+{
+  "seed": 4433,
+  "protocol": {
+    "input": "Local Scryfall 52-byte art descriptors for training and local raw printing images for evaluation.",
+    "identity_split": "Frozen synthetic-board dev/final names first, then name-hash buckets 40% train / 20% dev / 40% final.",
+    "art_split": "Exact metadata illustration IDs required. Cross-name illustrations excluded. All query art withheld from that split's gallery, and no print, illustration, or name overlaps across splits.",
+    "reservations": "Historical 10-image and 111-printing holdouts and frozen synthetic board IDs excluded from model fitting and all galleries. Known artwork for those IDs also excluded from fitting.",
+    "train": "At most two query artworks per sampled name, four existing clean/table/hard/extreme views each. Only complete cached boards with all neighboring print IDs and artwork in train were used. Positives outside the shortlist added only during fitting.",
+    "evaluation": "Up to three known-art printings per frozen name, preferring the exact frozen ID when available. One clean and nine rendered variants per print using existing synthetic boards and ground-truth quads with jitter.",
+    "baseline": "Current clean descriptor weights with best print per name. Supervised models rerank its first 30 unique names. OCR and the production fallback stages are outside the benchmark.",
+    "latency": "Per-query gallery retrieval and ranking, excluding image render and query descriptor generation.",
+    "model_selection": "Development top-1, then top-5. Pair threshold set on development balanced accuracy.",
+    "pair_confusion": "Rows are actual negative and positive. Columns are predicted negative and positive."
+  },
+  "splits": {
+    "train": {
+      "gallery_prints": 20134,
+      "gallery_names": 13209,
+      "query_prints": [
+        {
+          "id": "44f59ece-1ba5-422b-820d-e80c83f46290",
+          "name": "Camellia, the Seedmiser",
+          "art": "41d1e4c7-86b8-453f-9c7c-8b6c114da984"
+        },
+        {
+          "id": "da5f3729-6ec7-4482-90cb-83b973edeae4",
+          "name": "Last Gasp",
+          "art": "42a2be88-dfaf-4253-abc4-6d3488c18638"
+        },
+        {
+          "id": "34e035b3-bd83-43a4-8f31-d2393d29cd94",
+          "name": "Last Gasp",
+          "art": "76b4ce23-5aa9-4bf0-b7ca-c1aa022bdca5"
+        },
+        {
+          "id": "a2c37964-1c0d-40e6-9947-8be04fe14427",
+          "name": "Loyal Retainers",
+          "art": "e228eb2f-30da-408f-ae4f-20bddc67d38e"
+        },
+        {
+          "id": "7739283d-25e9-4779-9f95-504a03c502d7",
+          "name": "Worf, Honor-Bound Warrior",
+          "art": "a6dad63d-24da-4bf8-aa9d-cac8db1e78ce"
+        },
+        {
+          "id": "b2d1955f-e834-4157-a139-9b6ec94bcd2a",
+          "name": "Worf, Honor-Bound Warrior",
+          "art": "dbbf0434-b8c2-45ac-b555-2681b3dfa19f"
+        },
+        {
+          "id": "63ce0909-7d7d-410d-ab6c-c87fa3e23877",
+          "name": "Black Widow, Super Spy",
+          "art": "a0072679-f0bf-48c0-aa89-f852f6e13137"
+        },
+        {
+          "id": "cbf9194c-8e50-4f50-9a87-3b339a5bc279",
+          "name": "Icatian Moneychanger",
+          "art": "2f00a159-0d1a-4622-8474-ebd107a4c22c"
+        },
+        {
+          "id": "62ef854d-ec9e-443d-a4ba-4b2875ed3fe7",
+          "name": "Fabled Passage",
+          "art": "409dd4ae-5a7a-4a82-9999-9d3973f6522a"
+        },
+        {
+          "id": "8119d329-6ee5-433c-bd81-8579bb061162",
+          "name": "Fabled Passage",
+          "art": "c36c2d4d-55ce-423c-bb6d-4e988b606e67"
+        },
+        {
+          "id": "75b75aaf-499d-47b0-ab6d-873240b641b2",
+          "name": "Mindbreak Trap",
+          "art": "3ebe27c7-4870-4b3a-916e-14898f70249d"
+        },
+        {
+          "id": "4a08ca06-58db-4ce6-b490-be4bea8956a1",
+          "name": "Sensei's Divining Top",
+          "art": "e30650e1-fbcd-4890-a438-b6b7fb4c446d"
+        },
+        {
+          "id": "696792c7-245a-437e-b495-477b177773ba",
+          "name": "Sensei's Divining Top",
+          "art": "dd32288d-3c25-4f60-b5e0-99dafe9ec82a"
+        },
+        {
+          "id": "1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1",
+          "name": "Panharmonicon",
+          "art": "ccc68ff8-439d-4f24-8935-a067f71510c0"
+        },
+        {
+          "id": "b370b2cb-4c1c-4fa1-a7b2-a650e15fde87",
+          "name": "Ornithopter",
+          "art": "b20d3d95-4e98-4b23-9544-ebac8a7db9b7"
+        },
+        {
+          "id": "2ec13f4c-41e4-4297-8c2b-158bbb107671",
+          "name": "Ornithopter",
+          "art": "4c8a1fe4-bffd-408d-be35-7eb392b7e0d2"
+        },
+        {
+          "id": "aea268a6-cf0a-4912-b1eb-47a99ff8c10e",
+          "name": "Hunting Grounds",
+          "art": "87d729bc-3108-40f8-85b0-1d0c38cdc086"
+        },
+        {
+          "id": "50e9f0ff-5436-4faf-9d20-b828fd18baa6",
+          "name": "Zombie Master",
+          "art": "058c6db3-97c0-4532-8d67-2580dc3ddb2b"
+        },
+        {
+          "id": "07e5e725-c482-4dbc-9612-d3155ed71a75",
+          "name": "Empty the Warrens",
+          "art": "5334121c-13c7-480e-9413-7f0a38e58880"
+        },
+        {
+          "id": "3efbd60f-f1c0-4657-b2e4-902086b061b6",
+          "name": "Narset's Reversal",
+          "art": "28c1d342-ce3e-435f-8324-f7e0ca1034d4"
+        },
+        {
+          "id": "63754036-d51e-47bb-925b-564d9dc922ff",
+          "name": "Narset's Reversal",
+          "art": "8004a2b8-5538-4c87-abe9-a3cce67b719c"
+        },
+        {
+          "id": "3d99587a-7fb1-41fc-b7ea-1178f9625081",
+          "name": "Lumra, Bellow of the Woods",
+          "art": "eba36c4e-6b7d-418a-933c-7e8a33d4f43a"
+        },
+        {
+          "id": "dd678a9b-95a3-4abb-b845-0e998144c3f6",
+          "name": "Bloody Betrayal",
+          "art": "ae9d6719-02d8-4de5-be6a-cd44a91e2c19"
+        },
+        {
+          "id": "8970a5d6-dcab-415a-851b-20e228ef7d16",
+          "name": "Bloody Betrayal",
+          "art": "1ba3cea5-a85d-42e1-8589-4e003d9defc3"
+        },
+        {
+          "id": "6374caa7-9c19-495b-9167-6adbf8c16332",
+          "name": "Delayed Blast Fireball",
+          "art": "07904611-3b91-40ec-91a4-604b193f2ad2"
+        },
+        {
+          "id": "e23cf8e0-0983-4495-ad3e-8b0c3e706115",
+          "name": "Impact Tremors",
+          "art": "d7ce5335-8a29-4c5b-9982-193323b2fec5"
+        },
+        {
+          "id": "3865036d-d1cc-4f81-8f2a-a5fef4c67fa8",
+          "name": "Anti-Venom, Horrifying Healer",
+          "art": "335bb968-ceb7-42f0-9acc-a15bda3701df"
+        },
+        {
+          "id": "6492bf53-ad49-4cd5-83df-0005a5b77811",
+          "name": "Pacifism",
+          "art": "84cc71eb-0962-48af-95ce-9bca62c474c8"
+        },
+        {
+          "id": "2b00b40e-338a-48d0-b95a-c1d5815370a0",
+          "name": "Seedborn Muse",
+          "art": "5b41f538-7119-441e-b6fb-c20b3d4ece74"
+        },
+        {
+          "id": "6912ce0b-87cc-4c97-81e1-a66088b5f154",
+          "name": "Timetwister",
+          "art": "a28ee1e7-fdc8-41f0-982b-1b3cce037e7d"
+        },
+        {
+          "id": "20296a5b-4e15-4f07-8bce-9a37abb35729",
+          "name": "Serum Visions",
+          "art": "0aff1f65-bedc-4e51-897a-995326817cf0"
+        },
+        {
+          "id": "0a2012ad-6425-4935-83af-fc7309ec2ece",
+          "name": "Anaconda",
+          "art": "3bceb132-9fe5-436e-a2cc-b9a90e944f8e"
+        },
+        {
+          "id": "1be798fd-18c9-45b0-8207-7e5e01c83f49",
+          "name": "Anaconda",
+          "art": "b1db61d8-d63c-470a-bb8a-9bbbbd5dbc4d"
+        },
+        {
+          "id": "af7a2719-7910-4601-be88-7b3c249199d3",
+          "name": "Path of Peace",
+          "art": "ba53f2c2-cca9-4f39-8d41-47d22ba5a702"
+        },
+        {
+          "id": "5ad89f0d-b09b-40a0-84d6-3ee60dec7e23",
+          "name": "Fungusaur",
+          "art": "14b16bd2-083c-43f2-9f4c-9a03a0273767"
+        },
+        {
+          "id": "cc6686e6-4535-49be-b0b3-e76464656cd2",
+          "name": "Agent of Treachery",
+          "art": "fc04da97-f637-465b-afea-0cc9f09b1781"
+        },
+        {
+          "id": "db3832b5-e83f-4569-bd49-fb7b86fa2d47",
+          "name": "Manifold Mouse",
+          "art": "1e7f9dbc-2fa8-4dbb-820a-dd2a954ef3ca"
+        },
+        {
+          "id": "5e36ed61-1b8d-4eb4-b2e7-15ea9037b762",
+          "name": "Manifold Mouse",
+          "art": "d8af756e-db7a-43da-a7a2-3366664be3d2"
+        },
+        {
+          "id": "60cb8aec-21cf-49c1-8407-e45afe377f4f",
+          "name": "Doomsday",
+          "art": "fcf238e7-25cd-461c-a840-db3d05994ec6"
+        },
+        {
+          "id": "5b3c6d87-9383-450b-bba5-33435b6b0d08",
+          "name": "Doomsday",
+          "art": "2c7d4a58-b8dd-447f-820d-bb728a1d11af"
+        },
+        {
+          "id": "9fa28859-376b-4d02-ba64-28a9bd73cd44",
+          "name": "Ephemerate",
+          "art": "6bb7949a-9d38-4e4e-8d6e-59f1156ef2be"
+        },
+        {
+          "id": "7be5092f-cd24-4aea-824e-67b9767019b2",
+          "name": "Ephemerate",
+          "art": "f1067a1b-9612-4c52-a0ff-410ed6405c48"
+        },
+        {
+          "id": "36d9271d-6dbf-4640-9222-721a7a3ccc08",
+          "name": "Dissipate",
+          "art": "aec0617f-8b74-4553-bac2-21d096d4f1c4"
+        },
+        {
+          "id": "c6d5da51-6c74-4dd5-a532-cf4c2a7b601c",
+          "name": "Lieutenant Commander Data",
+          "art": "f10cc636-458e-4ccb-a122-e333c2551d2c"
+        },
+        {
+          "id": "109a6275-331e-4696-85ea-6f7a0a0f865e",
+          "name": "Mystic Forge",
+          "art": "5be590d2-216f-4062-ab97-f7fa07fda8b6"
+        },
+        {
+          "id": "bbbfadff-43a1-4c46-9426-d3417715baae",
+          "name": "Mystic Forge",
+          "art": "021a41c7-5107-4b62-8a0c-73a6dd144db7"
+        },
+        {
+          "id": "5bca43d8-7c69-47f4-8f82-48dd2b6a7cba",
+          "name": "Reckless Impulse",
+          "art": "13c3397d-b6ab-4611-b236-56776b24c293"
+        },
+        {
+          "id": "a3993f86-a144-4d6c-9b06-2b4be2e04349",
+          "name": "Reckless Impulse",
+          "art": "e253596f-923c-4e20-8406-52cb59f5995f"
+        },
+        {
+          "id": "d12768a5-8ee6-407b-87cf-703e69a0c32a",
+          "name": "Hour of Reckoning",
+          "art": "4dd79780-1ef7-46b5-9cfd-b70dce8136bd"
+        },
+        {
+          "id": "701256d5-1389-48b7-9581-d6037209bd06",
+          "name": "Subtlety",
+          "art": "2586e5bf-6e10-4ed9-be48-e6e0f1af0ac6"
+        },
+        {
+          "id": "e673fb51-d36c-42fb-91bf-805812522064",
+          "name": "Ultima",
+          "art": "9f138328-00f5-4874-828e-6da1a5661bd3"
+        },
+        {
+          "id": "45ec3ada-496e-4bee-ab87-55ae3734cc03",
+          "name": "Temple of Triumph",
+          "art": "bac4a7fb-fcc2-4610-92b4-d8fb9e871fb8"
+        },
+        {
+          "id": "6913b32f-e0c0-4817-8e36-02325729f217",
+          "name": "Culling Ritual",
+          "art": "995e5837-6da5-4141-bc6f-8eae431bed3c"
+        },
+        {
+          "id": "8f6f91d3-cc07-4a42-99a0-5fb83b29cc25",
+          "name": "Culling Ritual",
+          "art": "04dca913-33dd-45ee-8d82-27c187b7d74d"
+        },
+        {
+          "id": "d1b93087-e6a0-4ba9-83ba-a0ed2e396dc7",
+          "name": "Sylvan Scrying",
+          "art": "eaeab689-2b84-4504-9752-c6520401b460"
+        },
+        {
+          "id": "c6890024-246c-42ba-8ccc-ffabb5867530",
+          "name": "Untamed Wilds",
+          "art": "245df51a-bdf4-4c8e-8964-b8309b1518db"
+        },
+        {
+          "id": "ba496182-b249-40fa-8fdf-9823d521fcd9",
+          "name": "Untamed Wilds",
+          "art": "0583f96c-6ac8-4bf6-9760-4e2f27e7dea4"
+        },
+        {
+          "id": "e91168a2-d27b-40b6-a17b-2b61ca3c0b4b",
+          "name": "Quicksilver Elemental",
+          "art": "a7fd20a8-b59e-4417-ba05-e1c64b904923"
+        },
+        {
+          "id": "ad60ecbd-cc16-493b-b48d-0443afcf1022",
+          "name": "Quicksilver Elemental",
+          "art": "7be47220-19b2-4bf9-b907-af5733340264"
+        },
+        {
+          "id": "42708529-eaef-4fa4-bbb7-72d090421153",
+          "name": "Stab Wound",
+          "art": "bb4a17df-6418-4580-acfa-b6f22a1c2713"
+        },
+        {
+          "id": "c1af9881-e35b-4be2-8716-ea7c6664e22c",
+          "name": "Domri, Anarch of Bolas",
+          "art": "2342e5f3-8110-4adb-98ba-d72429fb7e65"
+        },
+        {
+          "id": "d74e4ed4-4470-4b3b-98cd-e4a8660b9768",
+          "name": "Aladdin's Ring",
+          "art": "072e5176-2b91-421c-a9eb-b198a01d5b4b"
+        },
+        {
+          "id": "03bdcf52-50b8-42c0-9665-931d83f5f314",
+          "name": "Black Sun's Zenith",
+          "art": "c670b7ba-a1a0-483b-9d18-4c464869a294"
+        },
+        {
+          "id": "e9a087f9-57c3-4743-b03b-7bfd2b86eefd",
+          "name": "Mount Doom",
+          "art": "144de5cd-3458-4ec1-9611-7120c7778d84"
+        },
+        {
+          "id": "2017cded-4157-4ccb-80f0-e298aa89d17d",
+          "name": "Crystal Rod",
+          "art": "090b8fb7-3b42-4699-ba98-6589e1b7784c"
+        },
+        {
+          "id": "9da6f595-41b2-4e52-b15a-6ad18e4232c7",
+          "name": "Beast Whisperer",
+          "art": "2c03d938-71fe-45ea-b2d7-e149ddd1bb52"
+        },
+        {
+          "id": "bfe2fb61-4034-40dd-bd17-345bc42099c5",
+          "name": "Mistbind Clique",
+          "art": "b15192db-d192-4298-9f0a-adee7b6b44b1"
+        },
+        {
+          "id": "9f7b9f50-2b6c-4ef5-8b72-0bf7e160909e",
+          "name": "Weather the Storm",
+          "art": "c9264114-d31f-44fe-9e2e-fa01866c2eb6"
+        },
+        {
+          "id": "88fd9890-131e-47dd-8d57-23ff12776336",
+          "name": "Meandering River",
+          "art": "509c0e64-9fef-4aca-8c1b-1a0ca93e0631"
+        },
+        {
+          "id": "7c23360d-ff57-412c-9899-6050cb481da6",
+          "name": "Akroma's Memorial",
+          "art": "377ce3b6-74b6-4a01-acc1-6caaacdbdadf"
+        },
+        {
+          "id": "9f4e8ead-8c82-4258-bc59-551f7a74e042",
+          "name": "Sunpetal Grove",
+          "art": "5f12db18-70de-4030-91a0-b3795854fc2a"
+        },
+        {
+          "id": "e83092ee-4a90-4eac-915f-3fd01b7d9bd0",
+          "name": "Sunpetal Grove",
+          "art": "62b889c8-3345-474f-9e37-18b104ab5ccd"
+        },
+        {
+          "id": "a1d09418-de9b-42a3-b324-c04ce3012bf7",
+          "name": "Umezawa's Jitte",
+          "art": "8c9b9db2-4ff9-49dc-b8a3-b404522a85b5"
+        },
+        {
+          "id": "94756cbe-022d-4fdf-a3b8-ad368174c90d",
+          "name": "Umezawa's Jitte",
+          "art": "796c5da3-c51b-4b42-8bdb-0ad66d6cfecb"
+        },
+        {
+          "id": "07b10f1b-b03b-4f19-bc7e-69d5eaa5ff07",
+          "name": "Sothera, the Supervoid",
+          "art": "9f02a837-01ed-45e6-98bc-3387f0315be1"
+        },
+        {
+          "id": "e99d6fc0-dcf2-4b25-81c2-02c230a36246",
+          "name": "Sothera, the Supervoid",
+          "art": "0acc1ad4-d2e0-46c9-a4c8-15bbb1d16111"
+        },
+        {
+          "id": "10e65e74-14fc-4286-84d3-36c70d6dcf46",
+          "name": "Stitcher's Supplier",
+          "art": "2e85a139-a21b-4b64-94af-18bf11d79a22"
+        },
+        {
+          "id": "8536e50d-81b3-4b1d-9469-22fad35fe145",
+          "name": "Hero of Bladehold",
+          "art": "0000a48a-e0fe-492e-839e-a81cffdd973f"
+        },
+        {
+          "id": "ba6f1263-d598-49fb-b5f8-09f11822ebd0",
+          "name": "Karplusan Forest",
+          "art": "246bf808-67b6-48ef-9fa2-a28e25078af4"
+        },
+        {
+          "id": "abd61b58-78d0-4e0c-aedd-d34feeaebe91",
+          "name": "Assassin's Trophy",
+          "art": "5d124fb8-5d76-4127-9e7f-06cfb38f2206"
+        },
+        {
+          "id": "a7c9f8b3-9596-46a8-b636-a47312eb9503",
+          "name": "Fiery Confluence",
+          "art": "8669be96-f420-444b-a75d-52e4268b3086"
+        },
+        {
+          "id": "a395b259-1f3f-43ab-9636-d1c218661c15",
+          "name": "Talisman of Unity",
+          "art": "766de921-e235-46bb-afa1-a30f2361acd3"
+        },
+        {
+          "id": "5277f73d-b964-4ce6-823d-ce0fbf0a2d28",
+          "name": "Fetid Heath",
+          "art": "7827a505-c539-40bd-a560-23b789f96fd7"
+        },
+        {
+          "id": "8512f2c1-6361-4b79-843f-80b6bceeeb99",
+          "name": "Unsummon",
+          "art": "5e493d6c-7c9d-40f4-b170-4e80b7107c88"
+        },
+        {
+          "id": "ddad9f16-52d5-49de-82b0-b1a5294a9c44",
+          "name": "Unsummon",
+          "art": "9cea9c88-a1b2-450b-837e-551f14b62d52"
+        },
+        {
+          "id": "307f5d5e-3a4b-430e-8769-fb553216befa",
+          "name": "Phyrexian Hulk",
+          "art": "c7ece8d0-585f-48a7-8490-3df14a5073f9"
+        },
+        {
+          "id": "15accf35-a174-4ba5-a633-cc46da848dbe",
+          "name": "Savra, Queen of the Golgari",
+          "art": "194d1a06-d875-474e-836f-8b8ccad3c246"
+        },
+        {
+          "id": "aafe47a8-0223-4c0b-b6ce-e25446a07c96",
+          "name": "Henrika Domnathi // Henrika, Infernal Seer",
+          "art": "7ea5f6c8-7bf9-4a90-97c8-34aa0db567c9"
+        },
+        {
+          "id": "72aed540-7833-4442-90a9-aa5468014c65",
+          "name": "Spire Garden",
+          "art": "ccd25eeb-5999-4090-9399-23b484eff190"
+        },
+        {
+          "id": "64943615-7543-4acd-a884-22ece8f0ed3e",
+          "name": "Spire Garden",
+          "art": "7e11082d-17bd-46ba-bb21-e8762e329f60"
+        },
+        {
+          "id": "1163ce9f-cf22-422e-a4b5-0240b88e2816",
+          "name": "Pyromancer's Goggles",
+          "art": "0343aeae-589d-417b-af75-6cd3f0419173"
+        },
+        {
+          "id": "5403b49d-03a7-4cc3-af3c-df098c1c9c2e",
+          "name": "Cabal Ritual",
+          "art": "73ab2c36-98e1-42ba-b4b9-4950ec72ac6b"
+        },
+        {
+          "id": "5be40c34-6df0-4471-b99b-850ae2be9923",
+          "name": "Damning Verdict",
+          "art": "0d7e3581-c185-464a-9beb-0a6dc04c4438"
+        },
+        {
+          "id": "1d65d20c-09e5-4139-838b-7e0e48eb2b2b",
+          "name": "Helm of the Host",
+          "art": "17a10155-a2e0-4256-98af-640e9315881f"
+        },
+        {
+          "id": "be76e8d0-70d3-4fc7-9320-e78ad93bd362",
+          "name": "Drudge Skeletons",
+          "art": "3e2ce229-eced-4197-9642-9f0c4f83bbc3"
+        },
+        {
+          "id": "9eb94908-4f4a-487e-87ac-8d5bdefe9983",
+          "name": "Broken Wings",
+          "art": "68257875-2d63-46cf-a144-a2e57c468a4a"
+        },
+        {
+          "id": "c633ffe8-2198-4d62-969c-9a44a7ca132d",
+          "name": "Mondrak, Glory Dominus",
+          "art": "d22306af-1dc3-43fb-9740-1643927245fb"
+        },
+        {
+          "id": "c75672e0-fa2d-43c5-9381-e17f2fd6d3bc",
+          "name": "Urza's Tower",
+          "art": "6bf67e28-88be-480a-bc85-accea8940a51"
+        },
+        {
+          "id": "4a03554a-0ee7-4106-b3e4-4bc51f48032d",
+          "name": "Urza's Tower",
+          "art": "6d41a604-984e-44bb-973e-7165986a3c23"
+        },
+        {
+          "id": "9eba002c-3562-4295-81e4-5f408f1556c6",
+          "name": "Snuff Out",
+          "art": "256f4569-9b02-4a4a-b3ae-ee301037dfc0"
+        },
+        {
+          "id": "8534792b-96a7-45a6-b854-81066a2e5d90",
+          "name": "Dingus Egg",
+          "art": "493b84ad-c54d-43f5-b108-dc4f560a8e20"
+        },
+        {
+          "id": "65eb6cda-e512-40a8-9c1f-335b713409ff",
+          "name": "Dingus Egg",
+          "art": "b5e8bc63-7b07-4fc7-b0a1-5ecdf9cd5133"
+        },
+        {
+          "id": "6003e1e8-13d5-4f17-bbd4-ee05a6c4b30d",
+          "name": "Stoneforge Mystic",
+          "art": "928595f2-6daa-459f-bbac-9ec44c9d69f7"
+        },
+        {
+          "id": "19557351-b65f-4b04-b971-66abdc07000a",
+          "name": "Stoneforge Mystic",
+          "art": "eccc0435-e45c-4ef5-9a3b-79fd255d1da6"
+        },
+        {
+          "id": "20604b28-d096-40f8-a30c-3bc89e708676",
+          "name": "Trading Post",
+          "art": "f19626da-861a-4e99-88be-511c91c51e3c"
+        },
+        {
+          "id": "966ae6ea-fc0b-4ff0-92bc-4a20c7ba7e38",
+          "name": "Ancient Gold Dragon",
+          "art": "52b30f2e-07bf-48bb-bf15-97b33aaaf0fe"
+        },
+        {
+          "id": "421395b1-2694-42fd-bb90-0007e78adefc",
+          "name": "Ancient Gold Dragon",
+          "art": "1e677ff1-6a1f-4f10-b168-fac6e7be9906"
+        },
+        {
+          "id": "57d8d473-5247-4332-964f-c29539038085",
+          "name": "Staff of Domination",
+          "art": "98a209a7-ca4f-4d94-9201-5e948490f4ee"
+        },
+        {
+          "id": "e0bb39fb-29fc-4e69-9918-47277b8af0d3",
+          "name": "Angelic Wall",
+          "art": "3bbd78d9-20a8-4813-86d4-bc823bf1bc54"
+        },
+        {
+          "id": "9b05ce09-b752-46f0-b0a7-508838a41a94",
+          "name": "Kogla, the Titan Ape",
+          "art": "7104de6b-92a7-440f-9b43-3def10e40b0f"
+        },
+        {
+          "id": "dc3d19ff-b618-4b07-99a8-ea6e7ee72459",
+          "name": "Bone Saw",
+          "art": "9598f7b2-cfa1-476e-8c1f-3afdc050a57b"
+        },
+        {
+          "id": "cc67cb3d-76ae-4394-9f45-41865b12edf5",
+          "name": "Meteor Crater",
+          "art": "66c76202-0386-429d-bdd8-27024724f1ae"
+        },
+        {
+          "id": "60057719-f597-4f2e-a75c-663f98a08573",
+          "name": "Spire of Industry",
+          "art": "967e4dcd-00e6-4333-b3a8-ea9aafe4da46"
+        },
+        {
+          "id": "3979b3d5-7551-4161-bfe5-fe4b54fd96e5",
+          "name": "Vivien on the Hunt",
+          "art": "edf9002a-dd1e-4cd6-91b8-134cee6dc50d"
+        },
+        {
+          "id": "4fab3acf-820f-444a-9169-08cb6f11f6c2",
+          "name": "Ezuri, Claw of Progress",
+          "art": "ab19ad5a-cb86-4ea7-a274-711d58a31dfe"
+        },
+        {
+          "id": "6121f72f-680f-4bb4-ae4d-37ee4ebed4d8",
+          "name": "Manabarbs",
+          "art": "cb4e0d55-e297-4fe5-bbc8-07781afebce0"
+        },
+        {
+          "id": "4bcbfa94-1de7-4770-b18d-c959738011ab",
+          "name": "Black Vise",
+          "art": "bece0190-81a2-4999-9ed7-ceb8407f89d4"
+        },
+        {
+          "id": "2c6b7b40-e7c5-402b-a39f-97fc236c9a89",
+          "name": "Black Vise",
+          "art": "260515c2-622d-40d7-abfc-e486fc43e86e"
+        },
+        {
+          "id": "d2e8104a-e6db-44bc-95eb-23e78b27a6bd",
+          "name": "Spellskite",
+          "art": "ca207d5a-5bd2-4256-bf4b-da4b62312d53"
+        },
+        {
+          "id": "4382fa49-9e34-45b3-8495-4916dcd995ec",
+          "name": "Quintorius Kand",
+          "art": "d6366b2e-fcba-489f-a0da-b9931339c8e7"
+        },
+        {
+          "id": "dfc831bf-be32-42e4-b266-285b685abf90",
+          "name": "All-Seeing Arbiter",
+          "art": "76992a82-70af-4fc4-9e51-d83e75751e06"
+        },
+        {
+          "id": "387eda28-f35b-48b0-ba59-773d82902327",
+          "name": "Bone Splinters",
+          "art": "3b9b6720-8e69-4eb9-b594-b378239d4e31"
+        },
+        {
+          "id": "d4a4b3a3-b7ae-4210-8037-098fdf5808d0",
+          "name": "Bone Splinters",
+          "art": "02d5db34-2f78-4b36-a489-8b4dbc5ee9e2"
+        },
+        {
+          "id": "607b1066-1ca0-45e1-a55c-30aed77cc8dc",
+          "name": "Blood Pact",
+          "art": "6610f2ab-1a9b-4f32-9e18-557bd53b0fc6"
+        },
+        {
+          "id": "1afa1475-797d-4cdc-93d6-e186c25e0bf5",
+          "name": "Goblin Mountaineer",
+          "art": "c8c860d2-ccc7-4ccc-a04c-53bf78d246b3"
+        },
+        {
+          "id": "2c8df131-c29d-4181-8dc4-815a581b0209",
+          "name": "Mogis, God of Slaughter",
+          "art": "f3397294-764f-484e-bc9f-74c91ee9f202"
+        },
+        {
+          "id": "7eb8fd94-2b59-4b05-b4d0-c93497301d19",
+          "name": "Thriving Isle",
+          "art": "b38a6a8c-34b7-4a16-97f7-0af9f5a7ca4c"
+        },
+        {
+          "id": "352b106e-46de-4087-9533-a9f4b5536220",
+          "name": "Thriving Isle",
+          "art": "efb3fc25-ffe5-4878-968d-c67318cade0d"
+        },
+        {
+          "id": "be9efd79-1b1d-4e02-8922-0154ad20e4d4",
+          "name": "Underground River",
+          "art": "26da8a1f-e209-4f7d-9791-38b7ad13bf6f"
+        },
+        {
+          "id": "21775491-53e7-4654-8d23-54d0acd89299",
+          "name": "Light Up the Stage",
+          "art": "88af5eeb-1fd5-4c00-8180-965ced39f6e2"
+        },
+        {
+          "id": "1d3d8bb4-0430-45bb-930d-5d6db6521945",
+          "name": "Etali, Primal Storm",
+          "art": "a32e3b92-e0b6-47c9-a5a1-ed9c8e568e96"
+        },
+        {
+          "id": "3f962cab-c058-41f5-b7e1-5b063f374eb0",
+          "name": "Port Town",
+          "art": "29d84eee-9530-4b0e-a4c9-d2950b38a60a"
+        },
+        {
+          "id": "8e3e0586-d48e-4d0a-ac3b-870d605b8934",
+          "name": "Temple of Malady",
+          "art": "bb613907-3950-468c-83e9-bb17c30570bb"
+        },
+        {
+          "id": "88b13bc0-da54-4c3b-917c-7c8345a329f5",
+          "name": "Lightning Strike",
+          "art": "15dba666-b960-4de5-9783-f5e8331c0775"
+        },
+        {
+          "id": "a8003786-6e2a-4e2d-a915-f23293c7273a",
+          "name": "Soul-Scar Mage",
+          "art": "58e306da-0749-435e-a96b-68d9aca4e087"
+        },
+        {
+          "id": "6c9d51b0-21d4-40e3-91cd-b9d7b6365dda",
+          "name": "Helix Pinnacle",
+          "art": "c367f9e9-0a41-43c6-ae88-8bb53dc7eabb"
+        },
+        {
+          "id": "21755311-ccad-4d86-ba47-0060a6c4cfff",
+          "name": "Fellwar Stone",
+          "art": "9a481c48-8c82-495c-9aab-3cf9f20e54f3"
+        },
+        {
+          "id": "5a8fd20a-d26e-417f-b1b7-e7257cc5b22b",
+          "name": "Fellwar Stone",
+          "art": "a3e383e7-9392-4444-8067-620277d586af"
+        },
+        {
+          "id": "7ecc1962-f4ad-4d76-a00a-f363e102018e",
+          "name": "Chainer's Edict",
+          "art": "ba836bcc-b088-4b2e-997c-753b57639f2d"
+        },
+        {
+          "id": "088388a6-1cc3-4782-91af-504e70f40a97",
+          "name": "Cut a Deal",
+          "art": "4145993b-10fc-4bf2-8adf-389f0ba2bbf8"
+        },
+        {
+          "id": "cdfbf95a-44c7-4a3d-9bd9-00330d82fc36",
+          "name": "Cut a Deal",
+          "art": "1341cbf1-5c26-4b8b-ba5d-1c1270aa72d8"
+        },
+        {
+          "id": "c0397e48-7ee3-4d47-9248-f65b6cab5737",
+          "name": "Expropriate",
+          "art": "b7fabba5-a105-4836-abee-86e738a0943a"
+        },
+        {
+          "id": "d4a11129-02b5-45a9-bfa0-c144ddd45fac",
+          "name": "Expropriate",
+          "art": "ddc679b0-ceff-4a14-9298-b3d1be62f02e"
+        },
+        {
+          "id": "0fab9ee8-776a-48e5-b309-bcd381e67bf7",
+          "name": "Village Rites",
+          "art": "b4efc930-11d3-4817-b734-c1d449d51cc7"
+        },
+        {
+          "id": "a1d00d0f-8838-4fd0-b058-7039301af338",
+          "name": "Decimate",
+          "art": "0860be26-1630-4710-b8c8-a76a2ba5c5a4"
+        },
+        {
+          "id": "a6166dde-22d8-4fd1-93f9-c4e7762ae2a0",
+          "name": "Decimate",
+          "art": "8a31ae51-2311-42a8-9620-f7a492509f1a"
+        },
+        {
+          "id": "a84f5c57-0589-4eac-bad7-775122c767c1",
+          "name": "Hero's Blade",
+          "art": "2a576293-9179-4e29-9b86-bb997d25dcbc"
+        },
+        {
+          "id": "96056dc1-b989-4c87-8ad9-7a9dd99dd7fc",
+          "name": "Curiosity",
+          "art": "76c797cb-f944-46f4-84af-ac57ccaf6d59"
+        },
+        {
+          "id": "9829a2e5-36f8-4e6a-9491-717d0be01a02",
+          "name": "Infernal Grasp",
+          "art": "eee7a7b1-0f4a-41fa-b7e4-9fc4cb63a9a7"
+        },
+        {
+          "id": "d7ed714e-28df-4bf3-9752-112a6e9e3609",
+          "name": "Tiamat",
+          "art": "cff66577-221d-4dd7-9f9f-8480a3720208"
+        },
+        {
+          "id": "5b40815d-0104-461e-b193-fcf5e1f35299",
+          "name": "Syr Konrad, the Grim",
+          "art": "c12fcec2-d8e5-42a9-bd4a-928e94b02f4b"
+        },
+        {
+          "id": "836a1a87-8c49-415e-8b7c-550469c24328",
+          "name": "Saheeli, the Sun's Brilliance",
+          "art": "e1ad7382-0434-47e5-8055-8cf20601251f"
+        },
+        {
+          "id": "910f2bcd-8d37-417c-a969-86e04f1daf23",
+          "name": "Plains",
+          "art": "5ea75aee-783b-4b14-b36e-df112ff35f0e"
+        },
+        {
+          "id": "c71446bd-08f2-41fe-ae44-db44814c8afb",
+          "name": "Plains",
+          "art": "1ec6847b-bf28-4674-936b-abda05e800f7"
+        },
+        {
+          "id": "cc9923ad-67a3-4d2a-be67-3b8063e2f3b3",
+          "name": "Guttersnipe",
+          "art": "a8ec0fe1-d3fe-4626-a1a7-3e4b79c4d11f"
+        },
+        {
+          "id": "50ba16dc-2715-48cf-9e24-dbd75fc7ef83",
+          "name": "Guttersnipe",
+          "art": "dea45e24-874f-4e7b-b752-ee35a2f8f350"
+        },
+        {
+          "id": "59faa45d-868b-4bc7-934c-0e077642e129",
+          "name": "Loran of the Third Path",
+          "art": "68a145a5-f907-4efe-a563-e17d33333e44"
+        },
+        {
+          "id": "0c530cf5-601a-4e9c-b81e-5bddff0c1196",
+          "name": "Sword of Hearth and Home",
+          "art": "e10f4a61-d4e6-48b7-94b6-45bf86c6caa6"
+        },
+        {
+          "id": "9e30230a-4b75-4fc6-9c98-b12791beea2d",
+          "name": "Sword of Hearth and Home",
+          "art": "f666512e-5d9d-4d11-9b71-923a2ac76432"
+        },
+        {
+          "id": "9e2ee84d-1d11-48a3-b79d-6a67991a2e60",
+          "name": "Acidic Slime",
+          "art": "3529d48b-08fb-40d0-b5ce-798b635766f7"
+        },
+        {
+          "id": "e21264cb-d915-4431-92fd-b0aa32a715fc",
+          "name": "Holy Strength",
+          "art": "b57375d2-c431-4e82-82a6-da90f54a5f0d"
+        },
+        {
+          "id": "8688c051-a8f6-4894-ac16-ec7578f7029e",
+          "name": "Anger",
+          "art": "4a888e95-b7a7-49a7-834d-9b408dfeec19"
+        },
+        {
+          "id": "08844d76-fc69-4fe3-9c1d-118110b3eb2c",
+          "name": "Show and Tell",
+          "art": "49b6e625-b457-4df4-b907-77371c4c4e9c"
+        },
+        {
+          "id": "5fbf2786-c591-49f8-8cfe-7137f02d0bb9",
+          "name": "Krang & Shredder",
+          "art": "15aeaf0b-b5c3-40d0-a154-94bcc2dd4ff3"
+        },
+        {
+          "id": "b459b25c-647b-4353-932e-f590f26ab973",
+          "name": "Shalai, Voice of Plenty",
+          "art": "7b4ab1d1-c7c2-4b0a-81dd-d2b5b44d578c"
+        },
+        {
+          "id": "e0c70431-d1d1-494c-a75e-54734e489c02",
+          "name": "Spined Wurm",
+          "art": "57d71c32-a590-4564-92c1-a9465bef7519"
+        },
+        {
+          "id": "5d6a0f3e-457f-41f5-be26-5fb249874f1a",
+          "name": "Absorb",
+          "art": "53d36272-c285-4bd3-9c46-f10d4e575cc7"
+        },
+        {
+          "id": "c1523eed-d417-44bc-90fc-f67ecb3dc2c4",
+          "name": "Vraska, Swarm's Eminence",
+          "art": "5362e163-1272-41f8-8949-ca5455cd4d8b"
+        },
+        {
+          "id": "59ee2974-07e9-4506-903c-457cb7327dd8",
+          "name": "Vraska, Swarm's Eminence",
+          "art": "08bc640e-0b3b-4ebb-85d9-84eda67d0842"
+        },
+        {
+          "id": "33a172fb-883d-4499-97e5-4de0d10e3e19",
+          "name": "Nomad Outpost",
+          "art": "5f3f05db-b34c-4ea5-b75b-7840beda2eff"
+        },
+        {
+          "id": "8733a9a4-c184-46d9-afca-bf9048e2f25c",
+          "name": "Craterclaw Colossus",
+          "art": "bc1c4062-3aa8-4330-89a0-641b9913d9b5"
+        },
+        {
+          "id": "47793a51-08c6-4ad2-a7e5-a4484d83a5cd",
+          "name": "Craterclaw Colossus",
+          "art": "73296096-5244-468a-bce7-31adde2224f3"
+        },
+        {
+          "id": "50f388bf-868c-466b-9a47-2f437336bba4",
+          "name": "Katara, the Fearless",
+          "art": "9bae84e7-b604-4895-879a-8989f1b2af12"
+        },
+        {
+          "id": "397ec95c-0af5-4ed3-93a3-39dbc7a74a7b",
+          "name": "Katara, the Fearless",
+          "art": "1323cd13-448a-4537-bd2a-12997ed39e9c"
+        },
+        {
+          "id": "8b71345a-c3e8-4b35-beb7-6347e41d7626",
+          "name": "Kibo, Uktabi Prince",
+          "art": "f99b5fc5-40be-441d-b4a9-eaa9fecf356b"
+        },
+        {
+          "id": "dcf7a304-4a45-42ed-9b1e-d36ae1963b66",
+          "name": "Kibo, Uktabi Prince",
+          "art": "451e90f6-c657-47f7-9edd-06aae9646699"
+        },
+        {
+          "id": "87da5ad8-b35f-4f9c-b17a-bb2563cbc186",
+          "name": "Ashnod's Altar",
+          "art": "5abdc37b-1ed5-45e2-8237-30ce034ecc95"
+        },
+        {
+          "id": "be869baa-cd03-4bfa-943d-f23c83ad2316",
+          "name": "Ashnod's Altar",
+          "art": "10cc921b-b157-43ec-8c16-447b500a2646"
+        },
+        {
+          "id": "b98c57b1-6138-49a2-884a-995828cf4c50",
+          "name": "Warleader's Call",
+          "art": "878c0ab4-976a-4e10-a039-82d8cfc83801"
+        },
+        {
+          "id": "46917de3-5e98-4dd6-8950-fc10338515df",
+          "name": "Titanic Growth",
+          "art": "2a55fdbb-f19c-4512-8441-017cc83f1f10"
+        },
+        {
+          "id": "0f33320e-8dcb-40e2-a356-038f2eea77d7",
+          "name": "Choked Estuary",
+          "art": "0186a2a1-6aab-4b18-bd8d-176a2028abcc"
+        },
+        {
+          "id": "313bef3c-fe65-4959-8170-477ea9cd5e48",
+          "name": "Choked Estuary",
+          "art": "2a394a15-93ce-4ab5-ae3a-c4686dddf17e"
+        },
+        {
+          "id": "191d3c92-f51c-430b-b89c-dde5f4f86041",
+          "name": "Otherworldly Gaze",
+          "art": "3031b84b-4049-498a-918c-6f197b2cb34c"
+        },
+        {
+          "id": "0bcaa988-7485-461b-a3ae-764e1f4531df",
+          "name": "Pharika, God of Affliction",
+          "art": "f8232ad0-6d18-4a18-a91b-e85dacf4cdb5"
+        },
+        {
+          "id": "b1d1298b-9f56-4540-8d6b-7eecfe38cf62",
+          "name": "Ancestral Memories",
+          "art": "7fdd156f-47f2-4e6e-b9d2-965e6c500381"
+        },
+        {
+          "id": "88c76e49-ddd2-4967-a81a-86405260b4bc",
+          "name": "Circle of Protection: Green",
+          "art": "0a9b5dc5-1e38-48a8-939f-1b245c85062f"
+        },
+        {
+          "id": "c2cdcd6d-15ee-46be-b90e-b0f5d2c5de87",
+          "name": "Thanos, the Mad Titan",
+          "art": "305941a0-203e-49d8-86fb-7e5949344579"
+        },
+        {
+          "id": "771e695b-24e1-4c65-81e0-1624bda646e7",
+          "name": "Recover",
+          "art": "2e610626-93c0-4b1c-9f44-3c3bff5e3907"
+        },
+        {
+          "id": "c5a60872-d74a-471e-9264-c591a88f2c06",
+          "name": "Door of Destinies",
+          "art": "9f97bc35-902d-40ce-8069-d961a899e571"
+        },
+        {
+          "id": "175de57f-80d7-4434-878d-253966bc84f2",
+          "name": "Baleful Strix",
+          "art": "d1558853-48aa-48b0-a2dc-c7e8d7a7a8d6"
+        },
+        {
+          "id": "df0cc01f-356e-4645-96d6-e730e2d23482",
+          "name": "Baleful Strix",
+          "art": "3d76a9b0-75c4-46a0-ad34-9f6d4c53583f"
+        },
+        {
+          "id": "a488146b-ae22-4b73-a640-14d2fa50b112",
+          "name": "Derevi, Empyrial Tactician",
+          "art": "b31410ab-32be-47a4-93be-8acfa50e5470"
+        },
+        {
+          "id": "8737440b-0bf0-483f-895b-aa24da2b9cfe",
+          "name": "Tidal Surge",
+          "art": "e3d2f94b-6030-4934-a425-f9b6f745b130"
+        },
+        {
+          "id": "6143015a-d1d0-4572-9c43-b91cc49a6c92",
+          "name": "Thirst for Knowledge",
+          "art": "ab5d6ac5-99a5-4a88-bc94-c27b357375e5"
+        },
+        {
+          "id": "b3964160-79d6-4cdd-8b43-7a8f5dde9da7",
+          "name": "Temporal Manipulation",
+          "art": "273799b4-5f09-489c-923e-9192c0189ab7"
+        },
+        {
+          "id": "7ffaedb9-25f8-4304-9085-e12505b93312",
+          "name": "Stone Giant",
+          "art": "234e1a81-35bb-4d92-a40a-909a05436a8b"
+        },
+        {
+          "id": "a66b54eb-6dc8-460e-952f-31056df8f4ea",
+          "name": "Glimpse the Impossible",
+          "art": "6d56716f-75c8-4db3-8a9b-5f60af3e167e"
+        },
+        {
+          "id": "a00b65f7-70d0-4bbd-ac13-be24cc3374ee",
+          "name": "Talisman of Impulse",
+          "art": "62fac281-b765-4e06-a80c-64bda45d285a"
+        },
+        {
+          "id": "72322032-c287-4a9e-9d61-a452f6c45bfb",
+          "name": "Venerable Monk",
+          "art": "82e48d71-581f-4f4b-a006-910de15f1171"
+        },
+        {
+          "id": "3c409d1e-f634-44a2-8fcf-dcdcb0babc3f",
+          "name": "Luxury Suite",
+          "art": "58e416cb-c72b-448e-9fc8-3d2800168a16"
+        },
+        {
+          "id": "2be401fd-491c-4283-b8b6-1073431205b9",
+          "name": "Expressive Iteration",
+          "art": "378fd832-1ee4-47b1-8fc7-6e01926bbd0f"
+        },
+        {
+          "id": "c6d51122-ccf4-4fc4-8498-44ffdd43520f",
+          "name": "Llanowar Elves",
+          "art": "cae9ceaa-6be7-4ca9-b538-631ed215dee6"
+        },
+        {
+          "id": "5aec2b2c-0764-4869-814d-aad921122af9",
+          "name": "Impulse",
+          "art": "08596c17-8592-4846-a3f1-9a464fb6c9c4"
+        },
+        {
+          "id": "46b6cc5d-7a37-4e8b-a1a5-9a573056610c",
+          "name": "Gwenom, Remorseless",
+          "art": "087e6454-921b-4209-ab5c-d0822b927914"
+        },
+        {
+          "id": "a5b191f5-f01b-4d6c-8363-19591c61e6cc",
+          "name": "Gwenom, Remorseless",
+          "art": "3e495167-58d9-4d8b-ba32-2d8974ea60c5"
+        },
+        {
+          "id": "c1b0751e-3a7e-4568-8c64-7429d6829687",
+          "name": "Hero's Downfall",
+          "art": "7ad81da2-e205-41ff-967e-48480c180bcc"
+        },
+        {
+          "id": "be3007b3-0c5a-4cc3-992f-d2ae2fadfbc6",
+          "name": "Kaya, Ghost Assassin",
+          "art": "a0d1f480-8e5f-431f-83c8-cdce0811ed70"
+        },
+        {
+          "id": "b3b7a69c-75d2-49a6-ab56-ef608d0b0208",
+          "name": "Seize the Spoils",
+          "art": "1afab0bc-6584-47cc-9cad-72a9ccd2d817"
+        },
+        {
+          "id": "c6348e42-9082-4c62-bd0e-0239b588533b",
+          "name": "Seize the Spoils",
+          "art": "af17b0eb-0ba7-4001-9279-d40e30bfef09"
+        },
+        {
+          "id": "880711b0-da06-4c4f-aa4e-1be58fc0bc67",
+          "name": "Sol Ring",
+          "art": "272adbe6-5e91-4220-8505-962a5dd9370e"
+        },
+        {
+          "id": "a8260eef-5ff2-4058-8aa5-469b402eaf65",
+          "name": "Sol Ring",
+          "art": "7a0133c7-3f8c-419f-a527-a9445e15d0a9"
+        },
+        {
+          "id": "c491fb83-ad9a-4b59-99d6-9fbf50535014",
+          "name": "Fleshbag Marauder",
+          "art": "736feb15-417b-4bf2-b471-edfd135a974a"
+        },
+        {
+          "id": "05edfbbc-34e8-4046-966c-3a979468b95e",
+          "name": "Fertile Ground",
+          "art": "5b88c380-6036-4aab-a2bf-ef989a95930a"
+        },
+        {
+          "id": "6a09d0e5-55da-4dbc-aa08-d2cede3a3438",
+          "name": "Mycosynth Golem",
+          "art": "1964a717-7bf5-4801-b4d8-f8a183af4057"
+        },
+        {
+          "id": "c3200fa2-182f-4515-b326-ab4fdb95c8c1",
+          "name": "Mycosynth Golem",
+          "art": "8c70a515-f685-4918-ad55-6b8f01f53b88"
+        },
+        {
+          "id": "651c3dd6-e1a8-4a65-a200-f86d308570ac",
+          "name": "Raff, Weatherlight Stalwart",
+          "art": "0e23cd4a-69a2-47fb-8aef-e458e8d8c528"
+        },
+        {
+          "id": "3d1ed3b1-9c7d-44ff-8f0a-2a7a08313863",
+          "name": "Raff, Weatherlight Stalwart",
+          "art": "bd74e5dc-623f-46ef-95c2-4bafd925f4b5"
+        },
+        {
+          "id": "81096eba-ad0a-4fa8-8d56-5a1ea9a9155b",
+          "name": "Cleansing Nova",
+          "art": "af516783-9701-4b16-8c08-37ca32498e9f"
+        },
+        {
+          "id": "3139cce8-3467-4c50-add2-5b78fb33b90a",
+          "name": "Ignoble Hierarch",
+          "art": "ce94aa83-51f4-48ee-9668-6681552d0d39"
+        },
+        {
+          "id": "381dee46-94c0-4b56-a752-fc0a1e651143",
+          "name": "Glacial Fortress",
+          "art": "b23cb3e8-07d2-4db1-a753-953a2623dcbe"
+        },
+        {
+          "id": "9f303a30-e3d9-4b31-aa67-608a627fc6ff",
+          "name": "Glacial Fortress",
+          "art": "103c4c89-6494-4bb1-abb1-4c1d467eb9f1"
+        },
+        {
+          "id": "0b3f40a0-5f58-4157-aed9-b1a52e922c3c",
+          "name": "Consider",
+          "art": "ae8017d0-f56b-43a9-ab21-8ebc1f51d2c9"
+        },
+        {
+          "id": "0d855376-c5ff-4981-9605-6c16f213a857",
+          "name": "Elektra, Daughter of the Hand",
+          "art": "90c5f27e-e0ee-4fc6-af70-52e49f8fc521"
+        },
+        {
+          "id": "a2c1e461-f74e-436c-a9df-aff197cf48e1",
+          "name": "Brassclaw Orcs",
+          "art": "cf18a847-6145-4b8b-b417-ced9e2a76705"
+        },
+        {
+          "id": "5ad92dbd-828e-425f-8cab-819a04ea9020",
+          "name": "Deduce",
+          "art": "912a37ec-9084-44cd-9b61-debb6c925063"
+        },
+        {
+          "id": "9e1cc021-a41a-4969-a007-3cf88d7b8c8e",
+          "name": "Lumbering Falls",
+          "art": "eb016e8d-4066-4bd9-a863-dfcace29f2fd"
+        },
+        {
+          "id": "8212125e-1742-41db-a7e9-32df59441f4e",
+          "name": "Electrolyze",
+          "art": "8560c6a0-189f-4071-978e-14e5c4d6d86a"
+        },
+        {
+          "id": "a3957b43-4d7e-41f9-b7a1-6f57d6603ab8",
+          "name": "Garruk, Apex Predator",
+          "art": "82a1f7d9-ffe6-4620-b7d1-f7a975e1d48c"
+        },
+        {
+          "id": "cb23d19b-b17a-4f0f-b8d2-164aeb6a2819",
+          "name": "Pick Your Poison",
+          "art": "fc7ac9f0-ed04-4758-814e-0658dc09a82c"
+        },
+        {
+          "id": "0db01746-2734-4686-b443-52de8e379bbe",
+          "name": "Spitting Earth",
+          "art": "b77e3e75-a3ad-4ec0-9934-a941db7fdfd5"
+        },
+        {
+          "id": "74e4f390-c420-44ec-a703-9a9d3ca6ab2e",
+          "name": "Nashi, Moon Sage's Scion",
+          "art": "b1b724b0-ff45-499a-b9a6-f76af6fd9bfd"
+        },
+        {
+          "id": "baf793b6-9612-43f3-9f1b-2e53e81cb89f",
+          "name": "Ophiomancer",
+          "art": "a4d65bfb-6220-49f7-9ec5-f9655234ee1e"
+        },
+        {
+          "id": "684a3631-f2d6-4a64-a04a-893f452e3a60",
+          "name": "Vivisection",
+          "art": "8c6d6d5e-586f-40f8-b866-a0cace9ba7a2"
+        },
+        {
+          "id": "e99933e3-9237-45e8-b067-44367fc21430",
+          "name": "Nesting Grounds",
+          "art": "453940e8-5b09-430a-a272-60d610f586cb"
+        },
+        {
+          "id": "bc20f043-aec6-405f-aa85-57a16bb037f9",
+          "name": "Nesting Grounds",
+          "art": "520747a4-d48d-4cec-925b-8562bb4de1ed"
+        },
+        {
+          "id": "a3e23275-2261-4d6d-88d8-124342334391",
+          "name": "Narcomoeba",
+          "art": "72b45d07-da5f-4765-b6ab-c53c02e44f08"
+        },
+        {
+          "id": "53f09ce0-4544-4b76-9a44-9f0b46933d81",
+          "name": "Narcomoeba",
+          "art": "e418c671-a090-467c-b188-04e5addfd9ae"
+        },
+        {
+          "id": "184e5367-e901-4a0b-a2f5-06db42e6cf31",
+          "name": "Evolving Wilds",
+          "art": "61ed2c5e-6a2d-4933-ab54-c66713e757f2"
+        },
+        {
+          "id": "c0318a48-30e4-4ef7-be3d-5e561c5ce428",
+          "name": "Evolving Wilds",
+          "art": "11538d0c-b022-4da8-9e4c-ef678c9f85e0"
+        },
+        {
+          "id": "9885da74-30bd-461d-98ca-0dc72d817dbd",
+          "name": "Shattered Sanctum",
+          "art": "1b6522a6-652e-4eec-b965-aa5763398dac"
+        },
+        {
+          "id": "851e842e-a497-4c36-90ee-8d64f806c378",
+          "name": "Take Up the Shield",
+          "art": "9bcf361a-3f39-4ea0-b40b-1f194777acba"
+        },
+        {
+          "id": "d7ebfe43-1772-4557-bad5-e170e8270d21",
+          "name": "Take Up the Shield",
+          "art": "d17822ac-3898-4b17-bd4a-45742b6b2c24"
+        },
+        {
+          "id": "c6d813e9-560a-4d89-b576-db88dbdb8da7",
+          "name": "Isshin, Two Heavens as One",
+          "art": "85f42b92-2942-4472-8001-64f24fa5df6f"
+        },
+        {
+          "id": "8a4eed16-2ac2-4d99-b2bf-7182e184c3cb",
+          "name": "Isshin, Two Heavens as One",
+          "art": "3d8852ca-0814-4d31-bfc8-16de11ccc573"
+        },
+        {
+          "id": "42cc38d7-04d7-4aac-a000-785a7177bc94",
+          "name": "Contested War Zone",
+          "art": "f4670094-8a5b-4261-a363-39482925c91a"
+        },
+        {
+          "id": "30f7c75a-c8f7-4f34-bc86-9d0441dc3a40",
+          "name": "Dracogenesis",
+          "art": "9dc8d971-38f7-405c-a4ef-75799aa9159c"
+        },
+        {
+          "id": "45ea8ca1-612d-4984-8572-06710d38bfa6",
+          "name": "Silvergill Adept",
+          "art": "900a1e24-d0f8-49b2-b5c7-50a4cee0e748"
+        },
+        {
+          "id": "9da6974f-6753-48ac-98cd-86412cc93726",
+          "name": "Twilight Prophet",
+          "art": "b7f82217-9346-4a45-97c8-4ecbd6590d86"
+        },
+        {
+          "id": "210ff924-215e-4ae8-8706-5af3891c6605",
+          "name": "Danitha Capashen, Paragon",
+          "art": "683d72bc-abfd-4534-a500-bedcb2935853"
+        },
+        {
+          "id": "0f1bd405-54f6-4e99-8fdb-7924438d699f",
+          "name": "Goblin Chieftain",
+          "art": "4f996a97-2e21-4d8f-ad8f-de7dedaadf66"
+        },
+        {
+          "id": "49ecb86a-3e6e-4590-9c62-f26d932550e3",
+          "name": "Simian Spirit Guide",
+          "art": "7dda615b-18cd-4eb9-bc9d-8a5e39897c12"
+        },
+        {
+          "id": "17379220-f223-4d2f-80ed-27c9794c3b92",
+          "name": "Darksteel Monolith",
+          "art": "6981b25f-3194-445d-a1a6-2a0d51c90d0f"
+        },
+        {
+          "id": "2bb96971-5bf1-4ae3-98f4-7cd7a614bf97",
+          "name": "Sarkhan the Masterless",
+          "art": "ca4e62d2-c4d9-4ff0-9e6b-2661f604493a"
+        },
+        {
+          "id": "df04f130-e9ea-4f5f-82d0-63d3f74d8234",
+          "name": "Sarkhan the Masterless",
+          "art": "b3a2fda2-70a9-4d66-92d5-7a1990532cfa"
+        },
+        {
+          "id": "a84d0c3c-7382-46f9-a826-44100ac7cb41",
+          "name": "Najeela, the Blade-Blossom",
+          "art": "61fb3873-3e52-458c-b9fe-14d6c34de9b0"
+        },
+        {
+          "id": "b67f7944-ca6d-4fec-a488-5895a4b20751",
+          "name": "Cathartic Reunion",
+          "art": "965099ce-9db9-4d01-a1b0-6a955ef6c5c5"
+        },
+        {
+          "id": "be6a537b-0203-4177-9b8e-46ef85256fc8",
+          "name": "Cathartic Reunion",
+          "art": "db6bc757-4428-48cd-89e2-99069ea0792e"
+        },
+        {
+          "id": "e5ad78c6-8af3-4efa-b47a-29a646ea412a",
+          "name": "Tamiyo, Collector of Tales",
+          "art": "0c8c28c5-a65a-445a-b59b-128bee6d8a78"
+        },
+        {
+          "id": "d80e9897-d84c-4992-9e8e-3a00f377c7e5",
+          "name": "Urza's Rage",
+          "art": "92997071-6bc3-4299-9a2f-38db5efa846b"
+        },
+        {
+          "id": "a6a1cbdf-36aa-4619-932a-609c1699cc6a",
+          "name": "Kaito, Cunning Infiltrator",
+          "art": "e9f71447-4abb-4b4c-8f24-399f7f091840"
+        },
+        {
+          "id": "ca90d382-7e13-4637-a624-2a1b82abe56c",
+          "name": "Moonshaker Cavalry",
+          "art": "5ff8c04f-6d46-4b76-970c-bb09cffdb798"
+        },
+        {
+          "id": "092c48bd-b648-4c9e-aa99-cac3c407911d",
+          "name": "Moonshaker Cavalry",
+          "art": "aaec089e-94a3-4e00-a92b-451f7984f372"
+        },
+        {
+          "id": "79da06af-8f75-4094-ba8a-ab082b339f8a",
+          "name": "Crucible of Worlds",
+          "art": "59a8809e-0c25-42d2-9a97-c7ea5df604d4"
+        },
+        {
+          "id": "726e7dc5-2089-4758-93e1-79212aedf75f",
+          "name": "Alela, Artful Provocateur",
+          "art": "ebcdac4b-2036-40e5-a405-9153585f5be4"
+        },
+        {
+          "id": "7c079aa9-e633-4ad0-87c1-79c0421c03dc",
+          "name": "Tectonic Edge",
+          "art": "931daa54-7f39-49dc-88f7-f9b0f58389e7"
+        },
+        {
+          "id": "18092f68-b96e-4084-9eba-b240d2195d81",
+          "name": "Adeline, Resplendent Cathar",
+          "art": "16897819-930c-47ba-acab-6a07940f077d"
+        },
+        {
+          "id": "e6628dee-54b1-4e04-90b2-3b327a2de090",
+          "name": "Varragoth, Bloodsky Sire",
+          "art": "a597a6a8-c0eb-4ed8-b120-878438f7962e"
+        },
+        {
+          "id": "b14fae63-2e82-49c1-8e62-d84a65f27479",
+          "name": "Lightning Bolt",
+          "art": "b1698749-41b9-41fc-80f4-f54a7038b454"
+        },
+        {
+          "id": "c8c8390f-4072-454f-8dc4-174919187a47",
+          "name": "Lightning Bolt",
+          "art": "d959788a-fb4e-4e8c-b87b-8703179e4c53"
+        },
+        {
+          "id": "930befba-6068-493e-baa2-e9371cd99e93",
+          "name": "Carnage, Crimson Chaos",
+          "art": "215bd373-2ff5-40fa-995a-a147dd78ef07"
+        },
+        {
+          "id": "7ce265fa-1b23-4d03-8675-6c9447d31115",
+          "name": "Sandsteppe Citadel",
+          "art": "04510457-02c9-4708-9bbf-15e5e36828c7"
+        },
+        {
+          "id": "a82a2344-bd86-4ebb-9532-237cc9aa1d84",
+          "name": "Zombie Apocalypse",
+          "art": "defe3083-f024-41f2-ac9d-8c730a3b93cb"
+        },
+        {
+          "id": "0d19ea1f-8b39-4a7d-8aaa-e87fc09b15f2",
+          "name": "Zombie Apocalypse",
+          "art": "d1b04a5f-e248-42e3-b698-9abc35251e12"
+        },
+        {
+          "id": "dabab17a-be4b-4198-a248-99216c2a9913",
+          "name": "Magma Spray",
+          "art": "c808cfe0-3830-4c5a-a1e0-0b23710110ab"
+        },
+        {
+          "id": "988a7993-eb7d-4ae2-8a22-1676f517558b",
+          "name": "Magma Spray",
+          "art": "9848a661-793c-4973-a456-51ad9167442c"
+        },
+        {
+          "id": "c375a022-5b57-496d-a802-e4ea8376e9e4",
+          "name": "Eiganjo, Seat of the Empire",
+          "art": "91ffdd91-730d-4513-be2a-9ff5227861c0"
+        },
+        {
+          "id": "d129496d-3ae0-4e61-9e20-6259c0754b9e",
+          "name": "Elenda, the Dusk Rose",
+          "art": "c0f395b7-af15-4837-9560-5790fe04f0f9"
+        },
+        {
+          "id": "5e122fe0-51c5-404d-a7b9-3d161a426c35",
+          "name": "Midnight Reaper",
+          "art": "a609d9d0-bcbb-4486-b6dd-a95c1f1db959"
+        },
+        {
+          "id": "cba7cf86-a9e7-4022-bb46-d9b0f136f3ca",
+          "name": "Path to Exile",
+          "art": "adc98daa-5d84-40f7-9183-345e65840d5e"
+        },
+        {
+          "id": "d2db4178-0b54-45aa-9979-c36241b1f23d",
+          "name": "Path to Exile",
+          "art": "644f1d23-f3e0-4501-9570-e10e42393842"
+        },
+        {
+          "id": "c4c1641d-c4ea-4657-a0ae-db09bba83a0f",
+          "name": "Blood Artist",
+          "art": "31c12989-3683-4602-b2b5-429b805c76db"
+        },
+        {
+          "id": "af8b9c79-a161-4d7d-944d-82a44a5f2ab9",
+          "name": "Koth of the Hammer",
+          "art": "34f1852f-c42e-4b47-bfaa-1dcc9c5f8f95"
+        },
+        {
+          "id": "d80f6c3d-5eda-41a6-b9b2-4de6844af179",
+          "name": "Expedition Map",
+          "art": "4a6d3a1c-8cfa-4cd1-8be9-bb88d5b085b1"
+        },
+        {
+          "id": "95da1818-7589-44d8-8bba-16ba3ef7b24e",
+          "name": "Araña, Heart of the Spider",
+          "art": "f450ca2b-6343-43d5-89fd-5e51baae2373"
+        },
+        {
+          "id": "9588be49-d9b5-4491-a5a0-10bcadc9f8b3",
+          "name": "Praetor's Grasp",
+          "art": "31fc3f1f-e8f2-4c5a-b9dc-97f257dc45d3"
+        },
+        {
+          "id": "70d504b8-1e59-4cea-8e83-06bd4bc9ab68",
+          "name": "Swan Song",
+          "art": "0983268f-7560-40f6-80d7-eb501727ce5b"
+        },
+        {
+          "id": "802d126d-f56c-4990-ba85-9ecbe41f5c9a",
+          "name": "Jace, Wielder of Mysteries",
+          "art": "5d06406b-132b-4a29-9bd2-d3de1feee7a7"
+        },
+        {
+          "id": "47c90f49-d1eb-420e-bfb6-b834a496860d",
+          "name": "Strider Harness",
+          "art": "3172dbbc-8173-4745-9fa6-20402e69265e"
+        },
+        {
+          "id": "c68876b6-5a30-4dea-af0a-53d30e6f8029",
+          "name": "Rejuvenating Springs",
+          "art": "3552da66-82bd-4cc9-90fb-0b3329d95168"
+        },
+        {
+          "id": "ba04c102-e4c1-43a8-9c2f-d1f3c9bf5edf",
+          "name": "Nethroi, Apex of Death",
+          "art": "f3c90913-add4-46da-8ee1-3d26598539a0"
+        },
+        {
+          "id": "2c6e2b9e-2efb-42f1-9898-77918a7bb1b2",
+          "name": "Promise of Loyalty",
+          "art": "2f0e8227-3c78-43da-a5ed-f034b396dea1"
+        },
+        {
+          "id": "a767f185-bf9c-450a-b699-9a20bb3686c6",
+          "name": "Torbran, Thane of Red Fell",
+          "art": "334217c7-1d52-4db5-9aa9-e8670fa222cf"
+        },
+        {
+          "id": "8fadd021-d435-4dc6-94b3-0911505e17e5",
+          "name": "Cursed Mirror",
+          "art": "91aabe0a-312a-43b0-9440-09bf41aa3d5a"
+        },
+        {
+          "id": "e662dfa5-edf8-4e7b-8a29-86935e95ac35",
+          "name": "Kellan, the Fae-Blooded // Birthright Boon",
+          "art": "4193103b-6e06-45ea-9000-4b0f5c55bc20"
+        },
+        {
+          "id": "210f4f5a-4a36-4f2f-8821-d04f3f52c8db",
+          "name": "Seal of Fire",
+          "art": "6bd3115a-2511-4213-811c-edbd07d98d26"
+        },
+        {
+          "id": "8521750a-95c1-4bed-817e-96dae01c2c38",
+          "name": "Thalia, Heretic Cathar",
+          "art": "7e7194c9-292b-45f2-be2c-862eae1fee26"
+        },
+        {
+          "id": "3fd8a7bf-c679-470a-8e56-d3f59b7ba488",
+          "name": "Counterbalance",
+          "art": "f4383a22-a4b5-4d9b-a161-e7a76f722e0d"
+        },
+        {
+          "id": "1477ea65-76b8-40b7-985d-02bc4aec9210",
+          "name": "Circle of Protection: White",
+          "art": "819680d6-1c17-4c62-9626-0a3e8730fdcc"
+        },
+        {
+          "id": "0f7585c8-9e21-4eef-afc1-2852de23db2f",
+          "name": "Polluted Delta",
+          "art": "7578ac95-8391-4c4b-981c-fdfe9cc1a82a"
+        },
+        {
+          "id": "3d978332-95bf-4f86-9e67-06f10983c267",
+          "name": "Protean Hulk",
+          "art": "b95ab46e-15c6-4d34-a1fe-959fb52c502e"
+        }
+      ],
+      "query_names": 240
+    },
+    "dev": {
+      "gallery_prints": 9861,
+      "gallery_names": 6529,
+      "query_prints": [
+        {
+          "id": "2ca06f4f-1212-49c8-b45a-6f1597e0a3ed",
+          "name": "Ancient Tomb",
+          "art": "78ead55d-d345-4f7a-acc4-32036a9983bf"
+        },
+        {
+          "id": "30e401e3-282b-4524-87e1-c6cd50cd6d00",
+          "name": "Ancient Tomb",
+          "art": "25b63436-d094-4014-9bda-d97e902da980"
+        },
+        {
+          "id": "3afebe8a-9f21-4260-8e93-1ab1dff13c09",
+          "name": "Ancient Tomb",
+          "art": "ca85d57a-4f29-4a1c-b616-4c6827189a50"
+        },
+        {
+          "id": "0422cfdd-0a7c-4097-8655-b074cd8fd713",
+          "name": "Arcane Signet",
+          "art": "e8193b48-d25a-4634-b975-18a816d0a86e"
+        },
+        {
+          "id": "0cc0a61c-3d60-4d9d-b15a-b8c52f77f310",
+          "name": "Arcane Signet",
+          "art": "f495206b-fe47-4f37-920b-6700db4ae692"
+        },
+        {
+          "id": "1bbc3ce9-f3df-41b4-b238-37319546c595",
+          "name": "Arcane Signet",
+          "art": "8f2f9c16-4f4a-4e49-9383-2a46eb747535"
+        },
+        {
+          "id": "5c43add9-f948-41fe-b40c-e1d357db5f05",
+          "name": "Avenger of Zendikar",
+          "art": "844c0bed-dda4-4bc8-8fb8-84349fbb4f14"
+        },
+        {
+          "id": "6a971200-0d89-45e2-8c1e-fb087642f7dc",
+          "name": "Avenger of Zendikar",
+          "art": "7fb6bd20-262b-4a4f-8cf4-278fcdd0a33a"
+        },
+        {
+          "id": "66a74c89-6f86-4ec8-af17-391cd5026054",
+          "name": "Basalt Monolith",
+          "art": "86e208e2-f67d-4dd2-9a46-48e704d43efb"
+        },
+        {
+          "id": "7770e48e-72e1-4475-a4b5-c1c561a1beaa",
+          "name": "Basalt Monolith",
+          "art": "b9bc1fae-f946-418b-a6e3-69e526e202fb"
+        },
+        {
+          "id": "0072db20-b134-47bd-9b5b-a19a131ee738",
+          "name": "Beast Within",
+          "art": "c9475749-e9e2-49ce-ae5c-a48c3c3ede54"
+        },
+        {
+          "id": "15d24a9b-05a0-4759-80eb-22743ed5c228",
+          "name": "Beast Within",
+          "art": "ab472314-9344-45c1-b6ad-7365e5314b8e"
+        },
+        {
+          "id": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+          "name": "Beast Within",
+          "art": "26c7ebd1-b44e-4faf-909b-785f8a944057"
+        },
+        {
+          "id": "3a2d7cf9-dddb-4de3-b4f2-c52e3ec8fb4b",
+          "name": "Brain Freeze",
+          "art": "4377d9c5-9add-4758-a7bf-ae7d1c4aa1da"
+        },
+        {
+          "id": "a6382dfc-cadf-41da-ae42-0da9f98074b4",
+          "name": "Brain Freeze",
+          "art": "1130b987-fb40-46fa-ad8a-d1d68c8bed5f"
+        },
+        {
+          "id": "d33ff8fc-b2b7-4cd9-8724-b926459b519d",
+          "name": "Brain Freeze",
+          "art": "8922552a-e28e-4986-a505-cfa86b5f99d4"
+        },
+        {
+          "id": "04be6554-e613-48ac-b5bc-07991be12b6f",
+          "name": "Command Tower",
+          "art": "1e1179d3-c8ac-4951-bfd5-4a4caa862812"
+        },
+        {
+          "id": "129d1bbd-83ad-4953-bf6d-b55989b2529c",
+          "name": "Command Tower",
+          "art": "abed651d-6d70-43a0-b988-3b8d57edd908"
+        },
+        {
+          "id": "1ac6cb62-45da-4e9a-84c6-09e6eacf0664",
+          "name": "Command Tower",
+          "art": "ba4b99da-b7db-4acc-9b4e-4816aa91c5d3"
+        },
+        {
+          "id": "2c358d75-01ad-4487-8104-425124b96aae",
+          "name": "Counterspell",
+          "art": "c0aa9ebd-7c68-4106-ac74-e7ba32ae374a"
+        },
+        {
+          "id": "3126d20f-1082-4ebc-b2fa-b12be3ba1bac",
+          "name": "Counterspell",
+          "art": "8f331420-5e99-4957-9405-dc6acc36a16b"
+        },
+        {
+          "id": "379f4020-a58c-484d-9b44-72b200884079",
+          "name": "Counterspell",
+          "art": "4b6d2753-ebf6-41c4-b297-512591d3723e"
+        },
+        {
+          "id": "276f5cee-a501-4658-bd4d-7a044bf1ccbc",
+          "name": "Craterhoof Behemoth",
+          "art": "83680573-2d0f-432d-b83c-1539f7e6f987"
+        },
+        {
+          "id": "640be32d-dcc8-408a-b8a6-077472f1e70b",
+          "name": "Craterhoof Behemoth",
+          "art": "03297fc6-b07a-4202-8846-ba3a173d0205"
+        },
+        {
+          "id": "a249be17-73ed-4108-89c0-f7e87939beb8",
+          "name": "Craterhoof Behemoth",
+          "art": "0c425797-bc85-4484-9bad-0a673b2aafa9"
+        },
+        {
+          "id": "45617b0f-fdac-4747-b2d3-d571b717008f",
+          "name": "Cyclonic Rift",
+          "art": "899b443c-ba31-45ce-a87a-99af272bb390"
+        },
+        {
+          "id": "65c6b4f4-2aef-4150-9a7f-70ca5f337766",
+          "name": "Cyclonic Rift",
+          "art": "06f430e5-04f8-411a-ba3d-8d87cc4a73be"
+        },
+        {
+          "id": "7037f57a-ca89-41bd-bf7f-2f54593c0f48",
+          "name": "Cyclonic Rift",
+          "art": "2b8f9bbb-b340-4f43-876b-17c80be0cd4a"
+        },
+        {
+          "id": "1d779f19-3068-4976-b96b-8f93d156900b",
+          "name": "Demonic Consultation",
+          "art": "da2108cc-4909-46c8-b780-a91daf8667ee"
+        },
+        {
+          "id": "8dd7eac8-d6df-48b2-8e64-bdf198c53264",
+          "name": "Demonic Consultation",
+          "art": "025d3cb0-5d37-45d5-8395-4bebba8e408d"
+        },
+        {
+          "id": "0fbb8533-9404-4af0-a14a-1e136eacdb3a",
+          "name": "Demonic Tutor",
+          "art": "88c922c4-ff23-4254-a99c-dc9f140f18c6"
+        },
+        {
+          "id": "3009ba46-c9f8-46dc-8ffc-2aa4cef7b17c",
+          "name": "Demonic Tutor",
+          "art": "700f02ab-28cd-4556-8764-f283679a58de"
+        },
+        {
+          "id": "3bdbc231-5316-4abd-9d8d-d87cff2c9847",
+          "name": "Demonic Tutor",
+          "art": "38139ff0-097b-4d15-9e39-13a0234500c1"
+        }
+      ],
+      "query_names": 12
+    },
+    "final": {
+      "gallery_prints": 18611,
+      "gallery_names": 12983,
+      "query_prints": [
+        {
+          "id": "7e99bb96-dc40-4623-b133-b5def847477d",
+          "name": "Dramatic Reversal",
+          "art": "04b46b6f-e64b-4893-b0f1-3d30449b84ea"
+        },
+        {
+          "id": "676758ee-dac8-4c97-8a62-fff25bcbb6df",
+          "name": "Esper Sentinel",
+          "art": "d6b5d820-ef5d-492d-a888-b13328b71c07"
+        },
+        {
+          "id": "2cba9d69-0a54-4a58-8d1a-25cca4f452a2",
+          "name": "Exquisite Blood",
+          "art": "7d8e4c67-78d6-4b57-bf13-c64e7a92311e"
+        },
+        {
+          "id": "4c5ffa83-c88d-4f5d-851e-a642b229d596",
+          "name": "Fierce Guardianship",
+          "art": "442f8011-9c74-4a3d-a569-941e372f62eb"
+        },
+        {
+          "id": "ac4fc06d-50b8-455f-8d14-85c0c791c422",
+          "name": "Fierce Guardianship",
+          "art": "8ae99949-207e-448f-ab4a-d8405dacee81"
+        },
+        {
+          "id": "0a481bb9-d213-4cb4-ace4-f8a2ebf663c9",
+          "name": "Finale of Devastation",
+          "art": "ae1a0faa-dcf0-4240-bed5-2feedec98bec"
+        },
+        {
+          "id": "721ea98f-4150-4fde-a0af-4f454695e927",
+          "name": "Finale of Devastation",
+          "art": "1516fcdb-8f4d-4849-8460-54ef97375bb6"
+        },
+        {
+          "id": "985453e7-997e-4d77-a338-cc0290791ebe",
+          "name": "Finale of Devastation",
+          "art": "705ca760-e619-4625-9774-76e0d188908f"
+        },
+        {
+          "id": "24bfbb10-409f-4885-b792-73958250a65d",
+          "name": "Force of Will",
+          "art": "826dd506-e890-4fae-afda-2a00798defe6"
+        },
+        {
+          "id": "53ed5673-728f-4da3-ad18-3bd72032e815",
+          "name": "Force of Will",
+          "art": "ae3c6e7c-458f-41a5-aec2-f6d4ba1fee93"
+        },
+        {
+          "id": "6e7b0e29-09d9-4b3e-ab94-f1f4a61d9159",
+          "name": "Force of Will",
+          "art": "3445a135-4a19-4043-93ca-865de5da29e3"
+        },
+        {
+          "id": "02335747-54e3-4827-ae19-4e362863da9b",
+          "name": "Green Sun's Zenith",
+          "art": "5e7bbe37-e78c-475c-a140-27198717c1a6"
+        },
+        {
+          "id": "878b0159-6917-45d3-b9ea-562ac49f0b8f",
+          "name": "Isochron Scepter",
+          "art": "333aaec6-00f3-49d9-ae64-17ab412fe1ee"
+        },
+        {
+          "id": "aba8afbf-0403-4d19-8602-d722ca9fa986",
+          "name": "Isochron Scepter",
+          "art": "d47a2d4a-ee66-4909-bd3d-dbdac35b5008"
+        },
+        {
+          "id": "c6b7a27e-a275-4af2-84f6-a51f3120bdae",
+          "name": "Isochron Scepter",
+          "art": "1a98b746-be24-4b50-9759-cf0cdfe8a19f"
+        },
+        {
+          "id": "162018eb-5483-4fa2-9c5a-abb639eecf91",
+          "name": "Kiki-Jiki, Mirror Breaker",
+          "art": "2f24da4d-3bdd-4bbc-95bc-4bafbce23f50"
+        },
+        {
+          "id": "8ec4694a-ac36-497c-a3f4-09d3f69939fe",
+          "name": "Kiki-Jiki, Mirror Breaker",
+          "art": "28aca2ca-dd4a-448f-bf08-c2efd7dfaebc"
+        },
+        {
+          "id": "19080c3f-67fa-4f98-9b5a-ede8579823d6",
+          "name": "Lightning Greaves",
+          "art": "c4a4b906-01bf-46d2-9a08-72d450bb4848"
+        },
+        {
+          "id": "1d8d6d65-9692-442d-aa62-71124acc30c2",
+          "name": "Lightning Greaves",
+          "art": "e256e7ae-fba8-49f5-b6cb-8fc455f4958f"
+        },
+        {
+          "id": "202a98ec-3ce9-47c6-8f8e-cd421e71631d",
+          "name": "Lightning Greaves",
+          "art": "498ddec2-ff9b-43cc-9a8d-2b3e3c01ed0b"
+        },
+        {
+          "id": "01c2b71a-492d-431c-90ba-173781ba8815",
+          "name": "Nature's Lore",
+          "art": "c681a5e4-7f38-4baf-8ff0-6e4243ff382e"
+        },
+        {
+          "id": "668d2969-b6b7-4507-bdd4-20bbaa68035a",
+          "name": "Nature's Lore",
+          "art": "c1bb14fd-0334-4395-9ed0-16a91bb82a0a"
+        },
+        {
+          "id": "6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d",
+          "name": "Nature's Lore",
+          "art": "704ee53d-2357-4e03-92ba-5e94312849b6"
+        },
+        {
+          "id": "043b2d30-a40f-4d47-933b-80544512f9c2",
+          "name": "Rhystic Study",
+          "art": "8089dd2d-e099-447b-8718-a29a0b5e35d6"
+        },
+        {
+          "id": "3394cefd-a3c6-4917-8f46-234e441ecfb6",
+          "name": "Rhystic Study",
+          "art": "3129ebcd-58ab-4d7f-886d-a4cbbe30e1f6"
+        },
+        {
+          "id": "473d37d1-1829-47d2-99d4-ed9916520c16",
+          "name": "Rhystic Study",
+          "art": "bab2e0d3-0820-40e8-ad6a-f4c7526d4ea4"
+        }
+      ],
+      "query_names": 12
+    }
+  },
+  "reserved_prints": 121,
+  "verified_cached_prints": 3028,
+  "train_queries": 1200,
+  "training_pairs": 37092,
+  "positive_training_pairs": 1200,
+  "fit_seconds": {
+    "logistic": 0.097,
+    "histogram_boosting": 1.175
+  },
+  "selected": "histogram_boosting",
+  "pair_threshold": 0.06,
+  "dev": {
+    "existing_score": {
+      "overall": {
+        "queries": 330,
+        "top1": 8,
+        "top5": 12,
+        "shortlist_hits": 33,
+        "ranking_ms_median": 4.823,
+        "ranking_ms_p95": 8.789
+      },
+      "clean": {
+        "queries": 33,
+        "top1": 1,
+        "top5": 1,
+        "shortlist_hits": 3,
+        "ranking_ms_median": 4.753,
+        "ranking_ms_p95": 9.078
+      },
+      "table": {
+        "queries": 99,
+        "top1": 3,
+        "top5": 3,
+        "shortlist_hits": 7,
+        "ranking_ms_median": 4.898,
+        "ranking_ms_p95": 8.837
+      },
+      "hard": {
+        "queries": 99,
+        "top1": 3,
+        "top5": 4,
+        "shortlist_hits": 6,
+        "ranking_ms_median": 4.799,
+        "ranking_ms_p95": 8.708
+      },
+      "extreme": {
+        "queries": 99,
+        "top1": 1,
+        "top5": 4,
+        "shortlist_hits": 17,
+        "ranking_ms_median": 4.779,
+        "ranking_ms_p95": 8.355
+      }
+    },
+    "logistic": {
+      "overall": {
+        "queries": 330,
+        "top1": 0,
+        "top5": 5,
+        "shortlist_hits": 33,
+        "ranking_ms_median": 5.088,
+        "ranking_ms_p95": 8.997
+      },
+      "clean": {
+        "queries": 33,
+        "top1": 0,
+        "top5": 1,
+        "shortlist_hits": 3,
+        "ranking_ms_median": 4.992,
+        "ranking_ms_p95": 9.241
+      },
+      "table": {
+        "queries": 99,
+        "top1": 0,
+        "top5": 1,
+        "shortlist_hits": 7,
+        "ranking_ms_median": 5.136,
+        "ranking_ms_p95": 9.089
+      },
+      "hard": {
+        "queries": 99,
+        "top1": 0,
+        "top5": 0,
+        "shortlist_hits": 6,
+        "ranking_ms_median": 5.055,
+        "ranking_ms_p95": 8.989
+      },
+      "extreme": {
+        "queries": 99,
+        "top1": 0,
+        "top5": 3,
+        "shortlist_hits": 17,
+        "ranking_ms_median": 5.054,
+        "ranking_ms_p95": 8.548
+      }
+    },
+    "histogram_boosting": {
+      "overall": {
+        "queries": 330,
+        "top1": 5,
+        "top5": 12,
+        "shortlist_hits": 33,
+        "ranking_ms_median": 5.905,
+        "ranking_ms_p95": 9.857
+      },
+      "clean": {
+        "queries": 33,
+        "top1": 1,
+        "top5": 2,
+        "shortlist_hits": 3,
+        "ranking_ms_median": 5.802,
+        "ranking_ms_p95": 10.141
+      },
+      "table": {
+        "queries": 99,
+        "top1": 3,
+        "top5": 6,
+        "shortlist_hits": 7,
+        "ranking_ms_median": 5.969,
+        "ranking_ms_p95": 9.934
+      },
+      "hard": {
+        "queries": 99,
+        "top1": 1,
+        "top5": 3,
+        "shortlist_hits": 6,
+        "ranking_ms_median": 5.912,
+        "ranking_ms_p95": 9.777
+      },
+      "extreme": {
+        "queries": 99,
+        "top1": 0,
+        "top5": 1,
+        "shortlist_hits": 17,
+        "ranking_ms_median": 5.876,
+        "ranking_ms_p95": 9.468
+      },
+      "pairs": {
+        "roc_auc": 0.71689,
+        "confusion": [
+          [
+            5602,
+            4265
+          ],
+          [
+            7,
+            26
+          ]
+        ]
+      }
+    }
+  },
+  "final": {
+    "existing_score": {
+      "overall": {
+        "queries": 260,
+        "top1": 195,
+        "top5": 207,
+        "shortlist_hits": 217,
+        "ranking_ms_median": 10.031,
+        "ranking_ms_p95": 17.218
+      },
+      "clean": {
+        "queries": 26,
+        "top1": 26,
+        "top5": 26,
+        "shortlist_hits": 26,
+        "ranking_ms_median": 10.385,
+        "ranking_ms_p95": 17.149
+      },
+      "table": {
+        "queries": 78,
+        "top1": 78,
+        "top5": 78,
+        "shortlist_hits": 78,
+        "ranking_ms_median": 9.949,
+        "ranking_ms_p95": 17.292
+      },
+      "hard": {
+        "queries": 78,
+        "top1": 76,
+        "top5": 77,
+        "shortlist_hits": 78,
+        "ranking_ms_median": 9.815,
+        "ranking_ms_p95": 17.202
+      },
+      "extreme": {
+        "queries": 78,
+        "top1": 15,
+        "top5": 26,
+        "shortlist_hits": 35,
+        "ranking_ms_median": 10.073,
+        "ranking_ms_p95": 17.015
+      }
+    },
+    "histogram_boosting": {
+      "overall": {
+        "queries": 260,
+        "top1": 177,
+        "top5": 188,
+        "shortlist_hits": 217,
+        "ranking_ms_median": 11.115,
+        "ranking_ms_p95": 18.328
+      },
+      "clean": {
+        "queries": 26,
+        "top1": 26,
+        "top5": 26,
+        "shortlist_hits": 26,
+        "ranking_ms_median": 11.75,
+        "ranking_ms_p95": 18.27
+      },
+      "table": {
+        "queries": 78,
+        "top1": 78,
+        "top5": 78,
+        "shortlist_hits": 78,
+        "ranking_ms_median": 11.05,
+        "ranking_ms_p95": 18.365
+      },
+      "hard": {
+        "queries": 78,
+        "top1": 65,
+        "top5": 70,
+        "shortlist_hits": 78,
+        "ranking_ms_median": 11.011,
+        "ranking_ms_p95": 18.261
+      },
+      "extreme": {
+        "queries": 78,
+        "top1": 8,
+        "top5": 14,
+        "shortlist_hits": 35,
+        "ranking_ms_median": 11.129,
+        "ranking_ms_p95": 18.045
+      },
+      "pairs": {
+        "roc_auc": 0.92568,
+        "confusion": [
+          [
+            4670,
+            2913
+          ],
+          [
+            16,
+            201
+          ]
+        ]
+      }
+    }
+  },
+  "diagnostic": {
+    "change": "Added each available exact-print clean descriptor to the final gallery only. Model and development decision threshold frozen to the unseen-art evaluation.",
+    "indexed_final_prints": 26,
+    "gallery_prints": 18637
+  }
+}

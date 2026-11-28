@@ -395,3 +395,11 @@ The crop workspace enlarges smaller selections by up to 3× and uses a five-pixe
 ### Chain Scan
 
 The camera opens in Chain Scan by default. Each shutter press saves the selected or centered card and keeps the preview running. Done sends the captures to the same matcher and board editor as a Mass Scan. Review shows the entries in capture order and keeps each captured crop available for correction. Continue Chain Scan appends new entries to the current board.
+
+### Supervised synthetic vision experiments
+
+The offline proposal verifier improved box precision from 49.8% to 78.8% on 90 test boards, with dark-sleeve recall fixed at 42 of 116. The identity reranker fell below the existing score on indexed printings. The faint-border browser prototype had the same held-out detections and higher latency. See the [experiment log](EXPERIMENT_LOG.md) for splits, per-sleeve metrics, plots and limitations.
+
+### Separate camera modes and captured-card tracking
+
+Mass Scan and Chain Scan have separate side-by-side launch buttons and each camera shows its own manual and automatic modes. Chain Scan keeps captured regions grey during short pans and removes their colored outlines. Auto Chain Scan waits for stable regions and can use permitted iPhone motion readings to pause staging during brisk movement. The Edge replay covered mode isolation, manual-to-auto behavior, captured-card suppression, and the motion pause with simulated frames and sensor events.

@@ -1,0 +1,455 @@
+(() => {
+  let detectorPromise;
+  const loadDetector = () => {
+    if (!detectorPromise) {
+      detectorPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'vendor/opencv-4.10.0.js';
+        const timeout = setTimeout(() => {
+          script.remove();
+          reject(new Error('Card detector timed out'));
+        }, 15000);
+        script.onload = () => {
+          const module = window.cv;
+          const ready = cv => {
+            clearTimeout(timeout);
+            if (cv?.Mat) resolve({cv});
+            else reject(new Error('Card detector unavailable'));
+          };
+          if (module?.Mat) ready(module);
+          else if (typeof module?.then === 'function') module.then(ready);
+          else ready(null);
+        };
+        script.onerror = () => {
+          clearTimeout(timeout);
+          script.remove();
+          reject(new Error('Card detector unavailable'));
+        };
+        document.head.append(script);
+      }).catch(error => { detectorPromise = null; throw error; });
+    }
+    return detectorPromise;
+  };
+
+  window.detectCardBoxes = async (frame, {current} = {}) => {
+    const {cv} = await loadDetector();
+    if (current && !current()) return [];
+    const reduced = document.createElement('canvas');
+    const longest = Math.max(frame.width, frame.height);
+    const scale = Math.min(1, (longest >= 1400 ? 1920 : 1000) / longest);
+    reduced.width = Math.max(1, Math.round(frame.width * scale));
+    reduced.height = Math.max(1, Math.round(frame.height * scale));
+    reduced.getContext('2d').drawImage(frame, 0, 0, reduced.width, reduced.height);
+    const source = cv.imread(reduced);
+    const gray = new cv.Mat(), edges = new cv.Mat(), hierarchy = new cv.Mat();
+    const contours = new cv.MatVector();
+    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+    const closed = new cv.Mat(), sleeves = new cv.Mat(reduced.height, reduced.width, cv.CV_8UC1);
+    const boxes = [], rawBoxes = [], sleeveBoxes = [], darkBoxes = [], faintBoxes = [];
+    const frameArea = reduced.width * reduced.height;
+    function hasDarkSleeveEdges(points, width, height) {
+      const offset = Math.max(3, Math.min(8, Math.round(Math.min(width, height) * .035)));
+      const pixels = gray.data;
+      const sample = (x, y) => {
+        const col = Math.round(x), row = Math.round(y);
+        return col >= 0 && col < reduced.width && row >= 0 && row < reduced.height ?
+          pixels[row * reduced.width + col] : undefined;
+      };
+      const centerX = (points[0] + points[2] + points[4] + points[6]) / 4;
+      const centerY = (points[1] + points[3] + points[5] + points[7]) / 4;
+      let edges = 0;
+      for (let j = 0; j < 8; j += 2) {
+        const next = (j + 2) % 8;
+        const x = points[j], y = points[j + 1];
+        const dx = points[next] - x, dy = points[next + 1] - y;
+        const side = dx * (centerY - y) > dy * (centerX - x) ? 1 : -1;
+        const distance = Math.hypot(dx, dy);
+        const nx = -dy * offset * side / distance, ny = dx * offset * side / distance;
+        let dark = 0;
+        for (let i = 1; i < 8; i++) {
+          const px = x + dx * i / 8, py = y + dy * i / 8;
+          const inner = sample(px + nx, py + ny), outer = sample(px - nx, py - ny);
+          if (inner <= 110 && outer - inner >= 10) dark++;
+        }
+        if (dark >= 4) edges++;
+      }
+      if (edges < 3) return false;
+
+      // A sleeve edge can also surround an unprinted object. Check for
+      // detail inside the contour before taking the weaker detection.
+      let lightest = 0, darkest = 255;
+      for (let row = 2; row <= 6; row++) for (let column = 2; column <= 6; column++) {
+        const u = column / 8, v = row / 8;
+        const project = axis => (1 - v) * ((1 - u) * points[axis] + u * points[2 + axis]) +
+          v * ((1 - u) * points[6 + axis] + u * points[4 + axis]);
+        const value = sample(project(0), project(1));
+        lightest = Math.max(lightest, value);
+        darkest = Math.min(darkest, value);
+      }
+      return lightest - darkest >= 16;
+    }
+    function collect(mask, target, pass = '') {
+      const sleevePass = pass === 'sleeves', darkPass = pass === 'dark', faintPass = pass === 'faint';
+      cv.findContours(mask, contours, hierarchy, sleevePass ? cv.RETR_EXTERNAL : cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+      for (let i = 0; i < contours.size(); i++) {
+        const contour = contours.get(i), polygon = new cv.Mat();
+        try {
+          const area = cv.contourArea(contour);
+          const share = area / frameArea;
+          if (share < (sleevePass ? .002 : longest >= 1400 ? .0035 : .007) || share > (sleevePass ? .10 : .94)) continue;
+          cv.approxPolyDP(contour, polygon, cv.arcLength(contour, true) * .025, true);
+          if (polygon.rows !== 4 || !cv.isContourConvex(polygon)) continue;
+          const {x, y, width, height} = cv.boundingRect(polygon);
+          const aspect = width / height;
+          if (area / (width * height) < (sleevePass ? .58 : .70)) continue;
+          if (sleevePass) {
+            const margin = Math.max(3, Math.floor(Math.min(reduced.width, reduced.height) * .01));
+            if (aspect < .35 || aspect > 1.5 || x < margin || y < margin ||
+                x + width > reduced.width - margin || y + height > reduced.height - margin) continue;
+          } else if (Math.min(aspect, 1 / aspect) < (faintPass ? .54 : .45) ||
+              Math.min(aspect, 1 / aspect) > (faintPass ? .83 : darkPass ? .94 : .87)) continue;
+          const points = polygon.data32S;
+          if (faintPass && !hasDarkSleeveEdges(points, width, height)) continue;
+          const box = [x / reduced.width, y / reduced.height, width / reduced.width, height / reduced.height];
+          box.quad = Array.from({length: 4}, (_, j) => [points[2*j] / reduced.width, points[2*j+1] / reduced.height]);
+          target.push(box);
+        } finally {
+          contour.delete();
+          polygon.delete();
+        }
+      }
+    }
+    try {
+      cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
+      cv.Canny(gray, edges, 40, 120);
+      collect(edges, rawBoxes);
+      cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, kernel);
+      collect(closed, boxes);
+      const rgba = source.data;
+      const mask = sleeves.data;
+      for (let i = 0, j = 0; i < mask.length; i++, j += 4) {
+        const max = Math.max(rgba[j], rgba[j+1], rgba[j+2]);
+        const min = Math.min(rgba[j], rgba[j+1], rgba[j+2]);
+        mask[i] = max >= 175 && (max - min) * 255 <= 80 * max ? 255 : 0;
+      }
+      cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel, new cv.Point(-1, -1), 2);
+      collect(closed, sleeveBoxes, 'sleeves');
+      if (sleeveBoxes.length >= 4) {
+        cv.threshold(gray, sleeves, 90, 255, cv.THRESH_BINARY_INV);
+        cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel);
+        collect(closed, darkBoxes, 'dark');
+      }
+      // Recover faint dark borders without changing the primary contours.
+      cv.Canny(gray, edges, 10, 35);
+      cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, kernel);
+      collect(closed, faintBoxes, 'faint');
+    } finally {
+      for (const item of [source, gray, edges, hierarchy, contours, kernel, closed, sleeves]) item.delete();
+    }
+    const distinct = [];
+    const area = box => box[2] * box[3];
+    const bySize = (a, b) => area(b) - area(a);
+    let ordered = (boxes.length ? boxes : rawBoxes).sort(bySize);
+    if (sleeveBoxes.length >= 4) {
+      sleeveBoxes.sort(bySize);
+      const typical = area(sleeveBoxes[Math.floor(sleeveBoxes.length / 2)]);
+      ordered = [...sleeveBoxes, ...[...boxes, ...rawBoxes, ...darkBoxes]
+        .filter(box => area(box) >= typical * .54 && area(box) <= typical * 1.7)
+        .sort(bySize)];
+    }
+    for (const box of [...ordered, ...faintBoxes.sort(bySize)]) {
+      const [x, y, width, height] = box;
+      const nested = distinct.some(([left, top, w, h]) => {
+        const overlapWidth = Math.max(0, Math.min(left + w, x + width) - Math.max(left, x));
+        const overlapHeight = Math.max(0, Math.min(top + h, y + height) - Math.max(top, y));
+        return overlapWidth * overlapHeight >= Math.min(width * height, w * h) * 0.75;
+      });
+      if (!nested) distinct.push(box);
+      if (distinct.length === 20) break;
+    }
+    return distinct;
+  };
+
+  window.cardOutline = (bbox, width, height) => {
+    const [x, y, w, h] = bbox;
+    const points = (bbox.quad || [[x,y], [x+w,y], [x+w,y+h], [x,y+h]])
+      .map(([px, py]) => [px * width, py * height]);
+    const center = points.reduce(([sx, sy], [px, py]) => [sx + px / 4, sy + py / 4], [0, 0]);
+    points.sort((a, b) => Math.atan2(a[1]-center[1], a[0]-center[0]) -
+      Math.atan2(b[1]-center[1], b[0]-center[0]));
+    const edge = i => Math.hypot(points[i][0] - points[(i+1)%4][0], points[i][1] - points[(i+1)%4][1]);
+    let first = edge(0) + edge(2) <= edge(1) + edge(3) ? 0 : 1;
+    if (bbox.partial) first = 1 - first;
+    if (points[first][1] + points[(first+1)%4][1] > points[(first+2)%4][1] + points[(first+3)%4][1]) first += 2;
+    return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
+  };
+
+  window.cardFrameGlare = (frame, boxes) => {
+    if (!boxes.length) return 0;
+    const reduced = document.createElement('canvas');
+    const scale = Math.min(1, 640 / Math.max(frame.width, frame.height));
+    const width = reduced.width = Math.max(1, Math.round(frame.width * scale));
+    const height = reduced.height = Math.max(1, Math.round(frame.height * scale));
+    const context = reduced.getContext('2d', {willReadFrequently: true});
+    context.drawImage(frame, 0, 0, width, height);
+    const rgba = context.getImageData(0, 0, width, height).data;
+    let clipped = 0, samples = 0;
+    for (const box of boxes) {
+      const [topLeft, topRight, bottomRight, bottomLeft] = window.cardOutline(box, width, height);
+      // Sample within the card edges so a light playmat does not count as glare.
+      for (let row = 1; row < 24; row++) for (let column = 1; column < 16; column++) {
+        const u = column / 16, v = row / 24;
+        const interpolate = axis => (1-v) * ((1-u)*topLeft[axis] + u*topRight[axis]) +
+          v * ((1-u)*bottomLeft[axis] + u*bottomRight[axis]);
+        const x = Math.floor(interpolate(0)), y = Math.floor(interpolate(1));
+        if (x < 0 || x >= width || y < 0 || y >= height) continue;
+        const i = 4 * (y * width + x);
+        const min = Math.min(rgba[i], rgba[i+1], rgba[i+2]);
+        const max = Math.max(rgba[i], rgba[i+1], rgba[i+2]);
+        if (min >= 235 && max - min <= 18) clipped++;
+        samples++;
+      }
+    }
+    return samples ? clipped / samples : 0;
+  };
+
+  async function canonicalCrop(image, bbox, highDetail) {
+    const crop = document.createElement('canvas');
+    const [x, y, w, h] = bbox;
+    crop.width = Math.max(1, Math.round(w * image.width));
+    crop.height = Math.max(1, Math.round(h * image.height));
+    const context = crop.getContext('2d');
+    context.drawImage(image, x*image.width, y*image.height, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    if (!bbox.quad) return crop;
+    const {cv} = await loadDetector();
+    const quad = window.cardOutline(bbox, image.width, image.height)
+      .map(([px, py]) => [px - x*image.width, py - y*image.height]);
+    const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
+    const width = bbox.partial === 'visible-title' ? 480 : highDetail ? 360 : 160;
+    const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
+      Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width-1, 0, width-1, height-1, 0, height-1]);
+    const source = cv.imread(crop), dest = new cv.Mat();
+    const transform = cv.getPerspectiveTransform(from, to);
+    try {
+      cv.warpPerspective(source, dest, transform, new cv.Size(width, height));
+      cv.imshow(crop, dest);
+    } finally {
+      for (const mat of [from, to, source, dest, transform]) mat.delete();
+    }
+    return bbox.stackInverted ? rotatedCrop(crop, 2) : crop;
+  }
+
+  const reviewCrops = new WeakMap();
+  window.cardReviewCrop = async (result, frame, bbox) =>
+    reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
+
+  function rotatedCrop(crop, quarterTurns) {
+    const rotated = document.createElement('canvas');
+    const sideways = quarterTurns % 2;
+    rotated.width = sideways ? crop.height : crop.width;
+    rotated.height = sideways ? crop.width : crop.height;
+    const context = rotated.getContext('2d');
+    context.translate(rotated.width / 2, rotated.height / 2);
+    context.rotate(quarterTurns * Math.PI / 2);
+    context.drawImage(crop, -crop.width / 2, -crop.height / 2);
+    return rotated;
+  }
+
+  async function matchPartialCard(crop, catalog, region, ocr = true) {
+    const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true))
+      .filter(candidate => candidate.score >= .72) : [];
+    const [first, second] = candidates;
+    const name = region === 'visible-title' && first?.score === 1 && second?.score !== 1 &&
+      first.ocrConfidence >= 75 ? first.name : '';
+    if (region === 'visible-title' && !name && (!first || first.score < .88)) {
+      const {cv} = await loadDetector();
+      const basic = window.matchBasicTitle(cv, crop, catalog);
+      if (basic) return {name: '', candidates: [basic, ...candidates.filter(item => item.name !== basic.name)]};
+    }
+    return {name, candidates};
+  }
+
+  window.rotateCardMatch = async (crop, catalog, partial) => {
+    const rotated = rotatedCrop(crop, 1);
+    const result = partial ? await matchPartialCard(rotated, catalog, partial) :
+      await window.matchCard(rotated, catalog, true);
+    reviewCrops.set(result, rotated);
+    return result;
+  };
+
+  window.splitVisibleCards = async (frame, box) => {
+    if (!box.quad || box.partial) return [box];
+    const quad = window.cardOutline(box, frame.width, frame.height);
+    const distance = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const ratio = (distance(quad[0],quad[1]) + distance(quad[2],quad[3])) /
+      (distance(quad[1],quad[2]) + distance(quad[3],quad[0]));
+    const exposed = 1 - ratio / .715;
+    if (exposed < .045 || exposed > .46) return [box];
+    const crop = await canonicalCrop(frame, box, true);
+    const rgba = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height).data;
+    const whiteness = [], bright = [], dark = [];
+    const lo = Math.round(crop.width * .18), hi = Math.round(crop.width * .82);
+    for (let y = 0; y < crop.height; y++) {
+      let white = 0, lightBorder = 0, darkBorder = 0;
+      for (let x = lo; x < hi; x++) {
+        const i = 4*(y*crop.width+x);
+        const top = Math.max(rgba[i],rgba[i+1],rgba[i+2]);
+        const low = Math.min(rgba[i],rgba[i+1],rgba[i+2]);
+        white += Number(low >= 145 && top-low <= 80);
+        lightBorder += Number(low >= 165 && top-low <= 52);
+        darkBorder += Number(top <= 120);
+      }
+      whiteness.push(white / (hi-lo));
+      bright.push(lightBorder / (hi-lo));
+      dark.push(darkBorder / (hi-lo));
+    }
+    // A sleeve lip is a sustained bright band bordered by the dark edges of
+    // adjacent cards. Short highlights in the title plate are easy to confuse
+    // with a seam when looking at just one bright row.
+    function titleSeams(lightRows, darkRows) {
+      const candidates = [];
+      const upper = Math.round(Math.min(.46, exposed + .065) * crop.height);
+      for (let y = Math.round(.045 * crop.height); y <= upper; y++) {
+        if (lightRows[y] < .55) continue;
+        const start = y;
+        while (lightRows[y + 1] >= .55) y++;
+        if (y - start < 5 || y - start > 23 ||
+            Math.max(...darkRows.slice(y + 1, y + 9)) < .60) continue;
+        const row = start / crop.height;
+        if (!candidates.length || row - candidates.at(-1).row >= .048) {
+          const edgeAbove = Math.max(...darkRows.slice(start - 7, start)) >= .60;
+          candidates.push({row, edgeAbove});
+        }
+      }
+      // An adjacent title plate can run all the way up to a lip. Accept
+      // the missing edge only when several sleeve lips repeat at that spacing.
+      const spacing = candidates[0]?.row;
+      const repeated = candidates.length >= 2 && candidates.every(({row}, i) =>
+        Math.abs(row - (i + 1) * spacing) <= .032);
+      const seams = candidates.filter(({edgeAbove}) => edgeAbove || repeated).map(({row}) => row);
+      return seams.length <= 3 && Math.abs(seams.at(-1) - exposed) <= .065 ? seams : [];
+    }
+    const top = titleSeams(bright, dark);
+    const bottom = titleSeams(bright.slice().reverse(), dark.slice().reverse());
+    const inverted = bottom.length && (!top.length ||
+      Math.abs(bottom.at(-1) - exposed) < Math.abs(top.at(-1) - exposed));
+    const titles = inverted ? bottom : top;
+    let bands = [];
+    if (titles.length) {
+      bands = [0, ...titles, 1];
+    } else if (exposed >= .16) {
+      for (let y = Math.round(Math.max(.67, 1-exposed-.055) * crop.height); y <= Math.round(.93 * crop.height); y++) {
+        if (whiteness[y] >= .58 && whiteness[y] - whiteness[y-5] >= .30 &&
+            whiteness[y+8] < whiteness[y] - .15) {
+          if (Math.abs(y / crop.height - (1-exposed)) <= .08) bands = [0, y / crop.height, 1];
+          break;
+        }
+      }
+    }
+    if (!bands.length) return [box];
+    const {cv} = await loadDetector();
+    const source = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, 1, 0, 1, 1, 0, 1]);
+    const target = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
+    const projection = cv.getPerspectiveTransform(source, target);
+    const [a,b,c,d,e,f,g,h] = projection.data64F;
+    for (const mat of [source, target, projection]) mat.delete();
+    const project = (x, y) => {
+      const w = g*x + h*y + 1;
+      return [(a*x + b*y + c) / w / frame.width, (d*x + e*y + f) / w / frame.height];
+    };
+    return bands.slice(0,-1).map((start,i) => {
+      const end = bands[i+1];
+      const low = inverted ? 1 - end : start;
+      const high = inverted ? 1 - start : end;
+      const corners = [project(0,low), project(1,low), project(1,high), project(0,high)];
+      const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      const region = [x, y, Math.max(...xs)-x, Math.max(...ys)-y];
+      region.quad = corners;
+      if (titles.length) {
+        region.stackInverted = Boolean(inverted);
+        if (i < bands.length - 2) region.partial = 'visible-title';
+        else region.stackFace = true;
+      } else if (end-start < .55) {
+        region.partial = 'visible-rules';
+      }
+      return region;
+    });
+  };
+
+  async function corroborateStackFace(crop, catalog, result) {
+    const title = document.createElement('canvas');
+    title.width = 480;
+    title.height = Math.round(title.width * .18);
+    title.getContext('2d').drawImage(crop, 0, 0, crop.width, title.height * crop.width / title.width,
+      0, 0, title.width, title.height);
+    const {cv} = await loadDetector();
+    const land = window.matchBasicTitle(cv, title, catalog);
+    const art = result.candidates.find(item => !item.tokenId && item.name === land?.name);
+    if (!land || !art || art.art < .70 || art.score < (result.candidates[0]?.score || 0) - .025) return result;
+    // The exposed face's own title and art must agree before a land is preferred.
+    // Nearby strips never supply its identity.
+    return {name: '', stackLand: land.name, candidates: [{...art, score: Math.max(.76, art.score)},
+      ...result.candidates.filter(item => item !== art)].slice(0, 5)};
+  }
+
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr) => {
+    const withCrop = (result, crop) => {
+      if (ocr) reviewCrops.set(result, crop);
+      return result;
+    };
+    try {
+      const crop = await canonicalCrop(frame, bbox, ocr);
+      if (bbox.partial) {
+        const result = await matchPartialCard(crop, catalog, bbox.partial, ocr);
+        return withCrop(result, crop);
+      }
+      let primary = await window.matchCard(crop, catalog, ocr, false, expanded);
+      if (primary.name || !ocr) return withCrop(primary, crop);
+
+      let oriented = crop;
+      const inverted = rotatedCrop(crop, 2);
+      const rotated = await window.matchCardArtwork(inverted, false, Boolean(bbox.stackFace));
+      const rotatedToken = window.matchTokenArtwork(inverted)[0];
+      const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
+      if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + .02) {
+        const result = await window.matchCard(inverted, catalog, true, false, expanded);
+        if (result.name) return withCrop(result, inverted);
+        if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
+          primary = result;
+          oriented = inverted;
+        }
+      }
+
+      const inner = document.createElement('canvas');
+      inner.width = crop.width;
+      inner.height = crop.height;
+      inner.getContext('2d').drawImage(oriented, crop.width * .035, crop.height * .03,
+        crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
+      const alternate = await window.matchCard(inner, catalog, true, true, expanded).catch(() => null);
+      if (!alternate || alternate.name) return withCrop(alternate || primary, alternate?.name ? inner : oriented);
+      const [lead, runnerUp] = primary.candidates;
+      const [other, otherRunnerUp] = alternate.candidates;
+      // Agreeing, separated appearance matches survive a small change to the
+      // sleeve crop. Single weak matches still require the user to confirm.
+      const confirmed = lead && other && lead.name === other.name &&
+        lead.tokenId === other.tokenId && Math.min(lead.art, other.art) >= (lead.tokenId ? .79 : .70) &&
+        lead.score - (runnerUp?.score || 0) >= .035 &&
+        other.score - (otherRunnerUp?.score || 0) >= .035;
+      const candidates = new Map();
+      for (const item of [...primary.candidates, ...alternate.candidates]) {
+        const key = item.tokenId || item.name;
+        if (!candidates.has(key) || candidates.get(key).score < item.score) candidates.set(key, item);
+      }
+      const merged = {name: confirmed ? lead.name : '',
+        candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+      if (confirmed && lead.tokenId) merged.tokenId = lead.tokenId;
+      if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
+          await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
+      return withCrop(bbox.stackFace && !merged.name ? await corroborateStackFace(oriented, catalog, merged) : merged, oriented);
+    } catch (_) { return {name: '', candidates: []}; }
+  };
+})();

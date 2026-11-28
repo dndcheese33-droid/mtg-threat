@@ -8,8 +8,8 @@
 ## Slide 2 — Recognition methodology (1:00–2:10)
 
 - Locate card-shaped regions in a board frame. For a close-up, crop the title band directly.
-- Local Python uses RapidOCR and fuzzy matching over the full legal catalog, with art hashes as a tie-break. The static browser uses Tesseract.js and offers three candidate titles for confirmation.
-- The browser samples live frames until detected names stabilize or the scan limit is reached, then labels the best frame, including unidentified boxes.
+- Local Python uses RapidOCR, fuzzy title matching and artwork descriptors. The browser first proposes card-shaped regions, then compares each crop with artwork references and uses Tesseract.js on uncertain titles. Candidates can be reviewed and corrected.
+- In Chain Scan, the camera stays open while the user collects close-ups. Mass Scan reads one board frame, and Autoscan chooses among a short burst. The preview shows boxes before the cards have names.
 
 ## Slide 3 — Data and threat analysis (2:10–3:20)
 
@@ -41,6 +41,8 @@ flowchart LR
 - At 8,000 and 15,000 names, top one was 104/111. At 32,643 names, top one was 103/111. Use [catalog chart](../results/accuracy_vs_catalog.png) and [degradation chart](../results/recognition_degradation.png).
 - Downscaling to 75 by 105 pixels reduced top one to 29/111. Gaussian blur scored 43/111, rotation 100/111, glare 101/111, and JPEG compression 101/111. The tiny-image hash rescue was assessed separately on development prints.
 - In Edge, experimental close-up recognition put the correct name in the top three for 7 of 13 fixtures. The combo checks covered Magda + Roaming Throne + Clock of Omens and Karn + Mycosynth Lattice.
+- Show the supervised detector result on 90 synthetic held-out boards. The verifier reduced false boxes from 154 to 41, with 153 versus 152 correct boxes. Dark-sleeve recall remained 42 of 116. The ROC and confusion charts evaluate existing box proposals. [Detector charts](../results/synthetic-board-detector-v1.svg)
+- For identification, use the separate 260-crop indexed-art diagnostic. The existing artwork score reached 195 top-one matches and the trained reranker reached 177. Alt-art retrieval without a matching illustration was poor for both. [Identity diagnostics](../results/supervised-art-rerank-indexed-diagnostic.json)
 
 ## Slide 5 — P3 classification results (4:45–6:00)
 

@@ -664,3 +664,28 @@ The Dwarf Berserker reference uploaded through the normal browser path originall
 ## Chain Scan replay
 
 A simulated camera stream in Edge verified live outlines, multiple shutter presses in one camera session, capture order, and a new session that appended cards while preserving manual board lines, quantities and counters. A Mass Scan replay continued into Chain Scan and resolved an unnamed capture using the normal review controls. The actual Kaldheim Dwarf Berserker artwork also matched when processed through the Chain Scan camera flow. Physical phone camera behavior and glare reduction from changing shooting angle remain unmeasured.
+
+## Supervised synthetic vision experiments
+
+The board training script renders three to five cards per frame with perspective, rotation, scale, glare, sleeve colors, overlaps and clutter. Labels come from the projected card geometry. It excludes the earlier reserved fixtures and separates printing IDs and known artwork across 243 training, 81 development and 90 test boards. Alternate illustrations of the same card name may appear in different detector splits. The test contains 356 eligible cards from 11 printing groups representing six names.
+
+The CPU random forest scores proposals using geometry, border intensity and crop gradients. The threshold was chosen on development boards. Scene metrics use one-to-one box matching at IoU greater than .50. The proposal confusion matrix and ROC measure classification of existing candidates, so duplicate boxes and missed regions affect the scene metrics differently. [Training script](../src/recognition/train_board_detector.py) [Metrics](../results/synthetic-board-detector-v1.json) [Confusion matrices, ROC and precision-recall curves](../results/synthetic-board-detector-v1.svg)
+
+| Held-out metric | OpenCV proposals | Supervised verifier |
+|---|---:|---:|
+| Correct boxes | 153 | 152 |
+| False boxes | 154 | 41 |
+| Missed boxes | 203 | 204 |
+| Precision | 49.8% | 78.8% |
+| Recall | 43.0% | 42.7% |
+| F1 | 46.2% | 55.4% |
+| Dark-sleeve correct boxes | 42/116 | 42/116 |
+| Dark-sleeve false boxes | 45 | 13 |
+
+Proposal AUROC was .984 and average precision was .986. The verifier added approximately 4.2 ms per board on the evaluation CPU. Its inputs are crops proposed by OpenCV, so dark-sleeve recall stayed at 36.2% and both variants found only 8 of 117 cards in the hardest scenes.
+
+A separate browser prototype recovered three dark-sleeve boxes on development fixtures. On the independently generated frozen browser replay, both implementations matched 15/36 dark-sleeve boxes and 14/36 light-sleeve boxes. Dark-scene median detector time increased from 36.7 to 56.2 ms in that run. The prototype remains an offline experiment. The previously saved phone-independent board retained the original Magda box, and two artificially dimmed versions were still missed. A current physical phone capture of the reported miss was unavailable. [Browser benchmark results](../results/browser_sleeve_comparison.json) [Frozen prototype](../results/browser_dark_sleeve_trial.js)
+
+The card identity experiment fits a classifier on 37,092 pairs from 1,200 synthetic training crops, covering 300 printings and 240 names. The final evaluation uses 260 rendered crops from 26 separate printings across 12 held-out names. It measures artwork retrieval without title OCR. When the exact query art was excluded from the gallery, the existing score found the right name in the top five once and the learned reranker did so zero times. The right name entered the 30-name shortlist only three times, giving the reranker very few positive cases. [Unseen-art metrics](../results/supervised-art-rerank-v1.json)
+
+A separate diagnostic indexed the exact clean art for each of those 26 query printings and reused the fitted model without tuning it. The existing score reached 195/260 top one and 207/260 top five. The learned score reached 177/260 and 188/260. Pair ROC AUC was .946 and .926 respectively. The pair metrics concern candidate/reference pairs while top-k counts concern one answer per query. The learned reranker stays offline. [Indexed-art metrics](../results/supervised-art-rerank-indexed-diagnostic.json) [Pair ROC and confusion figure](../results/supervised-art-rerank-indexed-diagnostic-roc.svg)

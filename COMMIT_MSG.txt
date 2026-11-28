@@ -1,1 +1,1 @@
-Enable token recognition and add live scan outlines and crop zoom
+Split camera modes, track captured cards, and record supervised vision experiments

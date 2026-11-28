@@ -1,0 +1,817 @@
+{
+  "seed": 26071,
+  "iou_strictly_greater_than": 0.5,
+  "minimum_visible_fraction": 0.35,
+  "model": "Random forest over border intensity, crop HOG, and proposal geometry",
+  "proposal_labels": "Positive if the post-NMS OpenCV proposal overlaps an eligible card at IoU > 0.50.",
+  "split_method": "Unique printing IDs, known Scryfall artwork IDs and 256-bit art-region fingerprints (>30 differing bits). Existing recognition holdouts excluded.",
+  "disjoint_split": {
+    "train": [
+      {
+        "id": "3b0a40e1-3163-4036-b1fb-0ac873d8966e",
+        "name": "Underworld Breach",
+        "illustration_id": "e5dc0a00-70ad-4838-bf03-eb0c4d23fe39",
+        "artwork_fingerprint": "6b4135d5f0a9e86075d6547632cbe1226b5535d2f0a9e861f5d65477324be120"
+      },
+      {
+        "id": "3c04bbbe-cae0-4ac5-8bd3-ecc95a2b6bd8",
+        "name": "Vampiric Tutor",
+        "illustration_id": "6e3d871c-b53d-4a53-a6c0-93b833921f64",
+        "artwork_fingerprint": "9d8d8e9dcc4d89ce1d4734a44f97713c9b9d8e9fdc4d89ce1d4734a44eb7713c"
+      },
+      {
+        "id": "816a7584-c3c3-4f7d-8a93-c3b60063cb7c",
+        "name": "Underworld Breach",
+        "illustration_id": "81f7d2af-4acd-47f3-b753-336f82b84db3",
+        "artwork_fingerprint": "1717332b2b296973305e98f9d42ce3361717332b2b292973305e98f9d42ce336"
+      },
+      {
+        "id": "db68c546-aca8-45d0-bf45-15b951ce66e5",
+        "name": "Vampiric Tutor",
+        "illustration_id": "7daa26c0-67c5-46a1-a90d-42f516602510",
+        "artwork_fingerprint": "0f157168695dd44cac431b6d391e68370d557368695dd64c2c431b6d391e6c37"
+      },
+      {
+        "id": "4ab57e89-a420-4a3a-b2ba-34bb427e40d4",
+        "name": "Toxic Deluge",
+        "illustration_id": null,
+        "artwork_fingerprint": "0f0f0f2d190d0d04c1c67ab4e46396660f0e2f2d090d4d05c9c67ab4e0639666"
+      },
+      {
+        "id": "73731e45-51bb-4188-a54d-fdaa4bdfaf1f",
+        "name": "Toxic Deluge",
+        "illustration_id": "8229ce03-1754-467c-a244-4ddc58048222",
+        "artwork_fingerprint": "8d29a62231295c6c6157ccc43b289b9ecd29a62631295c6c6157ccc43b289b9e"
+      },
+      {
+        "id": "a1c2a8da-56b0-4cab-b07b-10cac92c72c5",
+        "name": "Toxic Deluge",
+        "illustration_id": "ad249eb8-7c21-483c-b262-e9362151badd",
+        "artwork_fingerprint": "073b130d898bcfe095c472196ddaf0e4073b530d898bcec095c472196ddaf0e4"
+      },
+      {
+        "id": "e5a412b9-5cab-486f-a0d3-3f73b33b93ca",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "9ec69ac4-9bc3-4e73-8808-e187e8e1d0a6",
+        "artwork_fingerprint": "313527256d4f4f0f41a306af6b353eb8313525252d0f4f0f41a7062f6f353eb0"
+      },
+      {
+        "id": "b6e09632-0bc5-4707-8966-d69a287dde83",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "aecccd61334d6132d5ddca0262b11c77ae8ecd61b34d6932d5ddca0263b01c77"
+      },
+      {
+        "id": "6e817a37-235f-46fd-b857-9003b2264d10",
+        "name": "The One Ring",
+        "illustration_id": null,
+        "artwork_fingerprint": "8615321911422815074f78384ccf72698405321911422935074f78384ccf7269"
+      },
+      {
+        "id": "838ffc87-517a-4d94-8ce0-bc9ed01ecc52",
+        "name": "Rings of Brighthearth",
+        "illustration_id": "bd109007-590d-45be-a5c2-aa957da97421",
+        "artwork_fingerprint": "0f1d8ece4470f3d15c4db631987671934f1d0e4ec470f3d35c4df43198767193"
+      },
+      {
+        "id": "2f2374a2-21d6-4643-8602-684342d0dbfc",
+        "name": "Underworld Breach",
+        "illustration_id": "4ca833d9-c753-4427-a7ce-ee134f7bdfa7",
+        "artwork_fingerprint": "70797070f8b092962a6055f7da22b95670797850f8b09296aa6055f7da20b956"
+      },
+      {
+        "id": "457baee1-d072-4ca2-aa40-a7826faf4a71",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "e066a042-52c8-4dc8-8b09-4ff9c7984e02",
+        "artwork_fingerprint": "e7b3b3c7c3a4551557560d299869f2bce7b3b3c3c3a5551557560d299869d3bc"
+      },
+      {
+        "id": "dc988247-1072-4e47-a656-8c5b1391dfca",
+        "name": "Toxic Deluge",
+        "illustration_id": "efa67a05-1b9c-4022-b614-0fbae6d891ae",
+        "artwork_fingerprint": "f8490c1b535a321a04bce9f2f686ca83d8490c1b535a3a1a04bce9f2f687ca82"
+      },
+      {
+        "id": "aff074f2-6ad9-4c0c-88e2-fc622772d2a1",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "f98b42c7-f342-4da3-8169-aaa58856251c",
+        "artwork_fingerprint": "bddeee6c1e3e6e834a783700f7f93c86bddfee6c1e3e6e834a683700f7f93d86"
+      },
+      {
+        "id": "9b8f466f-83ec-4d72-90de-0e30069f7ecd",
+        "name": "Tainted Pact",
+        "illustration_id": "66f5e5a8-7343-466f-a58d-2fceecc3072f",
+        "artwork_fingerprint": "30303642523191d822c36da5da2d46f2313032525231915822c36da5da2d46f2"
+      },
+      {
+        "id": "6f052138-e79b-4904-8eb3-cd9482ed716d",
+        "name": "Toxic Deluge",
+        "illustration_id": null,
+        "artwork_fingerprint": "73e6653728582819e1730fe88677646173e6a53728582819e1730fe886577461"
+      },
+      {
+        "id": "48a3356c-738e-4dd9-b25a-3f10f923d0df",
+        "name": "Sanguine Bond",
+        "illustration_id": "ae553a1e-2031-499c-9e13-297f21ca6505",
+        "artwork_fingerprint": "93cbe9634144e4e4b9944f8ca25bca2d93cbcb634144a4e4b9944f8ca25bca2d"
+      },
+      {
+        "id": "3e9b53da-4744-429d-97c6-f7ee4d568731",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "8cd30edb-e2bc-4fe9-a5fc-ce643000de1f",
+        "artwork_fingerprint": "c46463a7337367e731ac79264e1b3637c46463a7333367e731ac79264e1b3637"
+      },
+      {
+        "id": "bf5666e6-e1bf-4f8e-acc0-d14df7362873",
+        "name": "Toxic Deluge",
+        "illustration_id": "c58c3eee-a655-421f-9d16-ecc38684b286",
+        "artwork_fingerprint": "8f17191128111c0c86965b3b78662dc88f17191128191c0c86965b3b78662dc8"
+      },
+      {
+        "id": "1beee53e-9380-481e-86a6-d13645a6a5a5",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "7757d5d8-3160-4383-ba67-99a1aecc1b8d",
+        "artwork_fingerprint": "4b0b0b170f2f1f0ac4372cc82fc6385f490b0b170f2f1f0ac4372cc82fce385d"
+      },
+      {
+        "id": "49c8b2ed-95bf-4a85-a0d7-6d7c01fc086d",
+        "name": "Underworld Breach",
+        "illustration_id": "eef37418-e693-4980-bac9-abaae521fb56",
+        "artwork_fingerprint": "930737231ba3179796485e34eeb171c9d30337233ba3179796485e34eeb171cc"
+      },
+      {
+        "id": "93de9042-cc62-4ade-8d8d-68fdbc84bfae",
+        "name": "The One Ring",
+        "illustration_id": "a6795e84-6dd5-4795-a481-bc26b0b13ca4",
+        "artwork_fingerprint": "1b12293d2686472393ee96ca47146bb01f124935a686472393ee96ca47146bb0"
+      },
+      {
+        "id": "5e5465e5-74a7-4fb7-be8e-1ea16cbf199e",
+        "name": "Underworld Breach",
+        "illustration_id": null,
+        "artwork_fingerprint": "a63e16a48848ca8e1a43c8347bbb571ca63e16a488c84a8a1a43c83c7bbb471c"
+      },
+      {
+        "id": "b34d9054-5ad8-4a7d-a5c8-58bc39051834",
+        "name": "Worldly Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "8e3733131b195b49c49b184f1e8f3d468e3731131b195949c49b184f1e873d66"
+      },
+      {
+        "id": "47803242-f744-445b-b645-e6e72b741589",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "9d72f6f9-5034-4448-917b-2b482eaf9e1c",
+        "artwork_fingerprint": "0b991959d3e3637734ccd33acee06b310b991d59dbe1633734ccd33acee06b31"
+      },
+      {
+        "id": "16c23cde-e1c0-4cdf-ae59-18d64db518d4",
+        "name": "Swiftfoot Boots",
+        "illustration_id": null,
+        "artwork_fingerprint": "932737216261370f932f4eb628972d4a932727216265374f132f4eb628976d4a"
+      },
+      {
+        "id": "8bd2b3b1-933e-40b9-a86a-eb3130796abf",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "37b925e935674d35d1634f9e6318db0a37b925e935274d25d1634f9e6318db0a"
+      },
+      {
+        "id": "61248b5d-3f4b-4329-a1af-7252443883a0",
+        "name": "Sanguine Bond",
+        "illustration_id": "d49118e8-bb2c-445b-a493-94ffebcf88db",
+        "artwork_fingerprint": "9b9b331333135353966d4d9d29c8b0b99b9b3b1233135753966d4d9d29c1b0b9"
+      },
+      {
+        "id": "730d64cf-e71b-46dd-8e26-d2dec2608fc0",
+        "name": "Rings of Brighthearth",
+        "illustration_id": "7453586d-0ca1-4aa6-9ae4-669ab289089d",
+        "artwork_fingerprint": "030f0f8fdb7737b3131ca3e4f63de0ac03070f8fdb7737b3131ca3e4f63de0ac"
+      },
+      {
+        "id": "e6c503ab-af49-495e-8498-77fae7848c31",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "493834f8c8c8c8b6ee2187bc955dd218697834f8c8ccc8b6ee2187bc955dd218"
+      },
+      {
+        "id": "2408b216-d383-4212-981e-5bc277c962a9",
+        "name": "Swiftfoot Boots",
+        "illustration_id": null,
+        "artwork_fingerprint": "797a762763e3680fb0624c3d97f37303797a762767e3680fb0624c3d97f37303"
+      },
+      {
+        "id": "bd199c13-9437-4162-bde9-9301589989aa",
+        "name": "Sanguine Bond",
+        "illustration_id": "018b3ca1-79d0-40b1-8afe-f8e62f110b13",
+        "artwork_fingerprint": "270e4c6ecae6a6e6cb8417a23c53bb2d270e6c4eeaa6a6e6cb8417a23c53bb2d"
+      },
+      {
+        "id": "db34617f-b04f-4b65-84cf-5c5be1eb7226",
+        "name": "Toxic Deluge",
+        "illustration_id": "021a968d-5be5-4847-b9e1-2a558cd4d049",
+        "artwork_fingerprint": "0d893868010011282d7945995172ea9625893868020001282d7945995173ea94"
+      },
+      {
+        "id": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+        "name": "Splinter Twin",
+        "illustration_id": "e7a69e62-ce48-42af-ae71-85f403309026",
+        "artwork_fingerprint": "232165474362b161b111275e1cdef903632165454362b171b101255e1edef907"
+      },
+      {
+        "id": "726e8b29-13e9-4138-b6a9-d2a0d8188d1c",
+        "name": "Thassa's Oracle",
+        "illustration_id": "89b26ad8-18ef-474a-9e49-3c2e0dc5da75",
+        "artwork_fingerprint": "21616165d0c8d2843ad1af94ab83c96421616165d0c892c43ad0af94ab83c96c"
+      },
+      {
+        "id": "9e1b4cec-68e0-4259-9be5-565d927017d9",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "5f1f1f1a1aaa9aca4ec63831f3ce8cc65f1f1f1a1aaa9a4a4ec63831f3ce0cc7"
+      }
+    ],
+    "dev": [
+      {
+        "id": "ab3ab559-5e16-44d9-97be-a4251c6e2b94",
+        "name": "Toxic Deluge",
+        "illustration_id": null,
+        "artwork_fingerprint": "8f4fb733399b9b86d7e11a85b0561bb68f4db733399b9b82d7e11a85b0561be6"
+      },
+      {
+        "id": "77ad722a-d6f3-483e-bd13-e0923cc8a265",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "9f1f1d1c889fc624cec6513831b3c65edf1f1f1ca81cc424cec6513831b3c65e"
+      },
+      {
+        "id": "18e1bdc9-be60-4abd-9756-d3e70e2fcdb5",
+        "name": "Underworld Breach",
+        "illustration_id": null,
+        "artwork_fingerprint": "ae3a34a08851c28e2cc15a347b9f5709aa3a3484c851428a2cc15a3c7b9b5709"
+      },
+      {
+        "id": "bdd2c783-1483-490a-ae93-c4664a0a9564",
+        "name": "The One Ring",
+        "illustration_id": "d21724aa-e91a-41cd-9f7d-291db0d16fca",
+        "artwork_fingerprint": "1a4eb697679b8f0756698cd4298fa7331a4ab695e79b8b0756698cd4298fa733"
+      },
+      {
+        "id": "5a54573b-48a0-4b38-8714-a3e3f0313cd9",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "fb1f1f9a1aaa8a9a4ec03931c7ce6cc7fb5f1f9a1aaa8a9a4ec43931c7ce4ce3"
+      },
+      {
+        "id": "c2fed990-78fd-4688-8cac-9f57774297f6",
+        "name": "The One Ring",
+        "illustration_id": null,
+        "artwork_fingerprint": "1a6627d353138707d6690b662f3d84331a66269373138716d6690b662f3d8433"
+      },
+      {
+        "id": "fb6b6fbe-cb6f-4d0d-b3eb-f9629d6784b3",
+        "name": "Worldly Tutor",
+        "illustration_id": "81f8a8cb-950a-4461-a6b8-d0b0f5e704f0",
+        "artwork_fingerprint": "a2b21338d19993bb27b912bfe1c98c1ca2b21338d19593bb27b912bfe1c98c1c"
+      },
+      {
+        "id": "737d82c9-d8e7-4cdb-a207-8e71678addf8",
+        "name": "Swiftfoot Boots",
+        "illustration_id": null,
+        "artwork_fingerprint": "313527256d4f4f8f51e30ee10ff11ef0313525252d0f4f8f51e30ee12ff01ef0"
+      },
+      {
+        "id": "ba6706ed-f05b-411f-afa5-f6154f718c80",
+        "name": "Worldly Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "930f072f078f81c99fda340e62617237930f072f078f81c99fda340e62617237"
+      }
+    ],
+    "test": [
+      {
+        "id": "46d405a1-f951-4043-97bf-887e4fa388ad",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "d48c589b-50f0-489e-a920-5fb046f87dcf",
+        "artwork_fingerprint": "494d4d55c5e9b487b948c26f9e62b662494d4d55c5e9b487b948c26f9e62b662"
+      },
+      {
+        "id": "cb3b9de4-0d31-431f-b060-69a33e9d9c85",
+        "name": "Thassa's Oracle",
+        "illustration_id": "e3acd3dc-b506-4dfa-b6a0-b852df5cde60",
+        "artwork_fingerprint": "890f0e1f5d45c6ce1c87b635c431735e8d0f0e1f4d45c6ca1c87be35c431715e"
+      },
+      {
+        "id": "7a79190f-de60-4eb6-b925-594eb76ca8c3",
+        "name": "Vampiric Tutor",
+        "illustration_id": "732b7a8b-f780-4d96-af9b-b42965974ebe",
+        "artwork_fingerprint": "2a0e0d61b34d6132814d825b76b50e772a0e0f61b34d6132814d835976b50e77"
+      },
+      {
+        "id": "ff0c16b0-bdab-44e1-b235-47fe8d32f4d2",
+        "name": "Sanguine Bond",
+        "illustration_id": null,
+        "artwork_fingerprint": "3f7787673e0f239f53d30ec261958dcf3f7783673e0f239f53d30ec261958dcf"
+      },
+      {
+        "id": "c513f51b-a0db-4c08-8acc-1e91060b93b7",
+        "name": "Tainted Pact",
+        "illustration_id": "59706e01-62b1-4955-a65f-505f9b3504c9",
+        "artwork_fingerprint": "4b1515333031b461a1887c66b06f96d94b1505331231f561a18c7c66b06f16d9"
+      },
+      {
+        "id": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "296b21e0-0abe-42d0-8776-ee42c88ad123",
+        "artwork_fingerprint": "3c6cd898999d39c144c8b183878fbea73c6c589c999d29c144c8b183878f3fa7"
+      },
+      {
+        "id": "33a6402e-1042-41be-a903-3a572aa5be3f",
+        "name": "Vampiric Tutor",
+        "illustration_id": null,
+        "artwork_fingerprint": "37bb2731374f352dd1476f9e026499cb37bb2729374f352dd1476b9e0a6599c3"
+      },
+      {
+        "id": "6675632d-d74a-4b1e-8539-ac678d5545a5",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "b689822d-7f25-416c-829d-74a719e86dcb",
+        "artwork_fingerprint": "363234edcd5bd713e02b865c997708fd363234ad4d5bd717e02b865c997708fd"
+      },
+      {
+        "id": "3b3f2e18-0cc3-42bf-af33-60b95c5e2e40",
+        "name": "The One Ring",
+        "illustration_id": null,
+        "artwork_fingerprint": "c485b09990e2a8f427c779384cc77261c4a5b29990e2a8f427c779384cc77261"
+      },
+      {
+        "id": "e7ad7dbd-fff5-4af9-a823-f9a09fa3dfd4",
+        "name": "Swiftfoot Boots",
+        "illustration_id": "77999236-a007-44e1-b988-8556d8d8a8fa",
+        "artwork_fingerprint": "0d356aa92b1b171f85b98f86351b6ad40d356aa92b1a170f85b98fc6351b6ad0"
+      },
+      {
+        "id": "69e615d8-1b79-4a82-ba9f-ee211d67dc95",
+        "name": "Thassa's Oracle",
+        "illustration_id": null,
+        "artwork_fingerprint": "e1d1c1e2c2928aa23ab18f81f2cde518e2d1c1e2c2928aa23ab18e85f2cde138"
+      }
+    ]
+  },
+  "fit_ms": 738.1,
+  "train": {
+    "baseline": {
+      "scenes": 243,
+      "rendered_cards": 951,
+      "eligible_cards": 951,
+      "proposals_accepted": 839,
+      "true_positives": 312,
+      "false_positives": 527,
+      "false_negatives": 639,
+      "precision": 0.37187127532777114,
+      "recall": 0.3280757097791798,
+      "f1": 0.3486033519553073,
+      "scenes_exact": 11
+    },
+    "verifier": {
+      "scenes": 243,
+      "rendered_cards": 951,
+      "eligible_cards": 951,
+      "proposals_accepted": 839,
+      "true_positives": 312,
+      "false_positives": 527,
+      "false_negatives": 639,
+      "precision": 0.37187127532777114,
+      "recall": 0.3280757097791798,
+      "f1": 0.3486033519553073,
+      "scenes_exact": 11
+    },
+    "threshold": 0,
+    "board_mean_detector_ms": 36.990036219243464,
+    "board_mean_added_feature_ms": 2.9758514315196516,
+    "board_mean_added_prediction_ms": 0.19077119348501717
+  },
+  "dev": {
+    "baseline": {
+      "scenes": 81,
+      "rendered_cards": 319,
+      "eligible_cards": 319,
+      "proposals_accepted": 258,
+      "true_positives": 94,
+      "false_positives": 164,
+      "false_negatives": 225,
+      "precision": 0.3643410852713178,
+      "recall": 0.2946708463949843,
+      "f1": 0.3258232235701906,
+      "scenes_exact": 4
+    },
+    "verifier": {
+      "scenes": 81,
+      "rendered_cards": 319,
+      "eligible_cards": 319,
+      "proposals_accepted": 129,
+      "true_positives": 90,
+      "false_positives": 39,
+      "false_negatives": 229,
+      "precision": 0.6976744186046512,
+      "recall": 0.28213166144200624,
+      "f1": 0.40178571428571425,
+      "scenes_exact": 5
+    },
+    "threshold": 0.225,
+    "board_mean_detector_ms": 44.5454073983624,
+    "board_mean_added_feature_ms": 3.4257506141094147,
+    "board_mean_added_prediction_ms": 0.5746197536081812,
+    "proposal_auc": 0.9698365334717177,
+    "proposal_average_precision": 0.9666506285480397,
+    "baseline_proposal_average_precision": 0.3643410852713178,
+    "proposal_confusion_tn_fp_fn_tp": [
+      125,
+      39,
+      4,
+      90
+    ],
+    "by_sleeve": {
+      "none": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 106,
+          "eligible_cards": 106,
+          "proposals_accepted": 88,
+          "true_positives": 18,
+          "false_positives": 70,
+          "false_negatives": 88,
+          "precision": 0.20454545454545456,
+          "recall": 0.16981132075471697,
+          "f1": 0.18556701030927836,
+          "scenes_exact": 0
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 106,
+          "eligible_cards": 106,
+          "proposals_accepted": 27,
+          "true_positives": 14,
+          "false_positives": 13,
+          "false_negatives": 92,
+          "precision": 0.5185185185185185,
+          "recall": 0.1320754716981132,
+          "f1": 0.21052631578947367,
+          "scenes_exact": 0
+        }
+      },
+      "light": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 104,
+          "eligible_cards": 104,
+          "proposals_accepted": 91,
+          "true_positives": 41,
+          "false_positives": 50,
+          "false_negatives": 63,
+          "precision": 0.45054945054945056,
+          "recall": 0.3942307692307692,
+          "f1": 0.4205128205128205,
+          "scenes_exact": 1
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 104,
+          "eligible_cards": 104,
+          "proposals_accepted": 60,
+          "true_positives": 41,
+          "false_positives": 19,
+          "false_negatives": 63,
+          "precision": 0.6833333333333333,
+          "recall": 0.3942307692307692,
+          "f1": 0.5,
+          "scenes_exact": 2
+        }
+      },
+      "dark": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 109,
+          "eligible_cards": 109,
+          "proposals_accepted": 79,
+          "true_positives": 35,
+          "false_positives": 44,
+          "false_negatives": 74,
+          "precision": 0.4430379746835443,
+          "recall": 0.3211009174311927,
+          "f1": 0.37234042553191493,
+          "scenes_exact": 3
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 109,
+          "eligible_cards": 109,
+          "proposals_accepted": 42,
+          "true_positives": 35,
+          "false_positives": 7,
+          "false_negatives": 74,
+          "precision": 0.8333333333333334,
+          "recall": 0.3211009174311927,
+          "f1": 0.4635761589403974,
+          "scenes_exact": 3
+        }
+      }
+    },
+    "by_difficulty": {
+      "mild": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 103,
+          "eligible_cards": 103,
+          "proposals_accepted": 155,
+          "true_positives": 63,
+          "false_positives": 92,
+          "false_negatives": 40,
+          "precision": 0.4064516129032258,
+          "recall": 0.6116504854368932,
+          "f1": 0.48837209302325574,
+          "scenes_exact": 4
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 103,
+          "eligible_cards": 103,
+          "proposals_accepted": 75,
+          "true_positives": 59,
+          "false_positives": 16,
+          "false_negatives": 44,
+          "precision": 0.7866666666666666,
+          "recall": 0.5728155339805825,
+          "f1": 0.6629213483146067,
+          "scenes_exact": 5
+        }
+      },
+      "medium": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 108,
+          "eligible_cards": 108,
+          "proposals_accepted": 86,
+          "true_positives": 25,
+          "false_positives": 61,
+          "false_negatives": 83,
+          "precision": 0.29069767441860467,
+          "recall": 0.23148148148148148,
+          "f1": 0.25773195876288657,
+          "scenes_exact": 0
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 108,
+          "eligible_cards": 108,
+          "proposals_accepted": 44,
+          "true_positives": 25,
+          "false_positives": 19,
+          "false_negatives": 83,
+          "precision": 0.5681818181818182,
+          "recall": 0.23148148148148148,
+          "f1": 0.32894736842105265,
+          "scenes_exact": 0
+        }
+      },
+      "hard": {
+        "baseline": {
+          "scenes": 27,
+          "rendered_cards": 108,
+          "eligible_cards": 108,
+          "proposals_accepted": 17,
+          "true_positives": 6,
+          "false_positives": 11,
+          "false_negatives": 102,
+          "precision": 0.35294117647058826,
+          "recall": 0.05555555555555555,
+          "f1": 0.096,
+          "scenes_exact": 0
+        },
+        "verifier": {
+          "scenes": 27,
+          "rendered_cards": 108,
+          "eligible_cards": 108,
+          "proposals_accepted": 10,
+          "true_positives": 6,
+          "false_positives": 4,
+          "false_negatives": 102,
+          "precision": 0.6,
+          "recall": 0.05555555555555555,
+          "f1": 0.10169491525423728,
+          "scenes_exact": 0
+        }
+      }
+    }
+  },
+  "test": {
+    "baseline": {
+      "scenes": 90,
+      "rendered_cards": 356,
+      "eligible_cards": 356,
+      "proposals_accepted": 307,
+      "true_positives": 153,
+      "false_positives": 154,
+      "false_negatives": 203,
+      "precision": 0.498371335504886,
+      "recall": 0.4297752808988764,
+      "f1": 0.46153846153846156,
+      "scenes_exact": 9
+    },
+    "verifier": {
+      "scenes": 90,
+      "rendered_cards": 356,
+      "eligible_cards": 356,
+      "proposals_accepted": 193,
+      "true_positives": 152,
+      "false_positives": 41,
+      "false_negatives": 204,
+      "precision": 0.7875647668393783,
+      "recall": 0.42696629213483145,
+      "f1": 0.5537340619307832,
+      "scenes_exact": 11
+    },
+    "threshold": 0.225,
+    "board_mean_detector_ms": 49.406588879517386,
+    "board_mean_added_feature_ms": 3.664242227872213,
+    "board_mean_added_prediction_ms": 0.5208511112464799,
+    "proposal_auc": 0.9839996604702487,
+    "proposal_average_precision": 0.9855452076861156,
+    "baseline_proposal_average_precision": 0.501628664495114,
+    "proposal_confusion_tn_fp_fn_tp": [
+      113,
+      40,
+      1,
+      153
+    ],
+    "by_sleeve": {
+      "none": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 120,
+          "eligible_cards": 120,
+          "proposals_accepted": 116,
+          "true_positives": 44,
+          "false_positives": 72,
+          "false_negatives": 76,
+          "precision": 0.3793103448275862,
+          "recall": 0.36666666666666664,
+          "f1": 0.3728813559322034,
+          "scenes_exact": 0
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 120,
+          "eligible_cards": 120,
+          "proposals_accepted": 56,
+          "true_positives": 43,
+          "false_positives": 13,
+          "false_negatives": 77,
+          "precision": 0.7678571428571429,
+          "recall": 0.35833333333333334,
+          "f1": 0.4886363636363637,
+          "scenes_exact": 0
+        }
+      },
+      "light": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 120,
+          "eligible_cards": 120,
+          "proposals_accepted": 104,
+          "true_positives": 67,
+          "false_positives": 37,
+          "false_negatives": 53,
+          "precision": 0.6442307692307693,
+          "recall": 0.5583333333333333,
+          "f1": 0.5982142857142857,
+          "scenes_exact": 7
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 120,
+          "eligible_cards": 120,
+          "proposals_accepted": 82,
+          "true_positives": 67,
+          "false_positives": 15,
+          "false_negatives": 53,
+          "precision": 0.8170731707317073,
+          "recall": 0.5583333333333333,
+          "f1": 0.6633663366336633,
+          "scenes_exact": 9
+        }
+      },
+      "dark": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 116,
+          "eligible_cards": 116,
+          "proposals_accepted": 87,
+          "true_positives": 42,
+          "false_positives": 45,
+          "false_negatives": 74,
+          "precision": 0.4827586206896552,
+          "recall": 0.3620689655172414,
+          "f1": 0.41379310344827586,
+          "scenes_exact": 2
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 116,
+          "eligible_cards": 116,
+          "proposals_accepted": 55,
+          "true_positives": 42,
+          "false_positives": 13,
+          "false_negatives": 74,
+          "precision": 0.7636363636363637,
+          "recall": 0.3620689655172414,
+          "f1": 0.4912280701754387,
+          "scenes_exact": 2
+        }
+      }
+    },
+    "by_difficulty": {
+      "mild": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 117,
+          "eligible_cards": 117,
+          "proposals_accepted": 166,
+          "true_positives": 89,
+          "false_positives": 77,
+          "false_negatives": 28,
+          "precision": 0.536144578313253,
+          "recall": 0.7606837606837606,
+          "f1": 0.6289752650176679,
+          "scenes_exact": 5
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 117,
+          "eligible_cards": 117,
+          "proposals_accepted": 106,
+          "true_positives": 89,
+          "false_positives": 17,
+          "false_negatives": 28,
+          "precision": 0.839622641509434,
+          "recall": 0.7606837606837606,
+          "f1": 0.7982062780269058,
+          "scenes_exact": 7
+        }
+      },
+      "medium": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 122,
+          "eligible_cards": 122,
+          "proposals_accepted": 115,
+          "true_positives": 56,
+          "false_positives": 59,
+          "false_negatives": 66,
+          "precision": 0.48695652173913045,
+          "recall": 0.45901639344262296,
+          "f1": 0.4725738396624473,
+          "scenes_exact": 4
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 122,
+          "eligible_cards": 122,
+          "proposals_accepted": 76,
+          "true_positives": 55,
+          "false_positives": 21,
+          "false_negatives": 67,
+          "precision": 0.7236842105263158,
+          "recall": 0.45081967213114754,
+          "f1": 0.5555555555555555,
+          "scenes_exact": 4
+        }
+      },
+      "hard": {
+        "baseline": {
+          "scenes": 30,
+          "rendered_cards": 117,
+          "eligible_cards": 117,
+          "proposals_accepted": 26,
+          "true_positives": 8,
+          "false_positives": 18,
+          "false_negatives": 109,
+          "precision": 0.3076923076923077,
+          "recall": 0.06837606837606838,
+          "f1": 0.11188811188811192,
+          "scenes_exact": 0
+        },
+        "verifier": {
+          "scenes": 30,
+          "rendered_cards": 117,
+          "eligible_cards": 117,
+          "proposals_accepted": 11,
+          "true_positives": 8,
+          "false_positives": 3,
+          "false_negatives": 109,
+          "precision": 0.7272727272727273,
+          "recall": 0.06837606837606838,
+          "f1": 0.12500000000000003,
+          "scenes_exact": 0
+        }
+      }
+    }
+  }
+}

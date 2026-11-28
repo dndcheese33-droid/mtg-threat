@@ -84,7 +84,7 @@ with sync_playwright() as p:
     assert replay["boxes"] == 2
     assert {result["name"] for result in replay["names"]} == {"Sol Ring", "Command Tower"}, replay
     print("artwork",[(entry["name"],entry["candidates"][0]) for entry in replay["names"]],flush=True)
-    start_camera = page.get_by_role("button", name="Start live scan", exact=True)
+    start_camera = page.get_by_role("button", name="Mass Scan", exact=True)
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     take_photo = camera.get_by_role("button", name="Take photo", exact=True)
     page.evaluate("""() => {
@@ -100,8 +100,8 @@ with sync_playwright() as p:
     }""")
     start_camera.click()
     page.wait_for_function("!document.querySelector('#shutter').disabled")
-    assert camera.get_by_role("radio", name="Chain Scan", exact=True).is_checked()
-    camera.get_by_text("Mass Scan", exact=True).click()
+    assert camera.get_by_role("radio", name="Mass Scan", exact=True).is_checked()
+    assert camera.get_by_role("radio", name="Chain Scan", exact=True).is_hidden()
     portrait = page.viewport_size
     landscape = {"width": portrait["height"], "height": portrait["width"]}
     for view in [portrait, landscape]:
@@ -195,10 +195,10 @@ with sync_playwright() as p:
     assert set(page.locator("#cards").input_value().splitlines()) == {"Sol Ring", "Command Tower"}
     print("capture:",page.locator("#status").inner_text(),flush=True)
 
-    start_autoscan = camera.get_by_role("button", name="Start Autoscan", exact=True)
+    start_autoscan = camera.get_by_role("button", name="Start Auto Mass Scan", exact=True)
     start_camera.click()
-    camera.get_by_text("Autoscan", exact=True).click()
-    assert camera.get_by_role("radio", name="Autoscan", exact=True).is_checked()
+    camera.get_by_text("Auto Mass Scan", exact=True).click()
+    assert camera.get_by_role("radio", name="Auto Mass Scan", exact=True).is_checked()
     start_autoscan.click()
     camera.wait_for(state="hidden")
     page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
@@ -211,6 +211,7 @@ with sync_playwright() as p:
       window.detectCardBoxes = async () => [];
     }""")
     start_camera.click()
+    camera.get_by_text("Auto Mass Scan", exact=True).click()
     start_autoscan.click()
     camera.wait_for(state="hidden")
     page.wait_for_function("!document.querySelector('#camera').disabled", timeout=45000)
@@ -225,6 +226,7 @@ with sync_playwright() as p:
       window.previewProbes = 0;
       window.detectCardBoxes = async (image, options) => {
         if (options) {
+          if (!document.querySelector('#mode-autoscan').checked) return [];
           window.previewProbes++;
           await new Promise(resolve => { window.releasePreviewProbe = resolve; });
           window.previewProbeCancelled = !options.current();
@@ -246,6 +248,7 @@ with sync_playwright() as p:
       };
     }""")
     start_camera.click()
+    camera.get_by_text("Auto Mass Scan", exact=True).click()
     page.wait_for_function("window.previewProbes === 1")
     start_autoscan.click()
     assert camera.get_by_role("status").inner_text() == "Hold steady for 2 seconds…"
@@ -548,7 +551,7 @@ with sync_playwright() as p:
         }
       }});
     }""")
-    player_two.get_by_role("button", name="Start live scan", exact=True).click()
+    player_two.get_by_role("button", name="Mass Scan", exact=True).click()
     embedded_camera = player_two.get_by_role("dialog", name="Live camera", exact=True)
     embedded_camera.wait_for()
     expanded = table.locator("#other-boards iframe.camera-frame")

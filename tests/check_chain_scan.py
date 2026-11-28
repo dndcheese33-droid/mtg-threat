@@ -16,7 +16,11 @@ def check_chain_scan(browser):
       const classify = ([red, green, blue]) =>
         red > green && red > blue ? 'Sol Ring' : green > blue ? 'Arcane Signet' : 'Command Tower';
       window.chainColor = 'red';
-      window.detectCardBoxes = async () => [[.34, .16, .32, .67]];
+      window.previewScans = 0;
+      window.detectCardBoxes = async (_, options) => {
+        if (options?.current) window.previewScans++;
+        return [[.34, .16, .32, .67]];
+      };
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async image => {
         const name = classify(image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data);
@@ -53,6 +57,8 @@ def check_chain_scan(browser):
     dialog = page.get_by_role("dialog", name="Live camera", exact=True)
     shutter = dialog.get_by_role("button", name="Capture card", exact=True)
     done = dialog.get_by_role("button", name="Done", exact=True)
+    mass = page.get_by_role("button", name="Mass Scan", exact=True)
+    chain = page.get_by_role("button", name="Chain Scan", exact=True)
     board = page.locator("#cards")
 
     def capture(color, name, count):
@@ -64,9 +70,12 @@ def check_chain_scan(browser):
         assert dialog.is_visible()
         assert page.evaluate("window.chainTracks.at(-1).readyState") == "live"
 
-    page.get_by_role("button", name="Start live scan", exact=True).click()
+    mass_box, chain_box = mass.bounding_box(), chain.bounding_box()
+    assert mass_box["x"] < chain_box["x"] and abs(mass_box["y"] - chain_box["y"]) < 1
+    chain.click()
     assert dialog.get_by_role("radio", name="Chain Scan", exact=True).is_checked()
-    assert dialog.get_by_role("radio", name="Mass Scan", exact=True).is_visible()
+    assert dialog.get_by_role("radio", name="Auto Chain Scan", exact=True).is_visible()
+    assert not dialog.get_by_role("radio", name="Mass Scan", exact=True).is_visible()
     assert done.is_disabled()
     page.wait_for_function("""() => {
       const overlay = document.querySelector('#camera-outlines');
@@ -98,8 +107,10 @@ def check_chain_scan(browser):
     assert page.get_by_label("Quantity", exact=True).input_value() == "2"
     assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
 
-    page.get_by_role("button", name="Start live scan", exact=True).click()
-    dialog.get_by_text("Mass Scan", exact=True).click()
+    mass.click()
+    assert dialog.get_by_role("radio", name="Mass Scan", exact=True).is_checked()
+    assert dialog.get_by_role("radio", name="Auto Mass Scan", exact=True).is_visible()
+    assert not dialog.get_by_role("radio", name="Chain Scan", exact=True).is_visible()
     page.evaluate("window.chainColor = 'green'")
     page.wait_for_function("window.shownChainCard() === 'Arcane Signet'")
     dialog.get_by_role("button", name="Take photo", exact=True).click()
@@ -121,6 +132,55 @@ def check_chain_scan(browser):
     page.get_by_role("button", name="Use typed name", exact=True).click()
     assert board.input_value().splitlines() == ["Arcane Signet", "Island"]
     assert pending.is_hidden()
+
+    page.evaluate("""() => {
+      window.chainColor = 'blue';
+      window.motionRequests = 0;
+      Object.defineProperty(window, 'DeviceMotionEvent', {configurable: true, value: {
+        requestPermission: async () => { window.motionRequests++; return 'granted'; }
+      }});
+      window.recognizeCardBox = async image => {
+        const color = image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data;
+        const name = color[2] > color[0] ? 'Command Tower' : 'Sol Ring';
+        return {name, candidates: [{name, score: .99}]};
+      };
+    }""")
+    chain.click()
+    dialog.get_by_text("Auto Chain Scan", exact=True).click()
+    start_auto = dialog.get_by_role("button", name="Start Auto Chain Scan", exact=True)
+    stop_auto = dialog.get_by_role("button", name="Stop Auto Chain Scan", exact=True)
+    start_auto.click()
+    page.wait_for_function("window.motionRequests === 1")
+    scans = page.evaluate("""() => {
+      const shake = () => {
+        const event = new Event('devicemotion');
+        Object.defineProperty(event, 'acceleration', {value: {x: 5, y: 0, z: 0}});
+        dispatchEvent(event);
+      };
+      shake();
+      window.motionTimer = setInterval(shake, 80);
+      return window.previewScans;
+    }""")
+    page.wait_for_function("count => window.previewScans >= count + 3", arg=scans)
+    assert done.is_disabled()
+    page.evaluate("clearInterval(window.motionTimer)")
+    dialog.get_by_text("1 card captured.", exact=False).wait_for()
+    page.wait_for_function("""() => {
+      const overlay = document.querySelector('#camera-outlines');
+      if (!overlay.width) return false;
+      return overlay.getContext('2d').getImageData(overlay.width / 2, overlay.height / 2, 1, 1).data[3] > 0;
+    }""")
+    scans = page.evaluate("window.previewScans")
+    page.wait_for_function("count => window.previewScans >= count + 3", arg=scans)
+    assert dialog.get_by_text("1 card captured.", exact=False).is_visible()
+    page.evaluate("window.chainColor = 'red'")
+    dialog.get_by_text("2 cards captured.", exact=False).wait_for()
+    stop_auto.click()
+    assert start_auto.is_visible() and dialog.is_visible()
+    done.click()
+    dialog.wait_for(state="hidden")
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).wait_for()
+    assert board.input_value().splitlines() == ["Arcane Signet", "Island", "Command Tower", "Sol Ring"]
     page.close()
 
 

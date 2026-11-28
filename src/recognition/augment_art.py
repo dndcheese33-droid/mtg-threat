@@ -21,10 +21,10 @@ RATE_LIMIT = Lock()
 last_request = 0.0
 
 
-def boards(cards, seed, level):
-    """Render a board, then recover a crop for every card using its perturbed quad."""
+def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=False):
+    """Render a synthetic board and return the camera image and planted card geometry."""
     rng = np.random.default_rng(seed)
-    width = (138, 97, 62)[level]
+    width = card_width or (138, 97, 62)[level]
     height = round(width * 1.4)
     distance = width * (1.13, .91, .74)[level]
     frame_width = round(width * 2 + distance * (len(cards) - 1))
@@ -32,10 +32,25 @@ def boards(cards, seed, level):
     background = rng.integers(24, 205, (1, 1, 3))
     noise = rng.normal(0, 4 + level * 3, (frame_height, frame_width, 1))
     board = np.clip(background + noise, 0, 255).astype(np.uint8)
+    if clutter:
+        for _ in range(3):
+            center = (int(rng.integers(frame_width)), int(rng.integers(frame_height)))
+            color = tuple(int(value) for value in rng.integers(15, 215, 3))
+            cv2.circle(board, center, int(rng.integers(width // 9, width // 3)), color, -1)
+        center = (int(rng.integers(frame_width)), int(rng.integers(frame_height)))
+        size = (round(width * rng.uniform(.45, 1.14)), round(height * rng.uniform(.35, .9)))
+        corners = cv2.boxPoints((center, size, float(rng.uniform(-25, 25))))
+        color = tuple(int(value) for value in rng.integers(15, 215, 3))
+        cv2.fillConvexPoly(board, np.int32(corners), color)
     quads = []
     square = np.float32([[0, 0], [159, 0], [159, 223], [0, 223]])
     for i, (_, _, image) in enumerate(cards):
         rgb = np.asarray(image.resize((160, 224), Image.Resampling.BILINEAR))
+        if sleeve is not None:
+            inset = int(rng.integers(4, 10))
+            sleeve_image = np.full_like(rgb, sleeve)
+            sleeve_image[inset:-inset, inset:-inset] = cv2.resize(rgb, (160-2*inset, 224-2*inset))
+            rgb = sleeve_image
         turns = ((0, 0, 90), (0, 180, 90), (0, 180, 0))[level]
         tilt = np.deg2rad(rng.choice(turns) + rng.uniform(-16, 16))
         basis = np.array([[np.cos(tilt), -np.sin(tilt)], [np.sin(tilt), np.cos(tilt)]])
@@ -57,6 +72,12 @@ def boards(cards, seed, level):
     board = cv2.GaussianBlur(board, (0, 0), (.45, 1.25, 2.15)[level])
     _, compressed = cv2.imencode(".jpg", board, [cv2.IMWRITE_JPEG_QUALITY, (80, 48, 24)[level]])
     board = cv2.imdecode(compressed, cv2.IMREAD_COLOR)
+    return board, quads, square, rng
+
+
+def boards(cards, seed, level):
+    """Recover crop variants from perturbed quadrilaterals on a synthetic board."""
+    board, quads, square, rng = render_board(cards, seed, level)
     for quad in quads:
         shifted = (quad + rng.uniform(-1.4 - level, 1.4 + level, (4, 2))).astype(np.float32)
         crop = cv2.warpPerspective(board, cv2.getPerspectiveTransform(shifted, square), (160, 224))
