@@ -1,5 +1,6 @@
 """Cache a bounded, labeled public MTG sample for offline identification trials."""
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -42,24 +43,41 @@ def download(record):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pages", type=int, default=1, help="Number of 100-row pages to cache locally.")
+    parser.add_argument("--page-stride", type=int, default=3000, help="Spacing between row offsets.")
+    args = parser.parse_args()
+    if not 1 <= args.pages <= 32 or args.page_stride < 100:
+        parser.error("Use 1–32 pages with a stride of at least 100.")
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    endpoint = "https://datasets-server.huggingface.co/first-rows"
-    response = requests.get(endpoint, params={"dataset": DATASET, "config": "default", "split": "train"},
-                            timeout=(5, 12))
-    response.raise_for_status()
-    rows = response.json()["rows"]
+    endpoint = "https://datasets-server.huggingface.co/rows"
+    manifest = OUTPUT / "manifest.json"
+    existing = json.loads(manifest.read_text(encoding="utf8")) if manifest.exists() else []
+    results = {row["id"]: row for row in existing}
     with ThreadPoolExecutor(max_workers=6) as pool:
-        pending = [pool.submit(download, row) for row in rows]
-        results = []
-        for item in pending:
+        for page in range(args.pages):
             try:
-                result = item.result()
-            except (OSError, ValueError, requests.RequestException) as error:
-                print(type(error).__name__, flush=True)
+                response = requests.get(endpoint, params={"dataset": DATASET, "config": "default",
+                                        "split": "train", "offset": args.page_stride * page, "length": 100},
+                                        timeout=(5, 12))
+                response.raise_for_status()
+                rows = response.json()["rows"]
+            except (ValueError, requests.RequestException) as error:
+                print(f"Skipped image page {page + 1}: {type(error).__name__}", flush=True)
                 continue
-            if result:
-                results.append(result)
-    (OUTPUT / "manifest.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
+            pending = [pool.submit(download, row) for row in rows]
+            for item in pending:
+                try:
+                    result = item.result()
+                except (OSError, ValueError, requests.RequestException) as error:
+                    print(type(error).__name__, flush=True)
+                    continue
+                if result:
+                    results[result["id"]] = result
+            temporary = manifest.with_suffix(".part")
+            temporary.write_text(json.dumps(list(results.values()), indent=2) + "\n", encoding="utf8")
+            temporary.replace(manifest)
+            print(f"Public sample page {page + 1}/{args.pages}: {len(results)} cached images.", flush=True)
     print(f"Cached {len(results)} images with labels from {DATASET}.", flush=True)
 
 

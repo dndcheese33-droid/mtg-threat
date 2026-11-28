@@ -1,5 +1,6 @@
 """Exercise manual cropping in a browser using generated photo fixtures."""
 import argparse
+import json
 from io import BytesIO
 from math import cos, radians, sin
 from pathlib import Path
@@ -677,6 +678,82 @@ def check_pending_upload(browser):
     page.get_by_role("button", name="Not a card", exact=True).tap()
     pending.wait_for(state="hidden")
     assert page.locator("#cards").input_value() == "Sol Ring"
+    undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
+    undo.wait_for()
+    assert undo.evaluate("button => document.activeElement === button")
+    undo.press("Enter")
+    pending.wait_for()
+    page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
+    undo.wait_for(state="hidden")
+
+    board = page.locator("#cards")
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).tap()
+    page.get_by_role("button", name="Increase quantity").tap()
+    page.get_by_label("Counter type", exact=True).fill("Energy")
+    page.get_by_label("Counter count", exact=True).fill("2")
+    page.get_by_role("button", name="Add counter", exact=True).tap()
+    board.fill(board.input_value() + "\nIsland")
+    page.get_by_role("button", name="Remove Sol Ring", exact=True).tap()
+    assert board.input_value() == "Island"
+    undo.tap()
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).wait_for()
+    assert board.input_value().splitlines() == ["Island", "2 × Sol Ring"]
+    assert page.get_by_label("Quantity", exact=True).input_value() == "2"
+    assert page.get_by_label("Energy counter count", exact=True).input_value() == "2"
+    assert pending.is_visible()
+
+    page.get_by_role("button", name="Remove Sol Ring", exact=True).tap()
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).wait_for()
+    assert undo.is_hidden()
+    page.close()
+
+
+def check_scan_summary(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
+    page.route("https://**", lambda route: route.abort())
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.05, .15, .24, .70], [.38, .15, .24, .70], [.71, .15, .24, .70]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async (_, box) => box[0] < .1
+        ? {name: 'Sol Ring', candidates: []}
+        : {name: '', candidates: box[0] < .5 ? [{name: 'Island', score: .8}] : []};
+    }""")
+    summary = page.get_by_role("button", name="Download scan summary", exact=True)
+    assert summary.is_hidden()
+    page.locator("#scan-detector").select_option("rotated")
+    page.locator("#scan-matcher").select_option("partscan")
+    page.locator("#upload").set_input_files(photo())
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).tap()
+    page.get_by_role("button", name="Increase quantity").tap()
+    unknown = page.get_by_role("button", name="Review unidentified card 2", exact=True)
+    unknown.tap()
+    page.get_by_role("button", name="Not a card", exact=True).tap()
+    undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
+    assert undo.is_visible()
+
+    def download(action):
+        with page.expect_download() as info:
+            action()
+        result = info.value
+        assert result.suggested_filename == "ityrant-scan-summary.json"
+        return json.loads(Path(result.path()).read_text(encoding="utf-8"))
+
+    expected = {
+        "selectedSettings": {"detector": "rotated", "matcher": "partscan"},
+        "cards": [
+            {"name": "Sol Ring", "status": "identified", "quantity": 2},
+            {"name": "Island", "status": "guess", "quantity": 1},
+        ],
+    }
+    assert download(lambda: summary.press("Enter")) == expected
+    assert undo.is_visible()
+    undo.tap()
+    unknown.wait_for()
+    expected["cards"].append({"name": None, "status": "unknown", "quantity": 1})
+    assert download(summary.tap) == expected
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()
 
 
@@ -684,7 +761,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
     checks = (check_crop, check_adjust, check_crop_gestures, check_rotated_adjust, check_rules_submit,
-              check_manual_rotation, check_sideways_print, check_corner_loupe, check_pending_upload)
+              check_manual_rotation, check_sideways_print, check_corner_loupe, check_pending_upload,
+              check_scan_summary)
     parser.add_argument("--check", choices=[check.__name__ for check in checks])
     args = parser.parse_args()
     with sync_playwright() as playwright:

@@ -77,18 +77,20 @@ def split_prints():
     return {part: [prints[i] for i in selection] for part, selection in split.items()}
 
 
-def visible_boxes(quads, size):
+def visible_boxes(quads, size, *, with_indices=False):
     """Return full-card boxes with enough on-frame pixels remaining after overlap."""
     width, height = size
     occupied = np.zeros((height, width), dtype=bool)
     expected = []
-    for quad in reversed(quads):
+    for index in range(len(quads) - 1, -1, -1):
+        quad = quads[index]
         mask = cv2.fillConvexPoly(np.zeros((height, width), dtype=np.uint8), np.int32(quad), 1).astype(bool)
         full_area = cv2.contourArea(quad)
         if full_area and np.count_nonzero(mask & ~occupied) / full_area >= MIN_VISIBLE:
             ys, xs = np.where(mask)
             x, y = xs.min(), ys.min()
-            expected.append((x / width, y / height, (xs.max() - x + 1) / width, (ys.max() - y + 1) / height))
+            box = (x / width, y / height, (xs.max() - x + 1) / width, (ys.max() - y + 1) / height)
+            expected.append((index, box) if with_indices else box)
         occupied |= mask
     return expected
 

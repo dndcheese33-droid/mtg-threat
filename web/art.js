@@ -24,13 +24,24 @@
       cosines.set(n, Array.from({length: 8}, (_, k) => Array.from({length: n}, (_, i) =>
         Math.cos(Math.PI * (i + .5) * k / n) * (k === 0 ? Math.SQRT1_2 : 1))));
     }
-    const cos = cosines.get(n), coefficients = [];
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      let total = 0;
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        total += gray[j * n + i] * cos[y][j] * cos[x][i];
+    const cos = cosines.get(n), coefficients = [], weighted = new Float64Array(gray.length);
+    for (let y = 0; y < 8; y++) {
+      // Reuse the vertical weights across horizontal frequencies. Keeping the
+      // original summation order preserves the bits at the median threshold.
+      for (let j = 0; j < n; j++) {
+        const row = j * n, weight = cos[y][j];
+        for (let i = 0; i < n; i++) weighted[row + i] = gray[row + i] * weight;
       }
-      coefficients.push(x || y ? total : 0);
+      if (y === 0) coefficients.push(0);
+      for (let x = y === 0 ? 1 : 0; x < 8; x++) {
+        let total = 0;
+        const horizontal = cos[x];
+        for (let j = 0; j < n; j++) {
+          const row = j * n;
+          for (let i = 0; i < n; i++) total += weighted[row + i] * horizontal[i];
+        }
+        coefficients.push(total);
+      }
     }
     const sorted = [...coefficients].sort((a, b) => a - b);
     return bits(coefficients.map(value => value > (sorted[31] + sorted[32]) / 2));

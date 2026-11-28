@@ -34,6 +34,7 @@
   window.detectCardBoxes = async (frame, {current} = {}) => {
     const {cv} = await loadDetector();
     if (current && !current()) return [];
+    const rotated = document.querySelector('#scan-detector')?.value === 'rotated';
     const reduced = document.createElement('canvas');
     const longest = Math.max(frame.width, frame.height);
     const scale = Math.min(1, (longest >= 1400 ? 1920 : 1000) / longest);
@@ -54,12 +55,16 @@
         try {
           const area = cv.contourArea(contour);
           const share = area / frameArea;
-          if (share < (sleevePass ? .002 : longest >= 1400 ? .0035 : .007) || share > (sleevePass ? .10 : .94)) continue;
+          const minimum = sleevePass ? .002 : longest >= 1400 ?
+            (rotated ? .002 : .0035) : (rotated ? .0035 : .007);
+          if (share < minimum || share > (sleevePass ? .10 : .94)) continue;
           cv.approxPolyDP(contour, polygon, cv.arcLength(contour, true) * .025, true);
           if (polygon.rows !== 4 || !cv.isContourConvex(polygon)) continue;
           const {x, y, width, height} = cv.boundingRect(polygon);
-          const aspect = width / height;
-          if (area / (width * height) < (sleevePass ? .58 : .70)) continue;
+          const sides = rotated ? cv.minAreaRect(polygon).size : {width, height};
+          const aspect = sides.width / sides.height;
+          const fill = rotated ? (sleevePass ? .64 : .76) : (sleevePass ? .58 : .70);
+          if (area / (sides.width * sides.height) < fill) continue;
           if (sleevePass) {
             const margin = Math.max(3, Math.floor(Math.min(reduced.width, reduced.height) * .01));
             if (aspect < .35 || aspect > 1.5 || x < margin || y < margin ||

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vf03590cf</title>
+  <title>iTyrant · v5b193d63</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -217,7 +217,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vf03590cf</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v5b193d63</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -234,6 +234,12 @@
           <option value="standard">Standard</option>
           <option value="cnnscan">CNNscan (experimental)</option>
           <option value="partscan">Partscan (experimental)</option>
+        </select>
+      </label>
+      <label>Card boxes
+        <select id="scan-detector">
+          <option value="standard">Standard</option>
+          <option value="rotated">Rotated and small cards (experimental)</option>
         </select>
       </label>
     </div>
@@ -290,11 +296,13 @@
       </div>
     </div>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
+    <button id="undo-card-dismissal" type="button" hidden>Undo card dismissal</button>
     <div id="pending-scans" hidden><h3>Cards to review</h3><ul id="pending-scan-list"></ul></div>
     <div id="reviewed" hidden><h3>Reviewed cards</h3><ul id="reviewed-list"></ul>
       <button id="export-reviewed" type="button">Export list to board scan</button>
       <button id="remove-repeat-scans" type="button" hidden>Remove duplicates (keep lands and tokens)</button>
     </div>
+    <button id="download-scan-summary" type="button" hidden>Download scan summary</button>
   </section>
   <section>
     <h2>Board details</h2>
@@ -389,7 +397,7 @@
     }
     let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null;
     const reviewFrames = [];
-    let activeReview = null, reviewOpening = null;
+    let activeReview = null, reviewOpening = null, lastDismissal = null;
     const scanCards = () => reviewFrames.flatMap(review => review.cards);
     $('continue-chain').onclick = () => openCamera('chain');
     const index = window.MTG_BOARD_INDEX || null;
@@ -574,6 +582,8 @@
       reviewFrames.length = 0;
       activeReview = null;
       reviewOpening = null;
+      lastDismissal = null;
+      $('undo-card-dismissal').hidden = true;
       scanBoardRows.clear();
       manualCrop.reset();
       $('frozen-boxes').replaceChildren();
@@ -584,8 +594,19 @@
       $('reviewed').hidden = true;
       $('pending-scan-list').replaceChildren();
       $('pending-scans').hidden = true;
+      $('download-scan-summary').hidden = true;
       $('continue-chain').hidden = true;
     }
+    $('undo-card-dismissal').onclick = () => {
+      if (!lastDismissal) return;
+      const {review, index, name, guess} = lastDismissal;
+      lastDismissal = null;
+      $('undo-card-dismissal').hidden = true;
+      const card = review.cards[index];
+      Object.assign(card, {name, guess, skipped: false});
+      updateScanName(card);
+      void showScanReview(review, index, true);
+    };
     $('export-reviewed').onclick = () => {
       const cards = scanCards();
       if (!cards.some(card => card.name)) return;
@@ -593,6 +614,28 @@
       updateRepeatScansButton();
       $('cards').focus();
       $('status').textContent = 'Exported reviewed cards to the board.';
+    };
+    $('download-scan-summary').onclick = () => {
+      const cards = scanCards().filter(card => !card.skipped).map(card => {
+        const choice = cardChoice(card);
+        return {
+          name: choice ? entryLabel(choice) : null,
+          status: card.name ? 'identified' : choice ? 'guess' : 'unknown',
+          quantity: card.quantity,
+        };
+      });
+      if (!cards.length) return;
+      const selectedSettings = {detector: $('scan-detector').value, matcher: $('scan-matcher').value};
+      const blob = new Blob([JSON.stringify({selectedSettings, cards}, null, 2), '\n'],
+        {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ityrant-scan-summary.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
     };
     function artworkChoice({name, tokenId, printId}, label = entryLabel({name, tokenId})) {
       const button = document.createElement('button');
@@ -1435,7 +1478,7 @@
           const index = owners.get(sample.cards[owner]);
           return index === undefined ? [] : [{box, owner: index}];
         });
-        next.push({frame: sample.frame, cards, regions, burst: true});
+        next.push({frame: sample.frame, cards, regions});
       }
       const retained = new Set(next.map(review => review.frame));
       for (const frame of frames) {
@@ -1643,7 +1686,7 @@
         }
         selected = next;
         renderReview();
-        $('suggestions').querySelector('h3')?.focus();
+        ($('suggestions').querySelector('h3') || $('undo-card-dismissal')).focus();
       }
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
@@ -1652,6 +1695,18 @@
         card.name = card.guess = '';
         card.skipped = true;
         updateScanName(card);
+      }
+      function dismissCard(item, index) {
+        const card = item.cards[index];
+        lastDismissal = {review: item, index, name: card.name, guess: card.guess};
+        $('undo-card-dismissal').hidden = false;
+        discardCard(card);
+        updateStatus();
+        if (item === review && selected === index) advanceReview();
+        else {
+          renderReview();
+          $('undo-card-dismissal').focus();
+        }
       }
       $('remove-repeat-scans').onclick = () => {
         if (!current()) return;
@@ -1688,12 +1743,7 @@
           remove.type = 'button';
           remove.textContent = '\u00d7';
           remove.setAttribute('aria-label', `Remove ${name}`);
-          remove.onclick = () => {
-            discardCard(card);
-            updateStatus();
-            if (itemReview === review && selected === index) advanceReview();
-            else renderReview();
-          };
+          remove.onclick = () => dismissCard(itemReview, index);
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = withQuantity(name, card.quantity);
@@ -1705,6 +1755,7 @@
         updateRepeatScansButton();
         $('reviewed').hidden = !reviewed.children.length;
         $('pending-scans').hidden = !pending.children.length;
+        $('download-scan-summary').hidden = !reviewed.children.length && !pending.children.length;
       }
       function renderOutlines(editing = false) {
         if (!current()) return;
@@ -1832,7 +1883,7 @@
         skip.type = 'button';
         skip.className = 'discard-crop';
         skip.textContent = 'Not a card';
-        skip.onclick = () => finish();
+        skip.onclick = () => dismissCard(review, index);
         panel.append(compareCards(crop, choices, rotate, adjust, skip));
         const rulesRead = card.candidates.find(item => item.name === active?.name && !item.tokenId)?.rulesRead;
         if (rulesRead) {
@@ -1870,6 +1921,8 @@
         $('suggestions').inert = editing;
         $('reviewed').inert = editing;
         $('pending-scans').inert = editing;
+        $('undo-card-dismissal').disabled = editing;
+        $('download-scan-summary').disabled = editing;
         $('continue-chain').hidden = editing || !activeReview;
         renderOutlines(editing);
       }});

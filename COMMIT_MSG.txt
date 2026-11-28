@@ -1,1 +1,1 @@
-Show unresolved upload and Mass Scan cards in the review queue
+Expand scanner training and add optional rotated boxes, review undo and summary export

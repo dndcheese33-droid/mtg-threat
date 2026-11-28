@@ -83,14 +83,24 @@ def proposal_features(gray, truth):
     return np.concatenate(features, axis=1), matched, distance
 
 
-def train_and_evaluate(folder, development, method, test_offset):
+def train_and_evaluate(folder, development, method, test_offset, train_limit=100, growth=False):
     cv2.setNumThreads(1)
     groups = shards(folder)
     train_x, train_y = [], []
-    for image, truth in images(groups["train"], 100):
+    training_shards = groups["train"][1:] if growth else groups["train"]
+    for image, truth in images(training_shards, train_limit):
         result = proposal_features(image, truth)
         if result is not None:
             x, y, _ = result
+            if growth:
+                # Keep every annotated positive and a bounded mixture of the
+                # strongest and broadly sampled negative corner proposals.
+                negatives = np.flatnonzero(~y)
+                hard = negatives[:24]
+                remaining = negatives[24:]
+                other = remaining[np.linspace(0, len(remaining) - 1, min(len(remaining), 24), dtype=int)]
+                chosen = np.r_[np.flatnonzero(y), hard, other]
+                x, y = x[chosen], y[chosen]
             train_x.extend(x)
             train_y.extend(y)
     if method == "extra-trees":
@@ -121,19 +131,23 @@ def train_and_evaluate(folder, development, method, test_offset):
         labels.extend(y)
         scores.extend(probabilities)
     report = {"model": method, "split": "development" if development else "test",
+              "requested_training_boards": train_limit,
               "train_proposals": len(train_y), "test_proposals": proposed, "test_visible_corners": expected,
               "test_reachable_corners": reachable, "test_kept_corners_at_half": kept,
               "proposal_budgets": budgets,
               "proposal_average_precision": float(average_precision_score(labels, scores)),
               "scope": "Offline corner proposals. This does not measure complete card boxes or card identity."}
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    report_name = report_filename(development, method, test_offset)
+    report_name = report_filename(development, method, test_offset, train_limit, growth)
     with (OUTPUT / report_name).open("x", encoding="utf8") as stream:
         stream.write(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2), flush=True)
 
 
-def report_filename(development, model, offset):
+def report_filename(development, model, offset, train_limit=100, growth=False):
+    if growth:
+        split = "dev" if development else "test"
+        return f"growth-{split}-{model}-{train_limit}-offset-{offset}.json"
     if development:
         return f"dev-budget-{model}.json"
     if model == "logistic" and offset == 0:
@@ -148,20 +162,22 @@ def main():
     parser.add_argument("--development", action="store_true")
     parser.add_argument("--model", choices=("logistic", "extra-trees"), default="logistic")
     parser.add_argument("--test-offset", type=int, default=0)
+    parser.add_argument("--grow", action="store_true", help="Reserve the first train shard intact for validation.")
+    parser.add_argument("--train-limit", type=int, default=100)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
         with threadpool_limits(limits=1):
-            train_and_evaluate(args.input, args.development, args.model, args.test_offset)
+            train_and_evaluate(args.input, args.development, args.model, args.test_offset, args.train_limit, args.grow)
         return
-    name = report_filename(args.development, args.model, args.test_offset)
+    name = report_filename(args.development, args.model, args.test_offset, args.train_limit, args.grow)
     if (OUTPUT / name).exists():
         raise SystemExit("The frozen corner report already exists")
     deadline = monotonic() + 3600 * args.watch_hours
     print(f"Waiting for train and test parquet shards in {args.input}", flush=True)
     while True:
         available = shards(args.input)
-        if available["train"] and (args.development or available["test"]):
+        if len(available["train"]) >= (2 if args.grow else 1) and (args.development or available["test"]):
             break
         if monotonic() >= deadline:
             raise SystemExit("No complete train/test shard pair found")
@@ -169,6 +185,9 @@ def main():
     try:
         command = [sys.executable, __file__, "--input", str(args.input), "--worker", "--model", args.model]
         command.extend(("--test-offset", str(args.test_offset)))
+        command.extend(("--train-limit", str(args.train_limit)))
+        if args.grow:
+            command.append("--grow")
         if args.development:
             command.append("--development")
         subprocess.run(command, timeout=60, check=True)

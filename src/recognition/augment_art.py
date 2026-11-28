@@ -21,7 +21,7 @@ RATE_LIMIT = Lock()
 last_request = 0.0
 
 
-def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=False):
+def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=False, content_quads=None):
     """Render a synthetic board and return the camera image and planted card geometry."""
     rng = np.random.default_rng(seed)
     width = card_width or (138, 97, 62)[level]
@@ -46,6 +46,7 @@ def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=Fa
     square = np.float32([[0, 0], [159, 0], [159, 223], [0, 223]])
     for i, (_, _, image) in enumerate(cards):
         rgb = np.asarray(image.resize((160, 224), Image.Resampling.BILINEAR))
+        inset = 0
         if sleeve is not None:
             inset = int(rng.integers(4, 10))
             sleeve_image = np.full_like(rgb, sleeve)
@@ -59,6 +60,10 @@ def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=Fa
                            [width/2, height/2], [-width/2, height/2]])
         quad = (base @ basis + center + rng.uniform(-.09, .09, (4, 2)) * width).astype(np.float32)
         matrix = cv2.getPerspectiveTransform(square, quad)
+        if content_quads is not None:
+            content = np.float32([[inset, inset], [159 - inset, inset],
+                                  [159 - inset, 223 - inset], [inset, 223 - inset]])
+            content_quads.append(cv2.perspectiveTransform(content[None], matrix)[0])
         warped = cv2.warpPerspective(rgb, matrix, (frame_width, frame_height))
         mask = cv2.fillConvexPoly(np.zeros(board.shape[:2], np.uint8), np.int32(quad), 255).astype(bool)
         board[mask] = warped[mask]

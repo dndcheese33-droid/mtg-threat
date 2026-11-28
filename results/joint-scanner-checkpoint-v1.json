@@ -1,0 +1,205 @@
+{
+  "scope": "Completed offline joint scanner campaigns at this checkpoint. No raw images or credentials. Simulated samples only.",
+  "campaigns": {
+    "joint-scanner-public-v1": {
+      "development_runs": 12,
+      "heldout": {
+        "profile": "mixed",
+        "train_scenes": 32,
+        "train_seed": 98631,
+        "split": "test",
+        "evaluation_scenes": 12,
+        "evaluation_seed": 326351,
+        "sections": true,
+        "rotated_proposals": true,
+        "box_quality": false,
+        "training_prints": 287,
+        "public_training_prints": 250,
+        "detector_threshold": 0.5,
+        "proposal_ms_median": {
+          "standard_ms": 55.82100001629442,
+          "detector_ms": 64.13805007468909
+        },
+        "baseline": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 18,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "proposal_union": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 21,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "trained": {
+          "visible": 48,
+          "detected": 20,
+          "false_boxes": 2,
+          "oracle_top1": 48,
+          "oracle_top5": 48,
+          "pipeline_top1": 16,
+          "pipeline_top5": 19
+        },
+        "identity_coefficients": [
+          13.60877868981822,
+          3.5139436854956227,
+          2.864848625521392,
+          2.0787232461057954
+        ],
+        "scope": "Simulated boards. Clean reference art for each evaluation name is in that split's gallery. Detector is a Python proposal verifier, independent of the production browser detector."
+      }
+    },
+    "joint-scanner-rotated-v1": {
+      "development_runs": 12,
+      "heldout": {
+        "profile": "mixed",
+        "train_scenes": 32,
+        "train_seed": 98631,
+        "split": "test",
+        "evaluation_scenes": 12,
+        "evaluation_seed": 326351,
+        "sections": true,
+        "rotated_proposals": true,
+        "training_prints": 37,
+        "public_training_prints": 0,
+        "detector_threshold": 0.35,
+        "proposal_ms_median": {
+          "standard_ms": 51.030200091190636,
+          "detector_ms": 57.368400041013956
+        },
+        "baseline": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 18,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "proposal_union": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 21,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "trained": {
+          "visible": 48,
+          "detected": 21,
+          "false_boxes": 4,
+          "oracle_top1": 47,
+          "oracle_top5": 48,
+          "pipeline_top1": 19,
+          "pipeline_top5": 21
+        },
+        "identity_coefficients": [
+          5.420222529135213,
+          3.123102625805938,
+          1.4833988179146496,
+          1.009376375716463
+        ],
+        "scope": "Simulated boards. Clean reference art for each evaluation name is in that split's gallery. Detector is a Python proposal verifier, independent of the production browser detector."
+      }
+    },
+    "joint-scanner-sections-v1": {
+      "development_runs": 16,
+      "heldout": {
+        "profile": "mixed",
+        "train_scenes": 48,
+        "train_seed": 100631,
+        "split": "test",
+        "evaluation_scenes": 12,
+        "evaluation_seed": 326351,
+        "sections": true,
+        "rotated_proposals": false,
+        "training_prints": 37,
+        "public_training_prints": 0,
+        "detector_threshold": 0.5,
+        "proposal_ms_median": {
+          "standard_ms": 51.790850004181266,
+          "detector_ms": 51.79225001484156
+        },
+        "baseline": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 18,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "proposal_union": null,
+        "trained": {
+          "visible": 48,
+          "detected": 20,
+          "false_boxes": 2,
+          "oracle_top1": 48,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 20
+        },
+        "identity_coefficients": [
+          6.534258297120695,
+          4.093985801696709,
+          1.4606254428833918,
+          1.2275236527284978
+        ],
+        "scope": "Simulated boards. Clean reference art for each evaluation name is in that split's gallery. Detector is a Python proposal verifier, independent of the production browser detector."
+      }
+    },
+    "joint-scanner-v1": {
+      "development_runs": 24,
+      "heldout": {
+        "profile": "mixed",
+        "train_scenes": 56,
+        "train_seed": 101631,
+        "split": "test",
+        "evaluation_scenes": 12,
+        "evaluation_seed": 326351,
+        "sections": false,
+        "rotated_proposals": false,
+        "training_prints": 37,
+        "public_training_prints": 0,
+        "detector_threshold": 0.5,
+        "proposal_ms_median": {
+          "standard_ms": 46.49184993468225,
+          "detector_ms": 46.49289988446981
+        },
+        "baseline": {
+          "visible": 48,
+          "detected": 23,
+          "false_boxes": 18,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 18,
+          "pipeline_top5": 22
+        },
+        "proposal_union": null,
+        "trained": {
+          "visible": 48,
+          "detected": 19,
+          "false_boxes": 2,
+          "oracle_top1": 46,
+          "oracle_top5": 48,
+          "pipeline_top1": 16,
+          "pipeline_top5": 18
+        },
+        "identity_coefficients": [
+          9.355757810504,
+          4.343253417816429,
+          1.8517987522769273
+        ],
+        "scope": "Simulated boards. Clean reference art for each evaluation name is in that split's gallery. Detector is a Python proposal verifier, independent of the production browser detector."
+      }
+    }
+  }
+}

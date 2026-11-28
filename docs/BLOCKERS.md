@@ -46,3 +46,4 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The first gated MTG download stalled at zero bytes using Xet. Stopped it and retried over HTTP.
 - The browser local-feature final replay reached 60 seconds and was skipped.
 - The Hugging Face HTTP client reached a memory error on the first large shard. Retried with bounded-memory streaming and size checks.
+- The whole-file gated stream stopped progressing on two partial shards. Resumed with verified byte ranges and a per-shard idle watchdog.

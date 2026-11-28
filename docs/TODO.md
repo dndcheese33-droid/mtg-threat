@@ -58,3 +58,5 @@ At the end of each measured trial, use its misses or failure modes to queue one 
 - [ ] Test whether landmark-based alignment can improve Standard on shifted real-photo crops. Fit the transform only when landmarks agree across multiple sections. Keep the displayed box stable and compare corrected and original crops on development photos before any frozen replay.
 - [ ] Train and score the corner verifier after the gated train and test shards arrive. Use the restored detector for live scanning and check complete-box recall before proposing a replacement.
 - [ ] Use the remaining failures to choose the next identity, speed or phone usability trial. For a UI change, verify the affected action at 390 px with keyboard and touch input. For a recognition change, record gallery coverage and check clean accuracy and incorrect confirmations before changing the default.
+
+The iterative roadmap is in [SCANNER_ROADMAP.md](SCANNER_ROADMAP.md). Active jobs cover the next training shards and the box-quality experiment. Standard remains the default while these comparisons run.

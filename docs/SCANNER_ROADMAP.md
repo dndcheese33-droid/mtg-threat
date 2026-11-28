@@ -93,3 +93,37 @@ A user should be able to scan a board, see that a physical card was captured onc
 | Public real-photo replay | .cache/identity-remakes-v1/solring-browser.json | One real frame per known Sol Ring printing, clean and with a simulated offset. |
 
 Jobs can finish before their time budget. The queue remains available for a subsequent session. Local model training results and raw photos stay inside the project cache.
+
+## Joint detector and identifier training
+
+The joint experiment trains an offline proposal verifier and an identity reranker on the same procedural boards. It reports three scores independently. Detector recall and unmatched proposals measure box quality. Oracle-quad identification measures naming with planted corners and a small simulated error. Pipeline recognition reads the detector's actual crops and counts undetected visible cards as misses.
+
+The generator applies rotation, scaling, perspective, color shifts, blur, sampling-grid convolution, procedural background textures, sleeve effects, partial coverage, overlap and compression. OpenCV and NumPy do the image math in native code. Python manages data, fitting and reports. The optional exporter saves labeled training scenes with printing, name, card and content quads, and projected title, art, type-line and rules polygons. Those section polygons are approximate conventional-frame regions. The annotations also estimate visibility after planted occlusions and card overlap.
+
+Train, development and test use separated artwork groups from cached prints. The fresh-data variant snapshots eligible public images for training only and excludes known holdout names and near-identical artwork. Its evaluation still uses the fixed split. A selected model gets one fixed holdout run. A perfect result requires every visible card detected and named with zero false boxes, both with planted crops and through the actual pipeline. Such a result starts a separate seeded challenge, leaving the original test unchanged.
+
+| Queue | Logs and results | What it explores |
+|---|---|---|
+| Standard proposals | .cache/joint-scanner.out and .cache/joint-scanner-v1/ | Four appearance profiles across progressively larger generated training batches. |
+| Section-aware identification | .cache/joint-scanner-sections.out and .cache/joint-scanner-sections-v1/ | Reranking with four section similarities. |
+| Rotated and small proposals | .cache/joint-scanner-rotated.out and .cache/joint-scanner-rotated-v1/ | Supplemental geometry proposals, a dev-calibrated acceptance cutoff and section identity scoring. |
+| Fresh-data trial | .cache/joint-scanner-public.out and .cache/joint-scanner-public-v1/ | Same paired pipeline with a frozen snapshot of additional labeled public images in training. |
+| Exported label sample | .cache/joint-scanner-v1/labeled-sample/ | Eight paired JPEGs and JSON files. |
+
+The queues use eight-hour ceilings and 60-second item limits. Each queue can finish sooner when its planned profiles and selected challenge runs are finished. Creating a file named stop in its results directory requests a clean stop after the current item.
+
+### Checkpoint from the first joint holdouts
+
+All three completed queues scored the same 48 labeled simulated cards. The paired baseline detected 23 and named 18 through detected crops, with 18 false proposals. The first rotation-aware model detected 21 and named 19 with four false proposals. Its top-five pipeline count was 21 versus 22 for baseline. The section-only model named 18 and cut false boxes to two, while the original joint model named 16 and also cut false boxes to two. No joint result was perfect. None qualifies as a replacement for the live scanner yet.
+
+An independent corner-assembly study recovered all 64 fully visible development boxes when given verified positions, slot IDs and angles and with extent floors disabled. With actual OpenCV proposal positions and oracle IDs and angles, it recovered 29/64. The input missed at least one corner for the remaining cards. Assembly itself took under 0.4 ms per frame on the test machine. Work should focus on candidate reach and angle/slot estimation before deployment.
+
+The fixed-scene cache reduced one local evaluation-fixture preparation check from 2.542 s to 0.057 s with identical metrics. This measures offline fixture reuse, separate from the browser pHash improvement.
+
+The source cache now contains 697 labeled public identity images. The fresh-data queue uses the snapshot that existed at its start, capped at 250 additions after excluding held-out names and similar art. The corner-growth queue watches for 160, 320 and 640 eligible training boards outside the reserved development shard. Its log is .cache/corner-growth.out and its eventual summary is .cache/hf-corner-trial-v1/growth-summary.json. Create .cache/hf-corner-trial-v1/growth-stop to stop it after its current item.
+
+The checkpoint [joint-scanner-checkpoint-v1.json](../results/joint-scanner-checkpoint-v1.json) records the first completed campaigns. A further box-quality campaign trains a continuous target combining overlap and recognizable crop content, alongside the binary-verifier experiments. It uses a separate output directory, .cache/joint-scanner-quality-v1/. Logs are in .cache/joint-scanner-quality.out. The catalog fetch, gated audit and growth study each save progress separately. For a clean development environment, the gated parquet tools also require PyArrow in the project virtual environment.
+
+The gated transfer now uses verified HTTP ranges and prioritizes training shards. Its current log is .cache/hf-gated-range.out. To pause future transfers, create .cache/hf-mtg-detection/stop-download. Partial data stays on disk for resumption. The older whole-file transfer logs are retained to explain the recovery.
+
+Build v5b193d63 includes the opt-in rotated/small detector, unresolved-card queue, dismissal undo and local summary download. Standard stays selected by default. All 33 pytest tests, the Mass Scan replay, the manual crop suite and the focused rotated selector replay passed. The Chain replay passed on a serial rerun after a concurrent attempt hit a timing assertion. Direct phone validation remains pending.
