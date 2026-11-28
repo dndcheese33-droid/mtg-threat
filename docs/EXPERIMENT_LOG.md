@@ -769,3 +769,19 @@ The Edge detector produced one tall combined contour for each of 15 composited o
 - Held-out clean printings at 80/120/200 px: A top-5 was 40/40/39 out of 111 per width, up from 38/37/38. See the report for top-1 and latency.
 - Simulated held-out printings at 80/120/200 px: A top-5 was 46/45/44 out of 111 per width, up from 37/38/37. On simulated held-out boards of 12 cards per width, A reached 0/0/2, compared with 0/0/1. Neither simulated sliver was read exactly by OCR.
 - The default remains off. A/C cover 373 of the 49,940 gallery printings. The [experiment report](RL_FILTERS.md) has the complete comparison and the [per-item results](../results/rl_filters/evaluation-v1.json) preserve the frozen run.
+
+## Upstream MTG segmentation and Auto Mass Scan fallback
+
+The MIT-licensed [Magic Card Detector](https://github.com/tmikonen/magic_card_detector) was run locally in all-contour mode. Its convex hull coordinates were reshaped for the installed NumPy/Shapely versions, and its output rectangles were deduplicated at 0.60 IoU. This compares region proposals before naming. A separate browser candidate used its Gaussian adaptive-threshold approach with iTyrant's existing quadrilateral and overlap checks. The candidate appended boxes after the original detector's boxes. [CollectorVision](https://github.com/HanClinto/CollectorVision) documents a single-card neural corner detector and an AGPL-3.0 license. It was reviewed as a close-up option.
+
+On the frozen synthetic sleeve set there were 36 labeled cards per sleeve color. Matches were one-to-one at IoU above 0.50. The counts below are matched cards / unmatched proposals.
+
+| Detector | Light sleeves | Dark sleeves |
+|---|---:|---:|
+| Current browser | 14 / 3 | 15 / 2 |
+| Upstream Python, all modes | 34 / 27 | 26 / 24 |
+| Browser with adaptive threshold | 15 / 6 | 21 / 2 |
+
+Browser detector median time rose from 49.9 to 72.9 ms for light sleeves and from 51.6 to 72.0 ms for dark sleeves on the evaluation machine. The existing NexiGo frame returned the same ten boxes in both browser versions. These checks measure detection on fixtures. Phone timing and the newly reported misses remain unmeasured.
+
+The browser fallback runs during Auto Mass Scan burst review. Set the browser configuration `window.MTG_AUTO_MASS_ADAPTIVE = false` to disable it.

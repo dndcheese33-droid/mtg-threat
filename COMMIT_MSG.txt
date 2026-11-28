@@ -1,1 +1,1 @@
-Collect detections across the five-second Auto Mass Scan burst
+Add a local threshold fallback to Auto Mass Scan detection
