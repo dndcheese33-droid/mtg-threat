@@ -64,8 +64,8 @@
     const zoomControls = stage.querySelector('#manual-crop-zoom');
     const zoomIn = zoomControls.querySelector('#crop-zoom-in');
     const zoomOut = zoomControls.querySelector('#crop-zoom-out');
-    const rotateClockwise = zoomControls.querySelector('#crop-rotate-clockwise');
-    const rotateCounterclockwise = zoomControls.querySelector('#crop-rotate-counterclockwise');
+    const rotateLeft = zoomControls.querySelector('#crop-rotate-counterclockwise');
+    const rotateRight = zoomControls.querySelector('#crop-rotate-clockwise');
     const submitRules = actions.querySelector('#scan-rules-text');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
@@ -258,8 +258,8 @@
       showGuess('');
       queuePreview(draw());
     }
-    rotateClockwise.onclick = () => rotateView(1);
-    rotateCounterclockwise.onclick = () => rotateView(3);
+    rotateLeft.onclick = () => rotateView(3);
+    rotateRight.onclick = () => rotateView(1);
 
     function selectCorner(index) {
       selected = index;

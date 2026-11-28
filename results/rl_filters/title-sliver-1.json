@@ -1,0 +1,33 @@
+{
+  "reference_name": "Mountain",
+  "reference_id": "0c9cbae1-6b04-4408-82fe-3fcf61dffbe2",
+  "printing_verified": false,
+  "width": 140,
+  "height": 9,
+  "blur_sigma": 0,
+  "contrast_gain": 0.0,
+  "offset": 0.7127170868347339,
+  "residual_noise_sigma_proxy": 0.11378185740024192,
+  "in_sample_before": {
+    "mse": 0.0681831,
+    "ssim": -0.12459
+  },
+  "in_sample_after": {
+    "mse": 0.0129463,
+    "ssim": 0.26393
+  },
+  "ocr": {
+    "in_sample_real": {
+      "text": "Mo",
+      "ms": 332.97
+    },
+    "unfiltered_reference": {
+      "text": "Mounnin",
+      "ms": 103.85
+    },
+    "simulated": {
+      "text": "",
+      "ms": 99.79
+    }
+  }
+}

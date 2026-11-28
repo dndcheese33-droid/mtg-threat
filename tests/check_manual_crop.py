@@ -7,6 +7,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
+from check_visible_rules import use_cached_ocr
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CORNERS = [(0.61, 0.22), (0.84, 0.30), (0.78, 0.80), (0.57, 0.72)]
@@ -472,8 +474,8 @@ def check_manual_rotation(browser):
     }""")
     page.locator("#upload").set_input_files(photo())
     page.get_by_role("button", name="Add card manually", exact=True).click()
-    clockwise = page.get_by_role("button", name="Rotate 90° clockwise", exact=True)
-    counterclockwise = page.get_by_role("button", name="Rotate 90° counterclockwise", exact=True)
+    clockwise = page.get_by_role("button", name="Rotate right", exact=True)
+    counterclockwise = page.get_by_role("button", name="Rotate left", exact=True)
     layer = page.get_by_role("group", name="Card corners")
     viewport = page.locator("#manual-crop-viewport")
     handles = layer.get_by_role("button")
@@ -509,6 +511,15 @@ def check_manual_rotation(browser):
     assert layer.evaluate(angle) == "0deg"
     assert_points(positions(), original)
     expect_guess("Sol Ring")
+    page.get_by_role("button", name="Zoom in", exact=True).tap()
+    zoom = viewport.evaluate("view => view.style.getPropertyValue('--crop-zoom')")
+    for turn in (90, 180, 270, 0):
+        clockwise.click()
+        assert layer.evaluate(angle) == f"{turn}deg"
+        assert viewport.evaluate("view => view.style.getPropertyValue('--crop-zoom')") == zoom
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    assert_points(positions(), original)
+
     clockwise.tap()
     assert layer.evaluate(angle) == "90deg"
     assert_points(positions(), [(1 - y, x) for x, y in original])
@@ -531,6 +542,47 @@ def check_manual_rotation(browser):
     adjust.click()
     assert layer.evaluate(angle) == "0deg"
     assert_points(positions(), original)
+    page.close()
+
+
+def check_sideways_print(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    use_cached_ocr(page)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [];
+      const match = window.matchCard;
+      window.matchCard = async (image, catalog, ocr, ...args) => {
+        if (ocr && image.width === 360 && image.height === 504) {
+          window.sidewaysRead = {ocr, width: image.width, height: image.height};
+        }
+        return match(image, catalog, ocr, ...args);
+      };
+    }""")
+    with Image.open(ROOT / "data/card-images/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg") as original:
+        sideways = original.convert("RGB").resize((197, 275)).transpose(Image.Transpose.ROTATE_270)
+    frame = Image.new("RGB", (800, 500), "#ddd4be")
+    frame.paste(sideways, (262, 151))
+    data = BytesIO()
+    frame.save(data, format="PNG")
+    upload = page.locator("#upload")
+    upload.set_input_files({"name": "sideways.png", "mimeType": "image/png", "buffer": data.getvalue()})
+    start = page.get_by_role("button", name="Add card manually", exact=True)
+    start.click()
+    layer = page.get_by_role("group", name="Card corners")
+    layer.scroll_into_view_if_needed()
+    for handle, corner in zip(layer.get_by_role("button").all(),
+                              [(262/800, 151/500), (537/800, 151/500), (537/800, 348/500), (262/800, 348/500)],
+                              strict=True):
+        move_handle(page, layer, handle, corner)
+    page.get_by_role("button", name="Rotate left", exact=True).tap()
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    heading = page.get_by_role("heading", name="Edit Sol Ring", exact=True)
+    heading.wait_for(timeout=15000)
+    assert page.evaluate("window.sidewaysRead") == {"ocr": True, "width": 360, "height": 504}
+    upload.set_input_files(photo())
+    start.click()
+    assert layer.evaluate("layer => layer.style.getPropertyValue('--source-angle')") == "0deg"
     page.close()
 
 
@@ -596,7 +648,7 @@ def check_corner_loupe(browser):
     cancel = page.get_by_role("button", name="Cancel", exact=True)
     cancel.click()
     adjust.click()
-    page.get_by_role("button", name="Rotate 90° clockwise", exact=True).tap()
+    page.get_by_role("button", name="Rotate right", exact=True).tap()
     page.get_by_role("button", name="Zoom in", exact=True).tap()
     view.scroll_into_view_if_needed()
     layer.get_by_role("button", name="Top right corner", exact=True).press("Enter")
@@ -611,15 +663,14 @@ def check_corner_loupe(browser):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+    checks = (check_crop, check_adjust, check_crop_gestures, check_rotated_adjust, check_rules_submit,
+              check_manual_rotation, check_sideways_print, check_corner_loupe)
+    parser.add_argument("--check", choices=[check.__name__ for check in checks])
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.edge)
-        check_crop(browser)
-        check_adjust(browser)
-        check_crop_gestures(browser)
-        check_rotated_adjust(browser)
-        check_rules_submit(browser)
-        check_manual_rotation(browser)
-        check_corner_loupe(browser)
+        for check in checks:
+            if args.check is None or args.check == check.__name__:
+                check(browser)
         browser.close()
     print("Manual cropping checks passed.")

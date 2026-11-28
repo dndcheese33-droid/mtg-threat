@@ -101,6 +101,25 @@ The one-card review shows the perspective-corrected crop beside full-card guess 
 Near-combo entries show only the missing quantities and card names. Each row opens the corresponding Commander Spellbook variant. Export list to board scan copies the reviewed cards into Board details. Guess tiles show just the full-card image when it loads. The full-bleed basic-land reference adds 577 artwork descriptors, including 114 Mountains, and leaves the existing combo data unchanged.
 
 
+## NexiGo photometric filter trial
+
+For the NexiGo photometric experiment, see [RL_FILTERS.md](RL_FILTERS.md) and the preserved [specification](RL_FILTERS_SPEC.md). From the project root, run the following with the saved crops and strip fixtures in `.cache/`. The evaluator requires an explicit flag and refuses to overwrite the frozen version. A future device replay needs its own labeled crops, verified printing references and versioned results.
+
+```powershell
+./.venv312/Scripts/python.exe src/recognition/align_rl_filters.py
+./.venv312/Scripts/python.exe src/recognition/rl_photometry.py
+./.venv312/Scripts/python.exe src/recognition/fit_rl_slivers.py
+./.venv312/Scripts/python.exe src/recognition/evaluate_rl_filters.py --enable-rl-filters
+```
+
+The default stays off. The trial covered all 111 frozen held-out printings but generated filtered descriptors for only 373 reference printings. The smallest simulated boards remained unresolved, and there was no exact OCR reading on either simulated sliver. See [BLOCKERS.md](BLOCKERS.md) for the full-catalog limitation.
+
+## Manual crop rotation
+
+The controls beside Zoom in and Zoom out are labeled Rotate left and Rotate right. Edge exercised touch and mouse input at 390 px, four turns returning to the starting geometry, inverse turns canceling, zoom preservation, new-image reset, and identifying a sideways Sol Ring after correction. The full matcher recognized the fixture. An OCR-only diagnostic returned no candidates on that same crop.
+
+verified with fixtures; phone untested
+
 ## Table boards and structured results
 
 Uploads and captures now scan automatically. Not a card discards false regions. The reviewed entry opens editing, while the X on its right removes that entry. Photo review uses the best matching printing ID when available. The saved Mountain stack now splits into two exposed title regions and one foreground Cavern of Souls. Partial cards may still need typed names.

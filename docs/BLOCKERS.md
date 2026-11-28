@@ -30,6 +30,10 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The local interpreter has headless OpenCV and an incomplete Tcl runtime. The desktop preview now uses SDL via pygame, exercised with fixture frames and keyboard events. No camera was opened.
 - The configured notification topic file is absent from the workspace. An ntfy POST needs that file. Its contents are never included in logs.
 
-## November 27 session recovery
+## RL filter experiment
 
-- The earlier item 1 specification for the RL filter experiment is missing from the available checkout and history. Resume once the filter target and intended evaluation are identified.
+- The specification is in `docs/RL_FILTERS_SPEC.md`. The NexiGo frame supplied eight usable alignments. Mountain failed the correlation threshold and High-Speed Hoverbike had no plausible warp.
+- The local corpus contains about 50,000 clean artwork descriptors. Only a small subset has retained source images. The A/C replay adds variants for catalog printings with local pixels. Full-catalog A/C coverage requires reacquiring the remaining source images.
+- The initial evaluation stopped on a NumPy allocation error before reaching the frozen suites. The retry uses one worker and compact label arrays.
+- The first exposed Mountain title strip fit collapsed to zero contrast. Its parameters are retained as an in-sample diagnostic. The second strip uses an unverified reference printing. Neither simulated sliver produced an exact OCR reading.
+- The RL flag defaults off. Partial-coverage arm A gained on same-frame leave-one-out and on simulated printings without a clean-printing loss, but the simulated board gain was one card at 200 px and neither smaller board width yielded a correct match. A/C covered 373 of 49,940 gallery printings. The full configuration remains unevaluated.

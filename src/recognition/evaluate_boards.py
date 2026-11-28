@@ -58,7 +58,7 @@ def assigned(expected, found, compare, threshold=0):
     return [(expected[i], found[j]) for j, i in matched.items()]
 
 
-def synthetic(prints, width, seed, wide=False):
+def synthetic(prints, width, seed, wide=False, photometric=None):
     rng = np.random.default_rng(seed)
     canvas_w, canvas_h = (960, 540) if wide else (width * 4, width * 3)
     offset = np.array([(canvas_w - width * 4) / 2, (canvas_h - width * 3) / 2])
@@ -71,6 +71,8 @@ def synthetic(prints, width, seed, wide=False):
     for i, (id_, name, *_) in enumerate(prints):
         path = ROOT / "data/card-images" / f"{id_}.jpg"
         rgb = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
+        if photometric is not None:
+            rgb = photometric(rgb, i)
         center = np.array([width * (1.3 + i * (1 - overlap)), height * (.92 + .18 * i)]) + offset
         theta = rng.uniform(-.16, .16)
         rotate = np.array([[math.cos(theta), -math.sin(theta)], [math.sin(theta), math.cos(theta)]])

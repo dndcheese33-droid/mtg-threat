@@ -761,3 +761,11 @@ The full earlier attachment suite also ranked the right name first in all 12 vie
 ## Separate Chain capture for exposed rules
 
 The Edge detector produced one tall combined contour for each of 15 composited overlaps made from three printed attachments. The existing overlap splitter found the visible-rules region in all 15. A live replay used a simulated stream of the saved composite and the real detector and OCR. Both Chain modes captured and identified the exposed Splinter Twin. A check of nine ordinary close-ups and the ten-box NexiGo board found no false rules split. Handheld iPhone behavior remains unverified. [Chain replay](../tests/check_chain_covered.py)
+
+## NexiGo photometric filter trial
+
+- In-sample: eight of ten crops passed ECC alignment. MSE decreased for all eight after fitting. The two in-sample title strips had no exact OCR reading.
+- Leave-one-out: top-5 was 5/8 for baseline, 8/8 for A, 6/8 for B and 8/8 for C. Fits for the test crop were excluded from each fold.
+- Held-out clean printings at 80/120/200 px: A top-5 was 40/40/39 out of 111 per width, up from 38/37/38. See the report for top-1 and latency.
+- Simulated held-out printings at 80/120/200 px: A top-5 was 46/45/44 out of 111 per width, up from 37/38/37. On simulated held-out boards of 12 cards per width, A reached 0/0/2, compared with 0/0/1. Neither simulated sliver was read exactly by OCR.
+- The default remains off. A/C cover 373 of the 49,940 gallery printings. The [experiment report](RL_FILTERS.md) has the complete comparison and the [per-item results](../results/rl_filters/evaluation-v1.json) preserve the frozen run.

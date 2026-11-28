@@ -44,5 +44,5 @@ Checked items have implementation/data artifacts in place. Runtime validation li
 
 ## Next
 
-1. Continue the RL filter experiment. Cap each fit, alignment, and evaluation item at 60 seconds and record timeouts in `docs/BLOCKERS.md`.
-2. After the experiment, add Rotate left and Rotate right controls to card scan review. Rematch at the selected orientation and preserve the crop geometry.
+1. [ ] Complete full-catalog A/C validation if the source images are available. The NexiGo offline trial is recorded in `docs/RL_FILTERS.md`. Keep the flag off.
+2. [x] Label and verify Rotate left and Rotate right in the Add Card Manually crop editor. The fixture replay covers geometry, zoom, and matching.

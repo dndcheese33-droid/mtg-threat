@@ -1,0 +1,218 @@
+{
+  "row2-fourth": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.020884,
+      "ssim": 0.59609
+    },
+    "blur": {
+      "mse": 0.0179133,
+      "ssim": 0.66423
+    },
+    "color_tone": {
+      "mse": 0.0045253,
+      "ssim": 0.74655
+    },
+    "illumination": {
+      "mse": 0.0044139,
+      "ssim": 0.74712
+    },
+    "haze": {
+      "mse": 0.0044041,
+      "ssim": 0.74743
+    },
+    "jpeg_proxy": {
+      "mse": 0.0043879,
+      "ssim": 0.74653
+    }
+  },
+  "row2-left": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0388817,
+      "ssim": 0.51444
+    },
+    "blur": {
+      "mse": 0.036754,
+      "ssim": 0.54188
+    },
+    "color_tone": {
+      "mse": 0.0202373,
+      "ssim": 0.59242
+    },
+    "illumination": {
+      "mse": 0.0181307,
+      "ssim": 0.59234
+    },
+    "haze": {
+      "mse": 0.0180001,
+      "ssim": 0.59166
+    },
+    "jpeg_proxy": {
+      "mse": 0.0178614,
+      "ssim": 0.5887
+    }
+  },
+  "row2-middle": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0176372,
+      "ssim": 0.72069
+    },
+    "blur": {
+      "mse": 0.0169744,
+      "ssim": 0.73994
+    },
+    "color_tone": {
+      "mse": 0.0045312,
+      "ssim": 0.78301
+    },
+    "illumination": {
+      "mse": 0.0043172,
+      "ssim": 0.78307
+    },
+    "haze": {
+      "mse": 0.0043109,
+      "ssim": 0.78257
+    },
+    "jpeg_proxy": {
+      "mse": 0.0042121,
+      "ssim": 0.78474
+    }
+  },
+  "row2-second": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0144207,
+      "ssim": 0.75814
+    },
+    "blur": {
+      "mse": 0.0144207,
+      "ssim": 0.75814
+    },
+    "color_tone": {
+      "mse": 0.0042895,
+      "ssim": 0.81111
+    },
+    "illumination": {
+      "mse": 0.003873,
+      "ssim": 0.81157
+    },
+    "haze": {
+      "mse": 0.0038604,
+      "ssim": 0.81111
+    },
+    "jpeg_proxy": {
+      "mse": 0.0038263,
+      "ssim": 0.81348
+    }
+  },
+  "stack-front": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0462324,
+      "ssim": 0.34025
+    },
+    "blur": {
+      "mse": 0.038122,
+      "ssim": 0.49666
+    },
+    "color_tone": {
+      "mse": 0.0025195,
+      "ssim": 0.68103
+    },
+    "illumination": {
+      "mse": 0.0023288,
+      "ssim": 0.68244
+    },
+    "haze": {
+      "mse": 0.0022733,
+      "ssim": 0.68241
+    },
+    "jpeg_proxy": {
+      "mse": 0.0022792,
+      "ssim": 0.68131
+    }
+  },
+  "top-left": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0454506,
+      "ssim": 0.5601
+    },
+    "blur": {
+      "mse": 0.0412409,
+      "ssim": 0.64293
+    },
+    "color_tone": {
+      "mse": 0.0058006,
+      "ssim": 0.8077
+    },
+    "illumination": {
+      "mse": 0.0054304,
+      "ssim": 0.80812
+    },
+    "haze": {
+      "mse": 0.0054248,
+      "ssim": 0.80776
+    },
+    "jpeg_proxy": {
+      "mse": 0.0053508,
+      "ssim": 0.81074
+    }
+  },
+  "top-middle": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0266888,
+      "ssim": 0.64036
+    },
+    "blur": {
+      "mse": 0.0232937,
+      "ssim": 0.70438
+    },
+    "color_tone": {
+      "mse": 0.0078624,
+      "ssim": 0.72236
+    },
+    "illumination": {
+      "mse": 0.0071909,
+      "ssim": 0.72333
+    },
+    "haze": {
+      "mse": 0.0071909,
+      "ssim": 0.72333
+    },
+    "jpeg_proxy": {
+      "mse": 0.007152,
+      "ssim": 0.72508
+    }
+  },
+  "top-right": {
+    "status": "fitted",
+    "before": {
+      "mse": 0.0262167,
+      "ssim": 0.63314
+    },
+    "blur": {
+      "mse": 0.0247072,
+      "ssim": 0.65874
+    },
+    "color_tone": {
+      "mse": 0.0070107,
+      "ssim": 0.73841
+    },
+    "illumination": {
+      "mse": 0.0062231,
+      "ssim": 0.74004
+    },
+    "haze": {
+      "mse": 0.0062231,
+      "ssim": 0.74002
+    },
+    "jpeg_proxy": {
+      "mse": 0.0061386,
+      "ssim": 0.74291
+    }
+  }
+}
