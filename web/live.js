@@ -31,7 +31,7 @@
     return detectorPromise;
   };
 
-  window.detectCardBoxes = async (frame, {current, adaptive = false} = {}) => {
+  window.detectCardBoxes = async (frame, {current} = {}) => {
     const {cv} = await loadDetector();
     if (current && !current()) return [];
     const reduced = document.createElement('canvas');
@@ -45,7 +45,7 @@
     const contours = new cv.MatVector();
     const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
     const closed = new cv.Mat(), sleeves = new cv.Mat(reduced.height, reduced.width, cv.CV_8UC1);
-    const boxes = [], rawBoxes = [], sleeveBoxes = [], darkBoxes = [], adaptiveBoxes = [];
+    const boxes = [], rawBoxes = [], sleeveBoxes = [], darkBoxes = [];
     const frameArea = reduced.width * reduced.height;
     function collect(mask, target, sleevePass = false, darkPass = false) {
       cv.findContours(mask, contours, hierarchy, sleevePass ? cv.RETR_EXTERNAL : cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
@@ -91,14 +91,6 @@
       }
       cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel, new cv.Point(-1, -1), 2);
       collect(closed, sleeveBoxes, true);
-      if (adaptive) {
-        // Local thresholding inspired by tmikonen/magic_card_detector (MIT).
-        const blockSize = 1 + 2 * Math.floor(Math.min(reduced.width, reduced.height) / 20);
-        if (blockSize >= 3) {
-          cv.adaptiveThreshold(gray, sleeves, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, blockSize, 10);
-          collect(sleeves, adaptiveBoxes);
-        }
-      }
       if (sleeveBoxes.length >= 4) {
         cv.threshold(gray, sleeves, 90, 255, cv.THRESH_BINARY_INV);
         cv.morphologyEx(sleeves, closed, cv.MORPH_CLOSE, kernel);
@@ -118,7 +110,7 @@
         .filter(box => area(box) >= typical * .54 && area(box) <= typical * 1.7)
         .sort(bySize)];
     }
-    for (const box of [...ordered, ...adaptiveBoxes.sort(bySize)]) {
+    for (const box of ordered) {
       const [x, y, width, height] = box;
       const nested = distinct.some(([left, top, w, h]) => {
         const overlapWidth = Math.max(0, Math.min(left + w, x + width) - Math.max(left, x));

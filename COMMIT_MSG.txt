@@ -1,1 +1,1 @@
-Add experimental CNNscan and Partscan and move the crop discard action
+Restore the original Auto Mass Scan box detector

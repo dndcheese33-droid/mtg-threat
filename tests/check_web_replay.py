@@ -242,7 +242,7 @@ with sync_playwright() as p:
         const cuts = index === 1 ? [[.08, .12, .26, .70], [.54, .12, .26, .70]] :
           index === 0 || index === 2 ? [[.39, .12, .12, .70]] : [[.72, .12, .24, .70]];
         for (const box of cuts) box.sample = index;
-        window.burstSamples.push({count: cuts.length, marker: marker(image), adaptive: options?.adaptive === true});
+        window.burstSamples.push({count: cuts.length, marker: marker(image)});
         return cuts;
       };
       window.splitVisibleCards = async (_, box) => [box];
@@ -272,7 +272,6 @@ with sync_playwright() as p:
     assert not page.evaluate("window.burstDetectionStartedInCamera")
     assert page.evaluate("window.previewProbes") == 1
     assert 4 <= len(samples) <= 8, samples
-    assert all(sample["adaptive"] for sample in samples), samples
     assert [sample["count"] for sample in samples] == [1, 2, *([1] * (len(samples) - 2))], samples
     assert len({sample["marker"] for sample in samples}) >= 2, samples
     assert reviewed_markers == [
