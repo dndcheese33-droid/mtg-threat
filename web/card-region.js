@@ -130,7 +130,8 @@
         partial: region.partial, stackFace: region.stackFace, stackInverted: region.stackInverted,
       });
     };
-    return {frame: crop, box: map(box), fallback: fallback && map(fallback)};
+    return {frame: crop, box: map(box), fallback: fallback && map(fallback),
+      sourcePoint: ([u, v]) => [left + u * width, top + v * height]};
   }
 
   window.cardRegion = {looksWhole, panelOf, expand, capture};

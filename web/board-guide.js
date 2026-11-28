@@ -152,5 +152,26 @@
     return Object.assign(mapped, {quad, partial: box.partial});
   }
 
-  window.boardGuide = {targets, cardAt, registration, projectBox, center, inside, iou, area, intersection};
+  async function transferCrop(box, source, anchor, board, placement) {
+    const {cv} = await window.cardVision();
+    const points = (region, frame) => window.cardOutline(region, frame.width, frame.height)
+      .flatMap(([x, y]) => [x / frame.width, y / frame.height]);
+    const from = cv.matFromArray(4, 1, cv.CV_32FC2, points(anchor, source));
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, points(placement, board));
+    let matrix;
+    try {
+      matrix = cv.getPerspectiveTransform(from, to);
+      const [a, b, c, d, e, f, g, h] = matrix.data64F;
+      return projectBox(box, ([x, y]) => {
+        const divisor = g * x + h * y + 1;
+        return [(a * x + b * y + c) / divisor, (d * x + e * y + f) / divisor];
+      });
+    } finally {
+      from.delete();
+      to.delete();
+      matrix?.delete();
+    }
+  }
+
+  window.boardGuide = {targets, cardAt, registration, projectBox, transferCrop, center, inside, iou, area, intersection};
 })();

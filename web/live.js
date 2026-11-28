@@ -615,7 +615,8 @@
       if (!merged.name && !bbox.stackFace && lead && merged.candidates[0]?.name === lead.name &&
           await window.confirmCardThroughGlare(oriented, primary).catch(() => false)) merged.name = lead.name;
       if (quick) {
-        if (!merged.name && !merged.candidates[0]?.tokenId &&
+        if (bbox.stackFace && !merged.name) merged = await corroborateStackFace(oriented, catalog, merged);
+        if (!merged.name && !merged.stackLand && !merged.candidates[0]?.tokenId &&
             Math.min(bbox[2] * frame.width, bbox[3] * frame.height) >= 120) {
           const shortlist = new Set(merged.candidates.filter(item => !item.tokenId).map(item => item.name));
           if (shortlist.size > 1) merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged, shortlist);

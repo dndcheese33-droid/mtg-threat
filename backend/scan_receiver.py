@@ -117,10 +117,20 @@ def main():
     import uvicorn
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="auto", help="IPv4 address, or auto for the default network adapter")
+    parser.add_argument("--host", default="127.0.0.1", help="IPv4 address, or auto for the default network adapter")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--site", help="HTTPS iTyrant page for a phone pairing QR code")
+    parser.add_argument("--import-file", type=Path, help="Import a scan file received through a share app or USB")
     args = parser.parse_args()
+    if args.import_file:
+        try:
+            if args.import_file.stat().st_size > MAX_EXPORT_BYTES:
+                raise ValueError("The scan exceeds 100 MB")
+            receipt = store_export(args.import_file.read_bytes(), INBOX)
+        except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
+            parser.error(str(error))
+        print(f"Saved {receipt['cards']} scan entries and {receipt['frames']} labeled frames to {INBOX}. Receipt {receipt['id']}.")
+        return
     host = str(IPv4Address(local_address() if args.host == "auto" else args.host))
     if host == "0.0.0.0":
         parser.error("Choose the computer's Wi-Fi or loopback address")

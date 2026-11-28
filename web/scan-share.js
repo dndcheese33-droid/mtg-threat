@@ -80,5 +80,12 @@
     });
   }
 
-  window.scanShare = {pairingLink, savePairing, send};
+  function shareableFile(bundle) {
+    const content = JSON.stringify(bundle) + '\n';
+    if (new Blob([content]).size > 100_000_000) throw new Error('The scan file is too large.');
+    // Plain text is a file type supported by iPhone's share sheet. The body is the original JSON.
+    return new File([content], 'ityrant-reviewed-scan.txt', {type: 'text/plain'});
+  }
+
+  window.scanShare = {pairingLink, savePairing, send, shareableFile};
 })();
