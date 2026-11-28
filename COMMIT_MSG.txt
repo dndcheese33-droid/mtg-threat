@@ -1,1 +1,1 @@
-Speed up guided capture and preserve distinct card boxes
+Guide scans in card order and read saved close-ups automatically

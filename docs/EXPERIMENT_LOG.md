@@ -911,3 +911,13 @@ Desktop Edge replayed ten simulated development crops built from two indexed Con
 The shifted Deadeye Navigator crop moved from second to first. Both guided Deadeye Navigator crops with shifted corners stayed in review. Construct was the first suggestion on three of four attached-token crops in both arms. The fourth attachment still needs manual review. The timing comparison simulates OCR wait and uses desktop Edge.
 
 The duplicate fixture started with separate boxes mislabeled as The Reality Chip and a third repeat of the actual card's outline. Cleanup kept both distinct boxes, removed the weaker repeat, and supported undo and correction to Construct. The area capture fixture kept two detected cards even after registration failed. Edge also verified that an exact token title can be offered as a review choice, and that ordinary guided review hides the training-data download.
+
+## Ordered close-ups and reviewed phone data
+
+The first iPhone export contained one labeled board photo with seven confirmed names and one rejected region. It recorded Krark-Clan Ironworks initially suggested as Persistent Petitioners and Crystal Vein initially suggested as Blitz Leech. Summaries 2 and 3 contained 17 and 16 entries. Both contained Construct, Crystal Vein, and two Encroaching Mycosynth entries. The only difference was one Sol Ring. The files are stored under the ignored scan-export cache, and the labeled photo was imported as development and training data.
+
+On that photo, the previous detector returned a 142 × 67 px rules panel for Encroaching Mycosynth. The new border pass proposed a 183 × 258 px region around the same card and tested it before the original panel. The recovered crop was still unresolved in the cached desktop OCR replay. On the same photo, Krark-Clan Ironworks was the top artwork suggestion with the reviewed corners. Crystal Vein remained unresolved. These are development observations from a single board.
+
+Sharpening a hand-cropped Crystal Vein title produced a near match. Applying the same treatment to the automatically located title did not recover the name, so that OCR variant was removed.
+
+Edge replay uses shuffled detections to check left-to-right clarification, a tapped missing card with failed registration, a close-up with no detector box, automatic text reading off the capture path, and the captured crop opening in Adjust edges. An overlapping-box regression checks that an Encroaching Mycosynth text panel is removed while its full box and other physically distinct cards remain available.

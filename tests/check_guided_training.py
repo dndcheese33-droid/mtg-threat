@@ -189,26 +189,35 @@ def guide(browser, mode="auto"):
 def duplicate_boxes(browser):
     page = page_for(browser)
     page.evaluate("""() => {
-      const boxes = [[.34,.18,.27,.60], [.55,.27,.27,.60], [.554,.275,.27,.60]];
-      const scores = [.93, .98, .89];
+      const full = [.04,.49,.16,.37];
+      const panel = Object.assign([.054,.70,.13,.12], {partial: 'visible-rules'});
+      const boxes = [[.34,.18,.27,.60], [.55,.27,.27,.60], [.554,.275,.27,.60], full, panel];
+      const scores = [.93, .98, .89, .85, .96];
       window.detectBoardPhotoBoxes = async () => boxes;
       window.splitVisibleCards = async (_, box) => [box];
       window.orientBoardFrame = (frame, boxes) => ({frame, boxes});
-      window.recognizeCardBox = async (_, box) => ({name: 'The Reality Chip',
-        candidates: [{name: 'The Reality Chip', score: scores[boxes.indexOf(box)]}]});
+      window.recognizeCardBox = async (_, box) => {
+        const name = box === full || box === panel ? 'Encroaching Mycosynth' : 'The Reality Chip';
+        return {name, candidates: [{name, score: scores[boxes.indexOf(box)]}]};
+      };
     }""")
     payload = base64.b64decode(pictures()[0].split(",", 1)[1])
     page.locator("#upload").set_input_files({"name": "overlapping-scan.jpg", "mimeType": "image/jpeg", "buffer": payload})
     cleanup = page.get_by_role("button", name="Remove duplicate boxes", exact=True)
     chip = page.get_by_role("button", name="Open The Reality Chip from scan", exact=True)
+    mycosynth = page.get_by_role("button", name="Open Encroaching Mycosynth from scan", exact=True)
     expect(cleanup).to_be_visible()
     expect(chip).to_have_count(3)
+    expect(mycosynth).to_have_count(2)
     cleanup.tap()
     expect(chip).to_have_count(2)
+    expect(mycosynth).to_have_count(1)
+    assert mycosynth.evaluate("box => parseFloat(box.style.height)") == 37
     assert chip.evaluate_all("boxes => boxes.map(box => parseFloat(box.style.left))") == [34, 55]
     undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
     undo.tap()
     expect(chip).to_have_count(3)
+    expect(mycosynth).to_have_count(2)
     cleanup.tap()
     chip.first.press("Enter")
     typed = page.get_by_role("combobox", name="Enter another card name", exact=True)
@@ -216,7 +225,9 @@ def duplicate_boxes(browser):
     typed.press("Enter")
     expect(page.get_by_role("button", name="Open Construct (token) from scan", exact=True)).to_be_visible()
     expect(chip).to_have_count(1)
-    assert page.locator("#cards").input_value().splitlines() == ["Construct (token)", "The Reality Chip"]
+    assert sorted(page.locator("#cards").input_value().splitlines()) == [
+        "Construct (token)", "Encroaching Mycosynth", "The Reality Chip",
+    ]
     page.close()
 
 

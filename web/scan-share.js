@@ -20,8 +20,11 @@
       history.replaceState(history.state, '', location.pathname + location.search);
       try { readPairing(paired); return paired; } catch (_) { /* Keep the saved link. */ }
     }
-    try { return localStorage.getItem(pairingKey) || ''; }
-    catch (_) { return ''; }
+    try {
+      const saved = localStorage.getItem(pairingKey) || '';
+      if (saved) readPairing(saved);
+      return saved;
+    } catch (_) { return ''; }
   }
 
   function savePairing(value) {

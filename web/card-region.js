@@ -130,8 +130,7 @@
         partial: region.partial, stackFace: region.stackFace, stackInverted: region.stackInverted,
       });
     };
-    const localBox = map(box);
-    return {frame: crop, box: localBox, initialBox: localBox, fallback: fallback && map(fallback)};
+    return {frame: crop, box: map(box), fallback: fallback && map(fallback)};
   }
 
   window.cardRegion = {looksWhole, panelOf, expand, capture};

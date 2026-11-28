@@ -71,3 +71,5 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 - The combined `tests/check_web_replay.py` run reached the 60-second limit and was skipped. Its capture, saved-photo, upload, review, and table checks completed in separate runs.
 
 - One of four simulated attached Construct crops still missed the token in artwork matching. The user's phone scene and exact printing have yet to be replayed. Different boxes stay available for correction.
+- Crystal Vein stayed unresolved in the saved iPhone board replay with the corrected corners. Its latest exports show the final label. Those summaries contain no images to replay for that scan.
+- Direct phone transfer is paused at the user's request. The temporary Wi-Fi receiver is stopped. The encrypted save and receipt passed in Edge.
