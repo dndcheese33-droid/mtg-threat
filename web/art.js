@@ -79,7 +79,8 @@
   const decodeBytes = hex => Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16));
   const decode = ([name, hex, penalty = 0, printId]) => {
     const bytes = decodeBytes(hex);
-    return [name, bytes, penalty, printId, bytes.length >= 52 ? hashWords(bytes) : null];
+    const face = window.MTG_SCAN_TYPES?.faceVectors?.[printId]?.[hex.slice(0, 24)];
+    return [name, bytes, penalty, printId, bytes.length >= 52 ? hashWords(bytes) : null, face];
   };
   function loadIndex(expanded) {
     const key = expanded ? 'MTG_AUG_ROWS' : 'MTG_ART_ROWS';
@@ -103,17 +104,27 @@
     }
     return indexes.get(key);
   }
+  const scopedIndexes = new WeakMap();
+  function scopedEntries(entries, model, token = false) {
+    if (!model) return entries;
+    if (!scopedIndexes.has(entries)) scopedIndexes.set(entries, new WeakMap());
+    const scoped = scopedIndexes.get(entries);
+    if (!scoped.has(model)) scoped.set(model, entries.filter(([name, , , id, , face]) =>
+      token ? model.tokens.has(id) : model.includesArtwork(name, face)));
+    return scoped.get(model);
+  }
   window.prepareCardArtwork = () => loadIndex(false);
-  window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false, query = descriptor(image)) => {
-    const entries = await loadIndex(expanded);
+  window.matchCardArtwork = async (image, expanded = false, checkFullBleed = false, query = descriptor(image), model) => {
+    const entries = scopedEntries(await loadIndex(expanded), model);
     let ranked = artworkRanks(query, entries);
     if (expanded) return ranked;
-    if (checkFullBleed && (ranked[0]?.score || 0) < .87) {
+    if (checkFullBleed && (!model || model.names.has('Island')) && (ranked[0]?.score || 0) < .87) {
       const land = fullArtLand(image, ranked);
-      if (land) ranked = [land, ...ranked.filter(item => item.name !== land.name)].slice(0, 15);
+      if (land && (!model || model.names.has(land.name))) ranked = [land, ...ranked.filter(item => item.name !== land.name)].slice(0, 15);
     }
     const printing = fullArtPrinting(image, ranked[0]);
-    return printing ? [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
+    return printing && (!model || model.names.has(printing.name)) ?
+      [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
   };
   function artworkRanks(query, entries, shortlist) {
     if (!entries.length || query.length < 52) return [];
@@ -140,8 +151,8 @@
     }
     return best;
   }
-  window.matchArtworkViews = async (views, shortlist) => {
-    const index = await loadIndex(false);
+  window.matchArtworkViews = async (views, shortlist, model) => {
+    const index = scopedEntries(await loadIndex(false), model);
     const entries = shortlist ? index.filter(([name]) => shortlist.has(name)) : index;
     const leaders = new Map();
     for (const [image, penalty] of views) {
@@ -155,9 +166,9 @@
     return [...leaders.values()].sort((a, b) => b.score - a.score).slice(0, 2);
   };
   let tokenIndex;
-  window.matchTokenArtwork = (image, query = descriptor(image)) => {
+  window.matchTokenArtwork = (image, query = descriptor(image), model) => {
     tokenIndex ??= (window.MTG_TOKEN_ART || []).map(decode);
-    return artworkRanks(query, tokenIndex).map(({name, score, printId}) =>
+    return artworkRanks(query, scopedEntries(tokenIndex, model, true)).map(({name, score, printId}) =>
       ({name, score, art: score, tokenId: printId}));
   };
   let basicLandIndex;
@@ -331,15 +342,15 @@
     } catch (_) { return []; }
     finally { clearTimeout(timer); }
   };
-  window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr) => {
+  window.matchCard = async (image, catalog, ocr = true, sleeveCrop = false, expanded = ocr, model) => {
     const query = descriptor(image);
-    let artwork = await window.matchCardArtwork(image, false, ocr, query);
-    const tokens = window.matchTokenArtwork(image, query);
+    let artwork = await window.matchCardArtwork(image, false, ocr, query, model);
+    const tokens = window.matchTokenArtwork(image, query, model);
     // Keep the live pass on the compact index. Capture and uploads can check
     // difficult synthetic views when the clean artwork score is inconclusive.
     if (expanded && !(artwork[0]?.score >= .80 && artwork[0].score - (artwork[1]?.score || 0) >= .025)) {
       const merged = new Map(artwork.map(item => [item.name, item]));
-      for (const item of await window.matchCardArtwork(image, true, false, query)) {
+      for (const item of await window.matchCardArtwork(image, true, false, query, model)) {
         const prior = merged.get(item.name);
         if (!prior || prior.score < item.score) merged.set(item.name, {...item, printId: item.printId || prior?.printId});
       }
@@ -362,7 +373,7 @@
       .map(item => item.name));
     for (const item of artwork.slice(0, 5)) if (!item.printId) shortlist.add(item.name);
     if (shortlist.size) {
-      for (const item of artworkRanks(query, await loadIndex(false), shortlist)) {
+      for (const item of artworkRanks(query, scopedEntries(await loadIndex(false), model), shortlist)) {
         const prior = artScores.get(item.name);
         if (!prior || item.score >= prior.score) artScores.set(item.name, item);
         else if (!prior.printId) artScores.set(item.name, {...prior, printId: item.printId});

@@ -16,17 +16,20 @@
     x >= box[0] - padding && x <= box[0] + box[2] + padding &&
     y >= box[1] - padding && y <= box[1] + box[3] + padding;
 
-  function targets(cards) {
-    const pending = cards.filter(card => !card.name && !card.skipped)
-      .map(card => ({card, box: card.box, center: center(card.box)}))
-      .sort((a, b) => a.center[1] - b.center[1]);
+  function rows(boxes) {
     const rows = [];
-    for (const step of pending) {
+    for (const box of [...boxes].sort((a, b) => center(a)[1] - center(b)[1])) {
       const row = rows.at(-1);
-      if (row && step.center[1] - row[0].center[1] <= .42 * Math.max(step.box[3], row[0].box[3])) row.push(step);
-      else rows.push([step]);
+      if (row && center(box)[1] - center(row[0])[1] <= .42 * Math.max(box[3], row[0][3])) row.push(box);
+      else rows.push([box]);
     }
-    return rows.flatMap(row => row.sort((a, b) => a.center[0] - b.center[0]));
+    return rows.map(row => row.sort((a, b) => center(a)[0] - center(b)[0]));
+  }
+
+  function targets(cards) {
+    const pending = new Map(cards.filter(card => (!card.name || card.autoGraveyard) && !card.skipped)
+      .map(card => [card.box, card]));
+    return rows([...pending.keys()]).flat().map(box => ({card: pending.get(box), box}));
   }
 
   function cardAt(frame, cards, [x, y]) {
@@ -173,5 +176,5 @@
     }
   }
 
-  window.boardGuide = {targets, cardAt, registration, projectBox, transferCrop, center, inside, iou, area, intersection};
+  window.boardGuide = {targets, rows, cardAt, registration, projectBox, transferCrop, center, inside, iou, area, intersection};
 })();

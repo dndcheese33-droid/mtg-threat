@@ -2,7 +2,7 @@
 import argparse
 import base64
 import json
-from math import hypot, isclose
+from math import isclose
 import re
 from pathlib import Path
 
@@ -442,16 +442,13 @@ with sync_playwright() as p:
     assert all("/normal/" in url for url in guess_page.locator(".choices img").evaluate_all(
         "images => images.map(image => image.src)"))
     assert crop.bounding_box()["x"] < guess_page.locator(".choices").bounding_box()["x"]
-    def assert_scan_label(label, edge_start, edge_end):
+    def assert_scan_label(label):
         actual = guess_page.evaluate("label => window.scanLabels.filter(item => item.label === label).at(-1)?.transform", label)
-        x, y = [fraction * extent for fraction, extent in zip(edge_start, board.size)]
-        right, bottom = [fraction * extent for fraction, extent in zip(edge_end, board.size)]
-        length = hypot(right - x, bottom - y)
-        expected = [(right - x) / length, (bottom - y) / length, x, y]
+        width, height = board.size
+        expected = [1, 0, .10 * width, max(0, .10 * height - max(14, int(width / 70 + .5)) - 8)]
         assert actual and all(isclose(value, target, abs_tol=.01) for value, target in zip(actual, expected)), (label, actual, expected)
 
-    top_left, top_right, bottom_right, bottom_left = (.16, .1), (.36, .17), (.31, .6), (.10, .54)
-    assert_scan_label("Best guess: Sol Ring", top_left, top_right)
+    assert_scan_label("Best guess: Sol Ring")
     original_crop = crop.evaluate("canvas => canvas.toDataURL()")
     rotate = guess_page.get_by_role("button", name="Rotate and rematch", exact=True)
     rotate.click()
@@ -460,14 +457,14 @@ with sync_playwright() as p:
     assert crop.get_attribute("height") == "360"
     assert crop.evaluate("canvas => canvas.toDataURL()") != original_crop
     assert guess_page.locator("#reviewed-list li").count() == 0
-    assert_scan_label("Best guess: Arcane Signet", bottom_left, top_left)
+    assert_scan_label("Best guess: Arcane Signet")
     guess_page.evaluate("window.scanLabels.length = 0")
     rotate.click()
     guess_page.get_by_role("heading", name="Best guess: Sol Ring").wait_for()
     assert crop.get_attribute("width") == "360"
     assert crop.get_attribute("height") == "504"
     assert guess_page.evaluate("window.rematched") == [[504, 360, True], [360, 504, True]]
-    assert_scan_label("Best guess: Sol Ring", bottom_right, bottom_left)
+    assert_scan_label("Best guess: Sol Ring")
     assert guess_page.get_by_role("button", name="Use typed name", exact=True).count() == 0
     assert guess_page.get_by_role("button", name="Not a card", exact=True).is_visible()
     manual_name.fill("Arcane Sign")
@@ -490,7 +487,7 @@ with sync_playwright() as p:
     click_frozen_region(guess_page, .2, .35)
     guess_page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
     assert signet_box.get_attribute("aria-current") == "true"
-    assert_scan_label("Arcane Signet", bottom_right, bottom_left)
+    assert_scan_label("Arcane Signet")
     guess_page.set_viewport_size({"width": 390, "height": 844})
     quantity = guess_page.get_by_label("Quantity", exact=True)
     assert quantity.input_value() == "1"

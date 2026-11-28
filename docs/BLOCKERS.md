@@ -72,4 +72,6 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 
 - One of four simulated attached Construct crops still missed the token in artwork matching. The user's phone scene and exact printing have yet to be replayed. Different boxes stay available for correction.
 - Crystal Vein stayed unresolved in the saved iPhone board replay with the corrected corners. Its latest exports show the final label. Those summaries contain no images to replay for that scan.
-- Direct phone transfer is paused at the user's request. The temporary Wi-Fi receiver is stopped. The encrypted save and receipt passed in Edge.
+- The four battlefield galleries default off. On six labeled crops from the saved iPhone board, top five stayed at 3/6 and median desktop matching time increased from 170 ms to 275 ms.
+- Lower-corner repair handled the simulated error. None of the seven archived board photos triggered it. The current lower-corner issue still needs a new labeled phone example to measure.
+- Native scan sharing and the file import passed in Edge. The iPhone still needs to confirm pairing and send a real file. The project receiver is stopped.

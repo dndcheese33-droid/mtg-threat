@@ -11,6 +11,8 @@ import sys
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
+from check_manual_crop import move_handle
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/recognition"))
@@ -26,7 +28,7 @@ def jpeg(image):
     return "data:image/jpeg;base64," + base64.b64encode(data.getvalue()).decode("ascii")
 
 
-def pictures():
+def pictures(right=RIGHT):
     image = Image.new("RGB", (1000, 600), "#58665f")
     draw = ImageDraw.Draw(image)
     rng = Random(116)
@@ -42,7 +44,7 @@ def pictures():
         with Image.open(local) as card:
             image.paste(card.convert("RGB").resize((round(width * 1000), round(height * 600))),
                         (round(x * 1000), round(y * 600)))
-    return [jpeg(image), jpeg(image.crop(RIGHT).resize(image.size))]
+    return [jpeg(image), jpeg(image.crop(right).resize(image.size))]
 
 
 def page_for(browser):
@@ -54,7 +56,8 @@ def page_for(browser):
 
 
 def guide(browser, mode="auto"):
-    manual = mode in {"manual", "no-outline", "missing"}
+    manual = mode in {"manual", "no-outline", "missing", "adjust"}
+    right = [470, 108, 970, 408] if mode == "adjust" else RIGHT
     page = page_for(browser)
     page.evaluate("""async ({images, boxes, right, mode, manual}) => {
       const [wide, zoom] = await Promise.all(images.map(async url => {
@@ -90,6 +93,10 @@ def guide(browser, mode="auto"):
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async (frame, box, catalog, ocr, expanded, turns, options) => {
         window.guidedIDCalls.push({quick: options?.quick, expanded});
+        if (mode === 'adjust' && box.partial === 'visible-rules') {
+          window.adjustedFixture = [...box];
+          return {name: 'The Reality Chip', candidates: [{name: 'The Reality Chip', rulesConfirmed: true, score: .97}]};
+        }
         if (mode === 'missing') {
           const token = !options?.quick && catalog.find(entry => entry.name === 'Construct' && entry.tokenId);
           return token ? {name: token.name, candidates: [{name: token.name, title: 1, score: .91}]} : {name: '', candidates: []};
@@ -123,9 +130,9 @@ def guide(browser, mode="auto"):
         }, 100);
         return stream;
       };
-    }""", {"images": pictures(), "boxes": QUADS, "right": RIGHT, "mode": mode, "manual": manual})
+    }""", {"images": pictures(right), "boxes": QUADS, "right": right, "mode": mode, "manual": manual})
     center = page.evaluate("window.registeredCenter")
-    assert center and abs(center[0] - .72) < .05 and abs(center[1] - .332) < .05, center
+    assert center and abs(center[0] - .72) < .05 and abs(center[1] - (right[1] + right[3]) / 1200) < .05, center
     expect(page.locator("#scan-matcher")).to_have_count(0)
     expect(page.locator("#scan-detector")).to_have_count(0)
     page.get_by_role("button", name="Scan board", exact=True).tap()
@@ -179,6 +186,25 @@ def guide(browser, mode="auto"):
     page.get_by_role("button", name="Adjust edges", exact=True).tap()
     source = page.locator("#manual-crop canvas.crop-source")
     assert int(source.get_attribute("width")) < 900
+    if mode == "adjust":
+        before = linked.evaluate("el => [parseFloat(el.style.top), parseFloat(el.style.height)]")
+        layer = page.get_by_role("group", name="Card corners")
+        layer.scroll_into_view_if_needed()
+        corners = layer.get_by_role("button").evaluate_all("""buttons => buttons.map(button =>
+          [parseFloat(button.style.left) / 100, parseFloat(button.style.top) / 100])""")
+        for i in (0, 1):
+            x, top = corners[i]
+            bottom = corners[3 - i][1]
+            move_handle(page, layer, layer.get_by_role("button").nth(i), (x, top + .62 * (bottom - top)))
+        page.get_by_role("button", name="Scan rules text", exact=True).tap()
+        chip = page.get_by_role("button", name="Open The Reality Chip from scan", exact=True)
+        expect(chip).to_be_visible()
+        top, height = chip.evaluate("el => [parseFloat(el.style.top), parseFloat(el.style.height)]")
+        assert top > before[0] + before[1] * .5 and height < before[1] * .55, (
+            before, top, height, corners, page.evaluate("window.adjustedFixture"))
+        assert sorted(page.locator("#cards").input_value().splitlines()) == ["Sol Ring", "The Reality Chip"]
+        page.close()
+        return
     page.get_by_role("button", name="Cancel", exact=True).tap()
     assert sorted(page.locator("#cards").input_value().splitlines()) == ["Arcane Signet", "Sol Ring"]
     expect(page.get_by_role("button", name="Download training data", exact=True)).to_be_hidden()
@@ -386,6 +412,7 @@ def video(browser, record=False):
 
 def main():
     checks = {"guide": guide, "guide-manual": lambda browser: guide(browser, "manual"),
+              "guide-adjust": lambda browser: guide(browser, "adjust"),
               "guide-uncertain": lambda browser: guide(browser, "uncertain"),
               "guide-no-outline": lambda browser: guide(browser, "no-outline"),
               "guide-missing": lambda browser: guide(browser, "missing"), "duplicates": duplicate_boxes,

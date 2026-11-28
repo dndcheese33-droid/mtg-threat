@@ -18,7 +18,7 @@ import uvicorn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from backend.scan_receiver import create_receiver
+from backend.scan_receiver import create_receiver, store_export
 
 
 def main():
@@ -65,12 +65,34 @@ def main():
                 export = json.loads(file.read_bytes())
                 assert export["summary"]["cards"][0]["name"] == "Sol Ring"
                 assert export["training"]["frames"][0]["annotations"][0]["name"] == "Sol Ring"
+                page.evaluate("""() => {
+                  navigator.canShare = ({files}) => files.length === 1 && files[0].type === 'text/plain';
+                  navigator.share = async ({files}) => {
+                    window.sharedScan = {name: files[0].name, body: await files[0].text()};
+                  };
+                }""")
+                page.get_by_role("button", name="Share or save scan file", exact=True).tap()
+                page.get_by_role("button", name="Open share menu", exact=True).tap()
+                page.wait_for_function("window.sharedScan")
+                shared = page.evaluate("window.sharedScan")
+                assert shared["name"] == "ityrant-reviewed-scan.txt"
+                bundle = json.loads(shared["body"])
+                assert bundle["summary"] == export["summary"]
+                assert bundle["training"]["frames"] == export["training"]["frames"]
+                shared_inbox = Path(directory) / "shared"
+                store_export(shared["body"].encode("utf-8"), shared_inbox)
+                assert len(list(shared_inbox.glob("*.json"))) == 1
+                with page.expect_download() as wait:
+                    page.get_by_role("button", name="Save scan file", exact=True).tap()
+                assert wait.value.suggested_filename == shared["name"]
+                page.get_by_role("button", name="Remove Sol Ring", exact=True).tap()
+                assert page.locator("#prepared-scan-file").evaluate("section => section.hidden")
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             finally:
                 browser.close()
                 receiver.should_exit = True
                 thread.join(timeout=5)
-    print("Secure-page scan transfer saved both the summary and labeled frame.", flush=True)
+    print("The paired receiver, system share menu and file download preserved the labels and images.", flush=True)
 
 
 if __name__ == "__main__":

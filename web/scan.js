@@ -73,8 +73,8 @@
   function rankTitle(raw, confidence, catalog) {
     const query = normalize(raw);
     if (query.length < 3) return [];
-    const ranked = catalog.map(({name}) => {
-      const score = Math.max(...[name, ...name.split(' // ')].map(variant => {
+    const ranked = catalog.map(({name, titleVariants}) => {
+      const score = Math.max(...(titleVariants || [name, ...name.split(' // ')]).map(variant => {
         const key = normalize(variant);
         return 1 - distance(query, key) / Math.max(query.length, key.length);
       }));
@@ -273,7 +273,9 @@
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
     if (rules) {
-      const attachments = partial ? await attachmentCandidates(data.text, data.confidence).catch(() => []) : [];
+      const names = partial ? new Set(catalog.map(card => card.name)) : null;
+      const attachments = partial ? (await attachmentCandidates(data.text, data.confidence).catch(() => []))
+        .filter(item => names.has(item.name)) : [];
       let oracle = [];
       if (!attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
         oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,

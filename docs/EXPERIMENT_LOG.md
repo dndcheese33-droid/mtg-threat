@@ -921,3 +921,28 @@ On that photo, the previous detector returned a 142 × 67 px rules panel for Enc
 Sharpening a hand-cropped Crystal Vein title produced a near match. Applying the same treatment to the automatically located title did not recover the name, so that OCR variant was removed.
 
 Edge replay uses shuffled detections to check left-to-right clarification, a tapped missing card with failed registration, a close-up with no detector box, automatic text reading off the capture path, and the captured crop opening in Adjust edges. An overlapping-box regression checks that an Encroaching Mycosynth text panel is removed while its full box and other physically distinct cards remain available.
+
+## Board-section galleries and lower-edge repair
+
+The existing artwork and OCR engines use five separate reference galleries built from the local Scryfall snapshot. The 209,406-byte type asset also distinguishes artwork for faces of different types that share a print ID. The browser looks for the top and bottom card rows, routes ordinary regions between them to the middle gallery, and checks whether an exposed text panel protrudes below another card. A side pile enters graveyard clarification when it has two exposed title strips and a front face to the left or right of the middle play area. When two piles qualify, use the manual graveyard option.
+
+| Gallery | Commander catalog names | Token faces |
+|---|---:|---:|
+| Upper | 18,259 | 1,340 |
+| Lower and land pile | 1,235 | 5 |
+| Middle | 5,465 | 351 |
+| Attached | 1,892 | 15 |
+| Graveyard | 32,643 | 0 |
+
+An earlier in-sample development diagnostic removed all 7,100 spell-only names, covering 10,880 of 50,293 artwork vectors. On 16 saved phone and NexiGo crops, first suggestions stayed at 8/16 and top five rose from 10/16 to 11/16. This diagnostic tested a blanket filter. Section matching uses the observed rows, includes cipher and haunt in the attachment gallery, and retains general matching where needed.
+
+| In-sample quick matching, six whole reviewed crops from one saved iPhone frame | Standard | Section galleries with fallback |
+|---|---:|---:|
+| Top one | 2/6 | 2/6 |
+| Top five | 3/6 | 3/6 |
+| Correct automatic names | 0/6 | 0/6 |
+| Median matching latency in desktop Edge | 170 ms | 275 ms |
+
+The crops used human-reviewed corners. The test used row positions for routing and did not invoke OCR. Crystal Vein remained unresolved. With the same ranking and higher latency, the battlefield galleries remain opt-in. On simulated visible title strips, OCR ranked Counterspell and Demonic Tutor first in the graveyard gallery and automatically named Counterspell.
+
+In a simulated lower-corner error, the border check pulled both bottom corners in to the drawn sides and preserved the top. It preserved true perspective when the original lower edges were visible. On the seven in-sample archived board photos, including NexiGo and OneLand, the conservative rule made no edits. Both arms matched the same 33 complete card outlines. The linked-crop replay moved a full-card outline to the newly reviewed Reality Chip strip. The pile replay kept a conflicting Mountain title separate from two Islands.

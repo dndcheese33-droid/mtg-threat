@@ -14,6 +14,73 @@
     return ratio >= .60 && ratio <= .84;
   }
 
+  function lowerCorners(frame) {
+    let pixels, width, height;
+    function sample() {
+      const scale = Math.min(1, 1000 / Math.max(frame.width, frame.height));
+      const patch = document.createElement('canvas');
+      width = patch.width = Math.round(frame.width * scale);
+      height = patch.height = Math.round(frame.height * scale);
+      const context = patch.getContext('2d', {willReadFrequently: true});
+      context.drawImage(frame, 0, 0, width, height);
+      pixels = context.getImageData(0, 0, width, height).data;
+    }
+
+    return box => {
+      if (!box.quad || box.partial || box.stackFace) return box;
+      const [a, b, c, d] = window.cardOutline(box, frame.width, frame.height);
+      const across = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const bottom = Math.hypot(c[0] - d[0], c[1] - d[1]);
+      if (across < 35 || b[0] - a[0] < .78 * across || bottom < 1.06 * across ||
+          Math.min(c[1], d[1]) <= Math.max(a[1], b[1])) return box;
+      if (!pixels) sample();
+      const unit = [(b[0] - a[0]) / across, (b[1] - a[1]) / across];
+      const scale = [width / frame.width, height / frame.height];
+      const radius = Math.max(1.25, .012 * across * scale[0]);
+      const maxShift = Math.min(.18, .63 * (bottom / across - .94)) * across;
+      const steps = Math.max(1, Math.ceil(maxShift * scale[0]));
+      const pixel = (x, y) => 4 * (Math.round(y) * width + Math.round(x));
+
+      function side(top, original, direction) {
+        const score = shift => {
+          let total = 0;
+          for (let i = 0; i < 13; i++) {
+            const t = .42 + .04 * i;
+            const midpoint = axis => ((1 - t) * top[axis] + t * (original[axis] + unit[axis] * shift)) * scale[axis];
+            const x = midpoint(0), y = midpoint(1);
+            if (x < radius + 1 || y < radius + 1 || x >= width - radius - 1 || y >= height - radius - 1) continue;
+            const lo = pixel(x - radius * unit[0], y - radius * unit[1]);
+            const hi = pixel(x + radius * unit[0], y + radius * unit[1]);
+            const contrast = Math.abs(pixels[hi] - pixels[lo]) + Math.abs(pixels[hi+1] - pixels[lo+1]) +
+              Math.abs(pixels[hi+2] - pixels[lo+2]);
+            total += Math.min(1, contrast / 105);
+          }
+          return total / 13;
+        };
+        const prior = score(0);
+        if (prior >= .49) return null;
+        let best = prior, amount = 0;
+        for (let step = 1; step <= steps; step++) {
+          const shift = direction * step * maxShift / steps;
+          const evidence = score(shift) - .055 * step / steps;
+          if (evidence > best) { best = evidence; amount = shift; }
+        }
+        if (best < .56 || best - prior < .26) return null;
+        return original.map((value, axis) => value + unit[axis] * amount);
+      }
+
+      // Require two independently supported edges before changing perspective.
+      const left = side(a, d, 1), right = side(b, c, -1);
+      if (!left || !right || Math.hypot(right[0] - left[0], right[1] - left[1]) < .88 * across) return box;
+      const quad = [a, b, right, left].map(([x, y]) => [x / frame.width, y / frame.height]);
+      const xs = quad.map(([x]) => x), ys = quad.map(([, y]) => y);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      const adjusted = Object.assign([...box], box, {quad});
+      adjusted.splice(0, 4, x, y, Math.max(...xs) - x, Math.max(...ys) - y);
+      return adjusted;
+    };
+  }
+
   function panelOf(frame, strip, box) {
     if (!['visible-rules', 'visible-art'].includes(strip.partial) || box.partial || !looksWhole(frame, box)) return false;
     const whole = sideLengths(frame, box);
@@ -134,5 +201,5 @@
       sourcePoint: ([u, v]) => [left + u * width, top + v * height]};
   }
 
-  window.cardRegion = {looksWhole, panelOf, expand, capture};
+  window.cardRegion = {looksWhole, lowerCorners, panelOf, expand, capture};
 })();
