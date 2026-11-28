@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from check_manual_crop import move_handle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +51,10 @@ def check_chain_scan(browser):
           if (track.readyState === 'ended') return;
           ctx.fillStyle = window.chainColor;
           ctx.fillRect(0, 0, frame.width, frame.height);
+          if (window.markAutoFrame && window.chainColor === 'red') {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(380, 90, 40, 38);
+          }
           requestAnimationFrame(draw);
         }
         draw();
@@ -97,6 +102,7 @@ def check_chain_scan(browser):
     assert board.input_value().splitlines() == ["Sol Ring", "Arcane Signet"]
 
     page.get_by_role("button", name="Edit Sol Ring", exact=True).click()
+    page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
     page.get_by_role("button", name="Increase quantity", exact=True).click()
     page.get_by_label("Counter type", exact=True).fill("Energy")
     page.get_by_label("Counter count", exact=True).fill("3")
@@ -110,6 +116,7 @@ def check_chain_scan(browser):
     page.get_by_role("button", name="Edit Command Tower", exact=True).wait_for()
     assert board.input_value().splitlines() == ["2 × Sol Ring", "Arcane Signet", "Island", "Command Tower"]
     page.get_by_role("button", name="Edit Sol Ring", exact=True).click()
+    page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
     assert page.get_by_label("Quantity", exact=True).input_value() == "2"
     assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
 
@@ -154,10 +161,25 @@ def check_chain_scan(browser):
     page.evaluate("""() => {
       window.chainColor = 'blue';
       window.cameraRequests = [];
-      window.recognizeCardBox = async image => {
+      window.markAutoFrame = true;
+      window.detectCardBoxes = async (image, options) => {
+        if (options?.current) window.previewScans++;
+        const [red, , blue] = image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data;
+        return red > blue ? [[.34, .56, .32, .23]] : [[.34, .16, .32, .67]];
+      };
+      window.rulesPasses = 0;
+      window.recognizeCardBox = async (image, box, _, ocr) => {
         const color = image.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data;
-        const name = color[2] > color[0] ? 'Command Tower' : 'Sol Ring';
-        return {name, candidates: [{name, score: .99}]};
+        let name = color[2] > color[0] ? 'Command Tower' : '';
+        if (box.partial === 'visible-rules') {
+          window.rulesPasses++;
+          name = 'Lightning Greaves';
+        } else if (box[1] < .2 && color[0] > 230 && !name) {
+          const marker = image.getContext('2d').getImageData(400, 109, 1, 1).data;
+          if (ocr && marker[0] > 230 && marker[1] > 230) window.fullGreaves = true;
+          if (window.fullGreaves) name = 'Lightning Greaves';
+        }
+        return {name, candidates: name ? [{name, score: .99}] : []};
       };
     }""")
     chain.click()
@@ -197,8 +219,26 @@ def check_chain_scan(browser):
     assert start_auto.is_visible() and dialog.is_visible()
     done.click()
     dialog.wait_for(state="hidden")
-    page.get_by_role("button", name="Edit Sol Ring", exact=True).wait_for()
-    assert board.input_value().splitlines() == ["Arcane Signet", "Island", "Command Tower", "Sol Ring"]
+    page.get_by_role("button", name="Edit Lightning Greaves", exact=True).wait_for()
+    assert board.input_value().splitlines() == ["Arcane Signet", "Island", "Command Tower", "Lightning Greaves"]
+    assert page.evaluate("window.rulesPasses") == 1
+    assert page.locator("#frozen").evaluate("canvas => [canvas.width, canvas.height]") == [800, 500]
+
+    page.get_by_role("button", name="Adjust edges", exact=True).click()
+    zoom_out = page.get_by_role("button", name="Zoom out", exact=True)
+    for _ in range(5):
+        if zoom_out.get_attribute("aria-disabled") == "true":
+            break
+        zoom_out.click()
+    assert zoom_out.get_attribute("aria-disabled") == "true"
+    layer = page.get_by_role("group", name="Card corners")
+    layer.scroll_into_view_if_needed()
+    move_handle(page, layer, layer.get_by_role("button", name="Top left corner"), (.34, .17))
+    move_handle(page, layer, layer.get_by_role("button", name="Top right corner"), (.66, .17))
+    page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.wait_for_function("window.fullGreaves === true")
+    page.get_by_role("heading", name="Edit Lightning Greaves", exact=True).wait_for()
+    assert board.input_value().splitlines()[-1] == "Lightning Greaves"
 
     page.evaluate("""() => {
       const [tokenName, tokenId] = window.MTG_TOKEN_FACES.find(([name]) => name === 'Dwarf Berserker');

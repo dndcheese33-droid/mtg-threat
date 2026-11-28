@@ -718,3 +718,20 @@ Bad-crop training improved the learned reranker's candidate-pair ROC AUC from .4
 ## Camera permissions and repeat captures
 
 Edge replay verified that Chain Scan starts both requests from the launch tap, that the camera proceeds with motion access denied, that Auto Chain Scan reuses the permission, and that Mass Scan requests camera access alone. A textured-board replay tracked the correct card across a 29% one-frame pan and restored the grey mask after five missed detections. A separate control left an identical copy available when the playmat provided too little context. The review replay removed two repeated entries while preserving a pending guess, two lands, two Dwarf Berserker tokens, manual rows, and the surviving quantity and counter edits. The native permission prompts and handheld camera tracking remain unmeasured on an iPhone.
+
+## Chain context and mask recovery
+
+Captures retain a compressed copy of the full camera frame. The Edge Chain replay staged a bottom-only region, reopened it in Adjust edges, and extended the crop to include a marker outside the initial selection. The crop editor replay verified touch and keyboard zoom to 1×, plus mapping of rotated corner edits back to source pixels. Camera viewport replay checked shutter placement for both landscape directions and the upside-down angle, with the mode selector at the viewport bottom. These are simulated orientation events.
+
+The tracker matches a proposed scale and translation against exterior features in a saved grayscale view and checks the card's appearance. A synthetic replay followed the correct physical card through a 33% zoom and pan beside an identical copy. A separate saved tabletop photo test restored Magda's mask after 28 no-board updates on a scaled return when the detector found the card again. The recovery window is up to 32 missed updates or 20 seconds. A handheld iPhone replay remains pending.
+
+## Bottom-only Equipment and Aura recognition
+
+The attachment index contains 1,874 names across 1,878 faces from the local Oracle corpus. The browser uses OCR on the exposed region. A recognized Equipment or Aura type line, a distinctive rules phrase, and a clear lead over other matches can confirm the name. The benchmark used two printings each of Lightning Greaves, Swiftfoot Boots, and Splinter Twin that were separate from the development printings. It formed upright and distorted views below the art with seeded perspective, blur, dimming, and compression. This isolates recognition for supplied regions. [Replay](../tests/check_visible_rules.py) [Per-crop results](../results/visible-attachment-rules-v1.json)
+
+| Held-out cropped views | Correct confirmations | Top 1 | Top 5 | Median per crop |
+|---|---:|---:|---:|---:|
+| Previous rules matcher | 0/12 | 0/12 | 0/12 | 1.25 s |
+| Attachment matcher | 9/12 | 12/12 | 12/12 | 1.31 s |
+
+All eight Equipment views and one of four Aura views were confirmed. The remaining three Aura views ranked the correct name first. Both runs recorded zero wrong confirmations and left all four ambiguous controls unnamed. The scope is limited to three target identities and does not measure end-to-end camera detection.

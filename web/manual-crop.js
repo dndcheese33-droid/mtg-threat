@@ -1,4 +1,5 @@
 (() => {
+  const zoomLevels = [1, 1.5, 2, 3, 4.5, 6];
   const clamp = value => Math.max(0, Math.min(1, value));
   const distance = ([x, y], [px, py]) => Math.hypot(px - x, py - y);
   const centerOf = points => points.reduce(([cx, cy], [x, y]) =>
@@ -55,6 +56,10 @@
   window.createManualCropEditor = ({layer, start, actions, submit, cancel, status, targets}) => {
     const viewport = layer.parentElement;
     const stage = viewport.parentElement;
+    const zoomControls = stage.querySelector('#manual-crop-zoom');
+    const zoomIn = zoomControls.querySelector('#crop-zoom-in');
+    const zoomOut = zoomControls.querySelector('#crop-zoom-out');
+    const submitRules = actions.querySelector('#scan-rules-text');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
     const bestGuess = actions.querySelector('#crop-best-guess');
@@ -113,7 +118,7 @@
         handle.style.top = `${100 * y}%`;
       });
       const box = sourceBox(draft);
-      submit.disabled = !box;
+      submit.disabled = submitRules.disabled = !box;
       outline.classList.toggle('invalid', !box);
       return box;
     }
@@ -126,13 +131,29 @@
     function settleZoom() {
       if (!draft || pointers.size) return;
       const [x, y, width, height] = pointBounds(draft.points);
-      const zoom = Math.max(1, Math.min(3, .45 / Math.max(width, height)));
+      const zoom = draft.manualZoom ?? Math.max(1, Math.min(3, .45 / Math.max(width, height)));
+      draft.renderedZoom = zoom;
       const visible = 1 / zoom;
       const start = (edge, span) => Math.max(0, Math.min(1 - visible, edge + (span - visible) / 2));
       viewport.style.setProperty('--crop-zoom', zoom);
       viewport.style.setProperty('--crop-left', `${-100 * zoom * start(x, width)}%`);
       viewport.style.setProperty('--crop-top', `${-100 * zoom * start(y, height)}%`);
+      zoomIn.setAttribute('aria-disabled', String(zoom >= zoomLevels.at(-1)));
+      zoomOut.setAttribute('aria-disabled', String(zoom <= zoomLevels[0]));
     }
+
+    function stepZoom(direction) {
+      if (!draft) return;
+      const current = draft.manualZoom ?? draft.renderedZoom;
+      const next = direction > 0 ? zoomLevels.find(zoom => zoom > current + 1e-6) :
+        zoomLevels.findLast(zoom => zoom < current - 1e-6);
+      if (next === undefined) return;
+      draft.manualZoom = next;
+      clearTimeout(zoomTimer);
+      settleZoom();
+    }
+    zoomIn.onclick = () => stepZoom(1);
+    zoomOut.onclick = () => stepZoom(-1);
 
     function selectCorner(index) {
       selected = index;
@@ -143,7 +164,7 @@
     function syncVisibility(owner = session) {
       const editing = Boolean(draft);
       const changed = viewport.hidden === editing;
-      viewport.hidden = actions.hidden = !editing;
+      viewport.hidden = actions.hidden = zoomControls.hidden = !editing;
       stage.classList.toggle('crop-editing', editing);
       start.hidden = editing || !session;
       targets.inert = editing;
@@ -336,12 +357,14 @@
       (trigger || start).focus();
     };
 
-    submit.onclick = async () => {
+    async function submitCrop(partial) {
+      if (!draft || start.disabled) return;
       const active = session;
       const submitted = draft;
       const box = sourceBox(submitted);
       if (!box) return;
-      start.disabled = true;
+      if (partial) box.partial = partial;
+      submit.disabled = submitRules.disabled = start.disabled = true;
       draft = null;
       syncVisibility();
       status.textContent = 'Reading the selected card…';
@@ -358,7 +381,9 @@
       } finally {
         if (active === session) start.disabled = false;
       }
-    };
+    }
+    submit.onclick = () => submitCrop();
+    submitRules.onclick = () => submitCrop('visible-rules');
 
     return {
       setFrame(frame, scan, {preview, onEditing} = {}) {

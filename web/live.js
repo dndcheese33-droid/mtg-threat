@@ -178,7 +178,8 @@
     const quad = window.cardOutline(bbox, image.width, image.height)
       .map(([px, py]) => [px - x*image.width, py - y*image.height]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
-    const width = bbox.partial === 'visible-title' ? 480 : highDetail ? 360 : 160;
+    const wideOCR = bbox.partial === 'visible-title' || bbox.partial === 'visible-rules' && highDetail;
+    const width = wideOCR ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
     const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
       Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
@@ -266,8 +267,9 @@
     const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true))
       .filter(candidate => candidate.score >= .72) : [];
     const [first, second] = candidates;
-    const name = region === 'visible-title' && first?.score === 1 && second?.score !== 1 &&
-      first.ocrConfidence >= 75 ? first.name : '';
+    const namedTitle = region === 'visible-title' && first?.score === 1 && second?.score !== 1 && first.ocrConfidence >= 75;
+    const namedRules = region === 'visible-rules' && first?.rulesConfirmed;
+    const name = namedTitle || namedRules ? first.name : '';
     if (region === 'visible-title' && !name && (!first || first.score < .88)) {
       const {cv} = await loadDetector();
       const basic = window.matchBasicTitle(cv, crop, catalog);

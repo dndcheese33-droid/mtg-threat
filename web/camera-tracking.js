@@ -1,5 +1,6 @@
 (() => {
   const still = {x: 0, y: 0};
+  const captureLifetime = 20000, captureMissLimit = 32;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const outline = box => box.quad || [
     [box[0], box[1]], [box[0] + box[2], box[1]],
@@ -45,26 +46,31 @@
     return {width, height, rgba, gray: smooth};
   }
 
-  function cameraShift(previous, current, wide = false) {
-    const {width, height, gray} = current;
-    if (!previous || width !== previous.width || height !== previous.height) return null;
-    const reference = previous.gray;
+  function landmarks({width, height, gray, boxes}, outsideCards) {
     const features = [];
     const regions = new Set();
-    const exclude = wide ? (previous.boxes || []) : [];
+    const exclude = outsideCards ? (boxes || []) : [];
     const stride = Math.max(4, Math.round(Math.sqrt(width * height / 900)));
     for (let y = 4; y < height - 4; y += stride) for (let x = 4; x < width - 4; x += stride) {
       const index = y * width + x;
-      const across = reference[index + 2] - reference[index - 2];
-      const down = reference[index + 2 * width] - reference[index - 2 * width];
+      const across = gray[index + 2] - gray[index - 2];
+      const down = gray[index + 2 * width] - gray[index - 2 * width];
       if (Math.abs(across) + Math.abs(down) < 18) continue;
       const u = x / width, v = y / height;
       if (exclude.some(([left, top, w, h]) =>
         u >= left - .015 && u <= left + w + .015 && v >= top - .015 && v <= top + h + .015)) continue;
       features.push([x, y, across, down]);
-      if (wide) regions.add(Math.floor(u * 4) + 4 * Math.floor(v * 4));
+      if (outsideCards) regions.add(Math.floor(u * 4) + 4 * Math.floor(v * 4));
     }
-    if (wide && (features.length < 28 || regions.size < 3)) return null;
+    return outsideCards && (features.length < 28 || regions.size < 3) ? [] : features;
+  }
+
+  function cameraShift(previous, current, wide = false) {
+    const {width, height, gray} = current;
+    if (!previous || width !== previous.width || height !== previous.height) return null;
+    const reference = previous.gray;
+    const features = wide ? (previous.contextFeatures ??= landmarks(previous, true)) : landmarks(previous, false);
+    if (wide && !features.length) return null;
     if (features.length < 28) {
       // Stationary frames may have little texture, such as a plain playmat.
       let change = 0, samples = 0;
@@ -162,13 +168,76 @@
     return error / count;
   }
 
+  function cardGeometry(box, view) {
+    const {width, height} = view;
+    const points = window.cardOutline?.(box, width, height) ||
+      outline(box).map(([x, y]) => [x * width, y * height]);
+    const [a, b, c, d] = points;
+    const acrossX = (b[0] - a[0] + c[0] - d[0]) / 2, acrossY = (b[1] - a[1] + c[1] - d[1]) / 2;
+    const downX = (d[0] - a[0] + c[0] - b[0]) / 2, downY = (d[1] - a[1] + c[1] - b[1]) / 2;
+    return {
+      x: (a[0] + b[0] + c[0] + d[0]) / 4, y: (a[1] + b[1] + c[1] + d[1]) / 4,
+      w: Math.hypot(acrossX, acrossY), h: Math.hypot(downX, downY),
+      angle: Math.atan2(acrossY, acrossX),
+    };
+  }
+
+  function sceneError(reference, next, before, after) {
+    const widthScale = after.w / before.w, heightScale = after.h / before.h;
+    const scale = Math.sqrt(widthScale * heightScale), angle = after.angle - before.angle;
+    if (scale < .58 || scale > 1.72 || Math.abs(widthScale / heightScale - 1) > .17 || Math.cos(angle) < .94)
+      return Infinity;
+    const cos = scale * Math.cos(angle), sin = scale * Math.sin(angle);
+    const {width, height, gray} = next;
+    const features = reference.contextFeatures ??= landmarks(reference, true);
+    if (!features.length) return Infinity;
+    function sample(x, y) {
+      const col = Math.floor(x), row = Math.floor(y);
+      const u = x - col, v = y - row, i = row * width + col;
+      return (1 - v) * ((1 - u) * gray[i] + u * gray[i + 1]) +
+        v * ((1 - u) * gray[i + width] + u * gray[i + width + 1]);
+    }
+    let error = 0, hits = 0;
+    const regions = new Set();
+    for (const [x, y, across, down] of features) {
+      const dx = x - before.x, dy = y - before.y;
+      const col = after.x + cos * dx - sin * dy, row = after.y + sin * dx + cos * dy;
+      if (col < 5 || row < 5 || col >= width - 5 || row >= height - 5) continue;
+      const acrossNext = sample(col + 2 * cos, row + 2 * sin) - sample(col - 2 * cos, row - 2 * sin);
+      const downNext = sample(col - 2 * sin, row + 2 * cos) - sample(col + 2 * sin, row - 2 * cos);
+      error += Math.min(100, Math.abs(acrossNext - across) + Math.abs(downNext - down));
+      hits++;
+      regions.add(Math.floor(4 * col / width) + 4 * Math.floor(4 * row / height));
+    }
+    if (hits < Math.max(14, .3 * features.length) || regions.size < 3) return Infinity;
+    return error / hits + 14 * (1 - hits / features.length) + .75 * Math.max(0, 24 - hits);
+  }
+
+  function recoverProposal(track, current, proposals) {
+    const {view, box} = track.anchor;
+    const geometry = cardGeometry(box, view);
+    let winner, first = Infinity, second = Infinity;
+    for (const proposal of proposals) {
+      if (appearanceError(track.pixels, proposal.pixels) > 24) continue;
+      const score = sceneError(view, current, geometry, proposal.geometry ??= cardGeometry(proposal.box, current));
+      if (score < first) {
+        second = first;
+        first = score;
+        winner = proposal;
+      } else second = Math.min(second, score);
+    }
+    return first <= 29 && second - first >= 7 ? winner : null;
+  }
+
   window.createCameraTracker = () => {
     const reduced = document.createElement('canvas');
     const observations = new WeakMap();
     let tracks = [], last = null, lastFrame = null;
 
     function remember(track, view, box) {
-      track.anchor = {view, box, time: performance.now()};
+      const {width, height, gray, boxes} = view;
+      const scene = view.scene ??= {width, height, gray, boxes};
+      track.anchor = {view: scene, box, time: performance.now()};
     }
 
     function update(frame, boxes) {
@@ -176,14 +245,18 @@
       current.boxes = boxes;
       if (last && Math.abs(current.width / current.height - last.width / last.height) > .08) tracks = [];
       const now = performance.now();
-      tracks = tracks.filter(track => !track.captured || now - track.anchor.time <= 6500);
-      const shift = tracks.length ? cameraShift(last, current) : null;
+      tracks = tracks.filter(track => !track.captured || now - track.anchor.time <= captureLifetime);
+      const shift = tracks.some(track => track.located) ? cameraShift(last, current) : null;
       last = current;
       lastFrame = frame;
       const proposals = boxes.map(box => ({box, pixels: appearance(current, box)}));
       const captured = [], available = [], stable = [], pairs = [];
       const anchorShifts = new Map();
       for (const track of tracks) {
+        if (track.captured && !proposals.length && track.missed >= 2) {
+          track.located = false;
+          continue;
+        }
         let recovering = false;
         if (shift && track.located && track.missed < 3) {
           track.box = translated(track.box, shift.x, shift.y);
@@ -192,15 +265,25 @@
           if (!anchorShifts.has(view) && anchorShifts.size < 3) anchorShifts.set(view, cameraShift(view, current, true));
           const anchorShift = anchorShifts.get(view);
           track.located = Boolean(anchorShift);
-          if (!track.located) continue;
-          track.box = translated(box, anchorShift.x, anchorShift.y);
+          if (anchorShift) track.box = translated(box, anchorShift.x, anchorShift.y);
           recovering = true;
         }
+        let found = false;
         for (const proposal of proposals) {
+          if (!track.located) break;
           const inside = overlap(track.box, proposal.box);
           if (inside < (recovering ? .62 : .42)) continue;
+          const size = proposal.box[2] * proposal.box[3] / (track.box[2] * track.box[3]);
+          if (track.captured && (size < .76 || size > 1.32)) continue;
           const error = appearanceError(track.pixels, proposal.pixels);
-          if (error <= (recovering ? 25 : 29)) pairs.push({track, proposal, score: inside - error / 90});
+          if (error <= (recovering ? 25 : 29)) {
+            pairs.push({track, proposal, score: inside - error / 90});
+            found = true;
+          }
+        }
+        if (track.captured && !found && proposals.length) {
+          const proposal = recoverProposal(track, current, proposals);
+          if (proposal) pairs.push({track, proposal, score: 1});
         }
       }
 
@@ -236,7 +319,7 @@
       tracks = tracks.filter(track => {
         if (matched.has(track)) return true;
         track.missed++;
-        if (!track.captured || track.missed > 8) return false;
+        if (!track.captured || track.missed > captureMissLimit) return false;
         // A detector can skip a frame even while the same card remains visible.
         // Keep its outline only while the image still matches at that location.
         if (track.located && track.missed <= 2 && appearanceError(track.pixels, appearance(current, track.box)) <= 20 &&

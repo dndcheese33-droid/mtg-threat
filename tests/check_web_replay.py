@@ -131,7 +131,8 @@ with sync_playwright() as p:
         assert view["height"] - shutter_box["y"] - shutter_box["height"] == 12
         assert (modes_box["y"] < shutter_box["y"]) == (view is portrait)
 
-    for modern, legacy in [(90, None), (270, None), (90, -90), (None, 90)]:
+    for modern, legacy, edge_name in [(90, None, "right"), (270, None, "left"),
+                                     (90, -90, "left"), (None, 90, "right")]:
         page.evaluate("""([modern, legacy]) => {
           Object.defineProperty(screen.orientation, 'angle', {value: modern ?? undefined, configurable: true});
           Object.defineProperty(window, 'orientation', {value: legacy ?? undefined, configurable: true});
@@ -139,11 +140,13 @@ with sync_playwright() as p:
           else window.dispatchEvent(new Event('orientationchange'));
         }""", [modern, legacy])
         shutter_box = take_photo.bounding_box()
-        assert shutter_box["x"] + shutter_box["width"] / 2 == landscape["width"] / 2
-        assert landscape["height"] - shutter_box["y"] - shutter_box["height"] == 12
+        assert shutter_box["y"] + shutter_box["height"] / 2 == landscape["height"] / 2
+        if edge_name == "left":
+            assert shutter_box["x"] == 12
+        else:
+            assert landscape["width"] - shutter_box["x"] - shutter_box["width"] == 12
         modes_box = camera.get_by_role("group", name="Camera mode", exact=True).bounding_box()
-        assert abs((modes_box["y"] + modes_box["height"] / 2) -
-                   (shutter_box["y"] + shutter_box["height"] / 2)) < 1
+        assert landscape["height"] - modes_box["y"] - modes_box["height"] == 12
         assert page.evaluate("""({x, y, width, height}) =>
           document.elementFromPoint(x + width / 2, y + height / 2).id === 'shutter'""", shutter_box)
 
@@ -154,8 +157,7 @@ with sync_playwright() as p:
       screen.orientation.dispatchEvent(new Event('change'));
     }""")
     page.wait_for_function("document.querySelector('#camera-view').clientHeight === 844")
-    shutter_box = take_photo.bounding_box()
-    assert portrait["height"] - shutter_box["y"] - shutter_box["height"] == 12
+    assert take_photo.bounding_box()["y"] == 12
     page.evaluate("""() => {
       delete screen.orientation.angle;
       screen.orientation.dispatchEvent(new Event('change'));
@@ -175,10 +177,6 @@ with sync_playwright() as p:
     page.evaluate("""() => {
       const detect = window.detectCardBoxes;
       window.photoDetections = 0;
-      Object.defineProperty(screen.orientation, 'lock', {configurable: true, value: async mode => {
-        window.requestedOrientation = mode;
-        throw new DOMException('Orientation controlled by the browser', 'NotSupportedError');
-      }});
       window.detectCardBoxes = (image, options) => {
         if (!options) window.photoDetections++;
         return detect(image, options);
@@ -186,7 +184,6 @@ with sync_playwright() as p:
     }""")
     start_camera.click()
     page.wait_for_function("document.fullscreenElement === document.querySelector('#camera-surface')")
-    page.wait_for_function("window.requestedOrientation === 'portrait-primary'")
     page.wait_for_function("document.querySelector('#camera-outlines').width > 0")
     take_photo.click()
     camera.wait_for(state="hidden")

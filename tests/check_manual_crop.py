@@ -330,8 +330,29 @@ def check_crop_gestures(browser):
     zoom = zoomed["width"] / frame["width"]
     assert_corners(corners(), [(x + dx / zoom, y + dy / zoom) for x, y in before_pan])
 
+    zoom_controls = page.get_by_role("group", name="Crop zoom")
+    zoom_in = zoom_controls.get_by_role("button", name="Zoom in", exact=True)
+    zoom_out = zoom_controls.get_by_role("button", name="Zoom out", exact=True)
+    before_zoom_buttons = corners()
+    assert zoom_controls.bounding_box()["x"] > viewport_before["x"] + viewport_before["width"]
+    for _ in range(6):
+        if zoom_out.is_disabled():
+            break
+        zoom_out.tap()
+    assert zoom_out.is_disabled()
+    assert layer.bounding_box() == viewport_before
+    assert_corners(corners(), before_zoom_buttons)
+
+    zoom_in.press("Enter")
+    assert abs(layer.bounding_box()["width"] / frame["width"] - 1.5) < .005
+    assert_corners(corners(), before_zoom_buttons)
+    zoom_out.tap()
+    assert layer.bounding_box() == viewport_before
+    assert zoom_out.is_disabled()
+
     page.get_by_role("button", name="Cancel", exact=True).click()
     assert viewport.is_hidden()
+    assert zoom_controls.is_hidden()
     restored_size = original_photo.bounding_box()
     assert restored_size["width"] == original_size["width"]
     assert restored_size["height"] == original_size["height"]
@@ -375,6 +396,15 @@ def check_rotated_adjust(browser):
     }""")
     source_bounds = source.bounding_box()
     assert all(abs(frame[k] - source_bounds[k]) < .1 for k in frame)
+    zoom_in = page.get_by_role("button", name="Zoom in", exact=True)
+    zoom_out = page.get_by_role("button", name="Zoom out", exact=True)
+    zoom_in.tap()
+    assert abs(layer.bounding_box()["width"] / frame["width"] - 1.5) < .005
+    zoom_out.tap()
+    restored = layer.bounding_box()
+    viewport = page.locator("#manual-crop-viewport").bounding_box()
+    assert all(abs(restored[k] - viewport[k]) < .1 for k in restored)
+    assert all(abs(frame[k] - restored[k]) < .1 for k in ("width", "height"))
     first = layer.get_by_role("button", name="Top left corner")
     left = "handle => parseFloat(handle.style.left)"
     assert abs(first.evaluate(left) - 15) < .001
@@ -395,6 +425,38 @@ def check_rotated_adjust(browser):
     page.close()
 
 
+def check_rules_submit(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [];
+      window.recognizeCardBox = async (_, box, catalog, ocr) => {
+        if (!ocr) return {name: '', candidates: []};
+        window.rulesMode = box.partial;
+        await new Promise(resolve => { window.completeRulesScan = resolve; });
+        return {name: 'Sol Ring', candidates: []};
+      };
+    }""")
+    page.locator("#upload").set_input_files(photo())
+    start = page.get_by_role("button", name="Add card manually", exact=True)
+    start.click()
+    layer = page.get_by_role("group", name="Card corners")
+    layer.scroll_into_view_if_needed()
+    normal_submit = page.locator("#scan-selection")
+    rules_submit = page.locator("#scan-rules-text")
+    move_handle(page, layer, layer.get_by_role("button", name="Top left corner"), (.9, .9))
+    assert normal_submit.is_disabled() and rules_submit.is_disabled()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    start.click()
+    page.get_by_role("button", name="Scan rules text", exact=True).click()
+    page.wait_for_function("window.rulesMode === 'visible-rules'")
+    assert normal_submit.is_disabled() and rules_submit.is_disabled()
+    page.evaluate("window.completeRulesScan()")
+    page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
+    page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
@@ -405,5 +467,6 @@ if __name__ == "__main__":
         check_adjust(browser)
         check_crop_gestures(browser)
         check_rotated_adjust(browser)
+        check_rules_submit(browser)
         browser.close()
     print("Manual cropping checks passed.")

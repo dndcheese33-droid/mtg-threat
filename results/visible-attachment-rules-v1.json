@@ -1,0 +1,382 @@
+{
+  "split": "final",
+  "corpus": {
+    "faces": 1878,
+    "names": 1874
+  },
+  "protocol": "Fixed locally cached printings, cropped below the art. Perspective renders use planted quads, dimming, blur and JPEG compression. The baseline and current implementation share input crops and the cached OCR runtime. Runtime includes OCR and any cold start.",
+  "metrics": {
+    "baseline": {
+      "targets": 12,
+      "controls": 4,
+      "controls_auto_named": 0,
+      "all": {
+        "queries": 12,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 1254.45
+      },
+      "upright": {
+        "queries": 6,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 1328.75
+      },
+      "perspective": {
+        "queries": 6,
+        "identified": 0,
+        "wrong": 0,
+        "top1": 0,
+        "top5": 0,
+        "median_ms": 1095.55
+      }
+    },
+    "current": {
+      "targets": 12,
+      "controls": 4,
+      "controls_auto_named": 0,
+      "all": {
+        "queries": 12,
+        "identified": 9,
+        "wrong": 0,
+        "top1": 12,
+        "top5": 12,
+        "median_ms": 1312.3
+      },
+      "upright": {
+        "queries": 6,
+        "identified": 5,
+        "wrong": 0,
+        "top1": 6,
+        "top5": 6,
+        "median_ms": 1371.3
+      },
+      "perspective": {
+        "queries": 6,
+        "identified": 4,
+        "wrong": 0,
+        "top1": 6,
+        "top5": 6,
+        "median_ms": 1139.55
+      }
+    }
+  },
+  "cases": {
+    "baseline": [
+      {
+        "name": "Lightning Greaves",
+        "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 2104.5
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 1263.2
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 912.1
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 750.4
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 1245.1
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 945.4
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "46d405a1-f951-4043-97bf-887e4fa388ad",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 1275.2
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "46d405a1-f951-4043-97bf-887e4fa388ad",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 856.4
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 1382.3
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 1245.7
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+        "condition": "upright",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 4530.3
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+        "condition": "perspective",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 3057.8
+      },
+      {
+        "condition": "equipment_header_only",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 173.6
+      },
+      {
+        "condition": "ambiguous_equipment",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 552.7
+      },
+      {
+        "condition": "aura_header_and_target_only",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 238.9
+      },
+      {
+        "condition": "ambiguous_aura",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 514.6
+      }
+    ],
+    "current": [
+      {
+        "name": "Lightning Greaves",
+        "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+        "condition": "upright",
+        "id": "Lightning Greaves",
+        "top5": [
+          "Lightning Greaves"
+        ],
+        "confidence": 89,
+        "ms": 1786.8
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "59cb10b3-6856-4355-94a7-a14c516887d5",
+        "condition": "perspective",
+        "id": "Lightning Greaves",
+        "top5": [
+          "Lightning Greaves"
+        ],
+        "confidence": 83,
+        "ms": 1345.5
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+        "condition": "upright",
+        "id": "Lightning Greaves",
+        "top5": [
+          "Lightning Greaves"
+        ],
+        "confidence": 87,
+        "ms": 1353.9
+      },
+      {
+        "name": "Lightning Greaves",
+        "printing": "4b8bfdd3-7c73-4d13-8a8d-50b6dd85fad3",
+        "condition": "perspective",
+        "id": "Lightning Greaves",
+        "top5": [
+          "Lightning Greaves"
+        ],
+        "confidence": 74,
+        "ms": 1000
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+        "condition": "upright",
+        "id": "Swiftfoot Boots",
+        "top5": [
+          "Swiftfoot Boots"
+        ],
+        "confidence": 69,
+        "ms": 1388.7
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "8b82753b-284c-44ba-9d48-d28913f02a5f",
+        "condition": "perspective",
+        "id": "Swiftfoot Boots",
+        "top5": [
+          "Swiftfoot Boots"
+        ],
+        "confidence": 73,
+        "ms": 1279.1
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "46d405a1-f951-4043-97bf-887e4fa388ad",
+        "condition": "upright",
+        "id": "Swiftfoot Boots",
+        "top5": [
+          "Swiftfoot Boots"
+        ],
+        "confidence": 89,
+        "ms": 1272.2
+      },
+      {
+        "name": "Swiftfoot Boots",
+        "printing": "46d405a1-f951-4043-97bf-887e4fa388ad",
+        "condition": "perspective",
+        "id": "Swiftfoot Boots",
+        "top5": [
+          "Swiftfoot Boots"
+        ],
+        "confidence": 84,
+        "ms": 857.6
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+        "condition": "upright",
+        "id": "Splinter Twin",
+        "top5": [
+          "Splinter Twin",
+          "Elemental Mastery",
+          "Flickerform",
+          "Ghoulish Impetus",
+          "Gift of Immortality"
+        ],
+        "confidence": 71,
+        "ms": 1142.3
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "2f8f22fb-7291-4517-9b15-e98501f2856b",
+        "condition": "perspective",
+        "id": "",
+        "top5": [
+          "Splinter Twin",
+          "Trickster's Talisman",
+          "Elemental Mastery",
+          "Flickerform",
+          "Ghoulish Impetus"
+        ],
+        "confidence": 73,
+        "ms": 840.5
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+        "condition": "upright",
+        "id": "",
+        "top5": [
+          "Splinter Twin",
+          "Trickster's Talisman",
+          "Elemental Mastery",
+          "Flickerform",
+          "Ghoulish Impetus"
+        ],
+        "confidence": 78,
+        "ms": 2111.8
+      },
+      {
+        "name": "Splinter Twin",
+        "printing": "a0c1323f-d468-4d8a-beed-5077d91b86d9",
+        "condition": "perspective",
+        "id": "",
+        "top5": [
+          "Splinter Twin"
+        ],
+        "confidence": 74,
+        "ms": 2002.3
+      },
+      {
+        "condition": "equipment_header_only",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 179.3
+      },
+      {
+        "condition": "ambiguous_equipment",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 554
+      },
+      {
+        "condition": "aura_header_and_target_only",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 187.8
+      },
+      {
+        "condition": "ambiguous_aura",
+        "id": "",
+        "top5": [],
+        "confidence": null,
+        "ms": 425.9
+      }
+    ]
+  }
+}

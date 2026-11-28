@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vf49e76fa</title>
+  <title>iTyrant · vc02d6ad7</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -41,8 +41,13 @@
       background: transparent; pointer-events: auto; }
     #frozen-boxes button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); }
     #manual-crop-viewport { z-index: 1; overflow: hidden; border-radius: 10px; }
+    .frozen-view.crop-editing { grid-template-columns: minmax(0, 1fr) auto; column-gap: .4rem; }
     .frozen-view.crop-editing #frozen { display: none !important; }
-    #manual-crop-viewport:not([hidden]) { position: relative; inset: auto; transform: none; margin: .75rem auto; }
+    #manual-crop-viewport:not([hidden]) { position: relative; grid-area: 1 / 1; align-self: center;
+      inset: auto; transform: none; margin: .75rem auto; }
+    #manual-crop-zoom:not([hidden]) { display: grid; grid-area: 1 / 2; align-self: center; gap: .35rem; }
+    #manual-crop-zoom button { width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.3rem; }
+    #manual-crop-zoom button[aria-disabled="true"] { opacity: .5; cursor: default; }
     #manual-crop { position: absolute; top: var(--crop-top, 0%); left: var(--crop-left, 0%);
       width: calc(100% * var(--crop-zoom, 1)); height: calc(100% * var(--crop-zoom, 1));
       pointer-events: auto; touch-action: none; }
@@ -65,7 +70,8 @@
     #manual-crop-actions { margin-bottom: .65rem; }
     #manual-crop-actions p { margin: .35rem 0; }
     #crop-best-guess { min-height: 2.9em; }
-    #scan-selection:disabled { opacity: .55; cursor: default; }
+    #scan-rules-text { background: #101815; }
+    #scan-selection:disabled, #scan-rules-text:disabled { opacity: .55; cursor: default; }
     .camera-open, .player-camera-open { overflow: hidden; }
     #camera-view { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh;
       height: var(--camera-height, 100dvh);
@@ -101,6 +107,17 @@
     #shutter { position: absolute; bottom: var(--camera-bottom); left: 50%; transform: translateX(-50%);
       width: var(--shutter-size); height: var(--shutter-size); border: 2px solid #fff; padding: .3rem; border-radius: 50%;
       background: rgb(255 255 255 / .7); background-clip: content-box; }
+    @media (orientation: landscape) {
+      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) .camera-controls { padding-bottom: var(--camera-bottom); }
+      #camera-surface:is([data-shutter-edge="left"], [data-shutter-edge="right"]) #shutter {
+        top: 50%; bottom: auto; transform: translateY(-50%); }
+      #camera-surface[data-shutter-edge="left"] #shutter { left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); }
+      #camera-surface[data-shutter-edge="right"] #shutter { left: auto; right: max(.75rem, calc(env(safe-area-inset-right) + .35rem)); }
+    }
+    @media (orientation: portrait) {
+      #camera-surface[data-shutter-edge="top"] .camera-controls { padding-bottom: var(--camera-bottom); }
+      #camera-surface[data-shutter-edge="top"] #shutter { top: max(.75rem, calc(env(safe-area-inset-top) + .35rem)); bottom: auto; }
+    }
     #shutter:active { background-color: #fff; }
     #shutter:disabled { opacity: .45; cursor: wait; }
     #camera-surface[data-auto-running] #shutter { display: grid; place-items: center; background-color: rgb(0 0 0 / .55); }
@@ -171,10 +188,10 @@
     .score { font-size: 1.2rem; font-weight: 700; }
     @media (min-width: 600px) { body { --page-padding: 1.5rem; } }
     @media (orientation: landscape) and (min-width: 600px) {
-      .camera-controls {
+      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-controls {
         grid-template: "status status status" auto ". . modes" var(--shutter-size) / minmax(0, 1fr) var(--shutter-size) minmax(0, 1fr);
         padding-bottom: var(--camera-bottom); }
-      .camera-modes { justify-self: start; margin-left: .35rem; }
+      #camera-surface:not(:is([data-shutter-edge="left"], [data-shutter-edge="right"])) .camera-modes { justify-self: start; margin-left: .35rem; }
     }
     @media (max-width: 520px) {
       body { --page-padding: .75rem; }
@@ -186,7 +203,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vf49e76fa</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vc02d6ad7</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -217,7 +234,7 @@
         <button id="shutter" type="button" aria-label="Take photo" disabled></button>
       </div>
     </dialog>
-    <p id="camera-install" hidden>For a portrait view without Safari’s toolbar, add iTyrant to your Home Screen as a web app. Turn on Portrait Orientation Lock in Control Center to keep the view upright.</p>
+    <p id="camera-install" hidden>To open the camera without Safari’s toolbar, add iTyrant to your Home Screen as a web app.</p>
     <p>Experimental recognition. Upload a card close-up or a board photo.</p>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
@@ -226,6 +243,7 @@
       <p id="manual-crop-help">Drag inside the yellow area to move the crop. Pinch with two fingers to resize or rotate it. For finer adjustments, tap a corner and drag outside the yellow area or use the arrow keys.</p>
       <p id="crop-best-guess" role="status"></p>
       <button id="scan-selection" type="button">Scan selected card</button>
+      <button id="scan-rules-text" type="button">Scan rules text</button>
       <button id="cancel-selection" type="button">Cancel</button>
     </div>
     <div class="frozen-view">
@@ -239,6 +257,10 @@
           <button type="button" aria-label="Bottom right corner"></button>
           <button type="button" aria-label="Bottom left corner"></button>
         </div>
+      </div>
+      <div id="manual-crop-zoom" role="group" aria-label="Crop zoom" hidden>
+        <button id="crop-zoom-in" type="button" aria-label="Zoom in" aria-controls="manual-crop-viewport">+</button>
+        <button id="crop-zoom-out" type="button" aria-label="Zoom out" aria-controls="manual-crop-viewport">−</button>
       </div>
     </div>
     <p id="status" role="status">Choose a photo or start a live scan.</p>
@@ -327,10 +349,7 @@
     const cameraOutlines = $('camera-outlines');
     let outlineTimer = null, outlineVersion = 0, detectingOutlines = false, liveOutlines = null;
     const cameraResize = new ResizeObserver(drawCameraOutlines);
-    async function preferPortrait() {
-      try { await window.screen.orientation?.lock?.('portrait-primary'); } catch (_) { /* The browser manages orientation. */ }
-    }
-    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) void preferPortrait();
+    const screenOrientation = window.screen.orientation;
     const massMode = $('mode-photo'), autoscan = $('mode-autoscan');
     const chainMode = $('mode-chain'), autoChainMode = $('mode-auto-chain');
     const modes = [massMode, autoscan, chainMode, autoChainMode];
@@ -343,7 +362,7 @@
     }
     let cameraSession = null, photo = null, photoVersion = 0, scanning = false, photoFrame = null;
     const reviewFrames = [];
-    let activeReview = null;
+    let activeReview = null, reviewOpening = null;
     const scanCards = () => reviewFrames.flatMap(review => review.cards);
     $('continue-chain').onclick = () => openCamera('chain');
     const index = window.MTG_BOARD_INDEX || null;
@@ -526,11 +545,13 @@
     function clearReview() {
       reviewFrames.length = 0;
       activeReview = null;
+      reviewOpening = null;
       scanBoardRows.clear();
       manualCrop.reset();
       $('frozen-boxes').replaceChildren();
       $('frozen-boxes').hidden = true;
       $('suggestions').replaceChildren();
+      $('suggestions').inert = false;
       $('reviewed-list').replaceChildren();
       $('reviewed').hidden = true;
       $('pending-scan-list').replaceChildren();
@@ -904,14 +925,28 @@
     function sizeCameraViewport() {
       cameraView.style.setProperty('--camera-height', `${window.visualViewport.height}px`);
     }
+    function placeCameraShutter() {
+      const screenAngle = screenOrientation?.angle;
+      const legacyAngle = window.orientation;
+      // Prefer the legacy landscape angle where iPhone reports both conventions.
+      const angle = Math.abs(legacyAngle) === 90 || !Number.isFinite(screenAngle) ? legacyAngle : screenAngle;
+      const edge = {90: 'right', 180: 'top', 270: 'left', '-90': 'left'}[angle];
+      if (edge) cameraSurface.dataset.shutterEdge = edge;
+      else delete cameraSurface.dataset.shutterEdge;
+    }
     function cameraViewport(open) {
       document.documentElement.classList.toggle('camera-open', open);
       if (open) {
+        placeCameraShutter();
         cameraResize.observe(video);
         video.addEventListener('resize', cameraSourceResized);
+        screenOrientation?.addEventListener('change', placeCameraShutter);
+        window.addEventListener('orientationchange', placeCameraShutter);
       } else {
         cameraResize.disconnect();
         video.removeEventListener('resize', cameraSourceResized);
+        screenOrientation?.removeEventListener('change', placeCameraShutter);
+        window.removeEventListener('orientationchange', placeCameraShutter);
         clearCameraOutlines();
       }
       if (window.visualViewport) {
@@ -929,7 +964,6 @@
       if (!cameraSession) return;
       stopStream(cameraSession.stream);
       if (cameraSession.motionListener) window.removeEventListener('devicemotion', cameraSession.motionListener);
-      for (const {frame} of cameraSession.captures) frame.width = frame.height = 0;
       cameraSession = null;
       video.srcObject = null;
       if (document.fullscreenElement === cameraSurface) void document.exitFullscreen().catch(() => {});
@@ -1001,7 +1035,6 @@
         if (document.fullscreenEnabled && cameraSurface.requestFullscreen && !document.fullscreenElement) {
           void cameraSurface.requestFullscreen({navigationUI: 'hide'}).then(() => {
             if (cameraSession !== session && document.fullscreenElement === cameraSurface) return document.exitFullscreen();
-            if (cameraSession === session) return preferPortrait();
           }).catch(() => {});
         }
         const stream = await cameraAccess;
@@ -1123,22 +1156,24 @@
       }
     }
     function stageChainCard(frame, box) {
-      const [x, y, w, h] = box;
-      // Keep surrounding pixels available when review needs to recover clipped corners.
-      const margin = .20;
-      const left = Math.max(0, Math.floor((x - margin * w) * frame.width));
-      const top = Math.max(0, Math.floor((y - margin * h) * frame.height));
-      const width = Math.min(frame.width, Math.ceil((x + (1 + margin) * w) * frame.width)) - left;
-      const height = Math.min(frame.height, Math.ceil((y + (1 + margin) * h) * frame.height)) - top;
-      const cropped = document.createElement('canvas');
-      const scale = Math.min(1, 720 / Math.max(width, height));
-      cropped.width = Math.max(1, Math.round(width * scale));
-      cropped.height = Math.max(1, Math.round(height * scale));
-      cropped.getContext('2d').drawImage(frame, left, top, width, height, 0, 0, cropped.width, cropped.height);
-      const point = ([px, py]) => [(px * frame.width - left) / width, (py * frame.height - top) / height];
-      const bounds = [...point([x, y]), w * frame.width / width, h * frame.height / height];
-      if (box.quad) bounds.quad = box.quad.map(point);
-      return {frame: cropped, box: bounds};
+      // A crop can be adjusted to any pixels in the original frame. Store the JPEG between reviews.
+      const source = new Promise(resolve => frame.toBlob(resolve, 'image/jpeg', .90)).catch(() => null);
+      return {source, box: Object.assign([...box], box)};
+    }
+    async function decodeChainFrame(source) {
+      const url = URL.createObjectURL(source);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const frame = document.createElement('canvas');
+        frame.width = image.naturalWidth;
+        frame.height = image.naturalHeight;
+        frame.getContext('2d').drawImage(image, 0, 0);
+        return frame;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
     function stageTrackedChainCard(session, frame, box, tracked) {
       session.captures.push(stageChainCard(frame, box));
@@ -1240,6 +1275,13 @@
       return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
         quantity: 1, counters: new Map(), box, pileTitles: 0});
     }
+    async function readChainCard(frame, box) {
+      const card = await readScanCard(frame, box);
+      if (card.name || box.partial || box[2] * frame.width < 1.2 * box[3] * frame.height) return card;
+      const rulesBox = Object.assign([...box], box, {partial: 'visible-rules'});
+      const partial = await readScanCard(frame, rulesBox);
+      return partial.name ? partial : card;
+    }
     async function showBoardMatches(frame, detections, current) {
       const groups = await Promise.all(detections.map(box => window.splitVisibleCards(frame, box).catch(() => [box])));
       if (!current()) return;
@@ -1276,7 +1318,7 @@
       const review = {frame, cards, regions};
       reviewFrames.push(review);
       if (cards.length) writeScanNames(cards, true);
-      showScanReview(review);
+      await showScanReview(review);
     }
 
     async function reviewChain(captures) {
@@ -1285,6 +1327,7 @@
       const current = () => version === photoVersion;
       manualCrop.reset();
       activeReview = null;
+      reviewOpening = null;
       photo = photoFrame = null;
       setCameraLaunchDisabled(true);
       $('continue-chain').disabled = true;
@@ -1294,18 +1337,22 @@
         for (const capture of captures) {
           if (!current()) return;
           $('status').textContent = `Reading Chain Scan card ${next.length + 1} of ${captures.length}…`;
-          const {frame, box} = capture;
-          const card = await readScanCard(frame, box);
-          next.push({frame, cards: [card], regions: [{box, owner: 0}], chain: chainStart + next.length + 1});
+          const {box} = capture;
+          const source = await capture.source;
+          const frame = await decodeChainFrame(source);
+          if (!current()) return;
+          const card = await readChainCard(frame, box);
+          frame.width = frame.height = 0;
+          next.push({source, cards: [card], regions: [{box: card.box, owner: 0}], chain: chainStart + next.length + 1});
         }
         if (!current()) return;
         reviewFrames.push(...next);
         for (const {cards} of next) updateScanName(cards[0]);
         const pending = next.find(review => !review.cards[0].name);
-        showScanReview(pending || next.at(-1), 0);
+        await showScanReview(pending || next.at(-1), 0);
       } catch (_) {
         if (current()) {
-          if (reviewFrames.length) showScanReview(reviewFrames.at(-1));
+          if (reviewFrames.length) await showScanReview(reviewFrames.at(-1));
           $('status').textContent = 'Could not read the Chain Scan. Open the camera to try again.';
         }
       } finally {
@@ -1314,11 +1361,28 @@
       }
     }
 
-    function showScanReview(review, selected = review.cards.findIndex(card => !card.name && !card.skipped)) {
-      const {frame, cards, regions} = review;
+    async function showScanReview(review, selected = review.cards.findIndex(card => !card.name && !card.skipped), focus = false) {
+      const request = reviewOpening = {};
+      const version = photoVersion;
+      const opening = () => reviewOpening === request && photoVersion === version;
+      const suggestions = $('suggestions');
+      let frame;
+      if (!review.frame) suggestions.inert = true;
+      try {
+        frame = review.frame || await decodeChainFrame(review.source);
+      } catch (_) {
+        if (opening()) {
+          suggestions.inert = false;
+          $('status').textContent = 'Could not open this capture.';
+        }
+        return;
+      }
+      if (!opening()) return;
+      const {cards, regions} = review;
       manualCrop.reset();
       activeReview = review;
-      const version = photoVersion;
+      suggestions.inert = false;
+      if (cards[selected]?.skipped) selected = cards.findIndex(card => !card.name && !card.skipped);
       const current = () => activeReview === review && photoVersion === version;
       showFrozen(frame);
       $('continue-chain').hidden = false;
@@ -1336,16 +1400,15 @@
       let targets;
       function openCard(index) {
         if (!current() || cards[index].skipped) return;
+        reviewOpening = null;
+        suggestions.inert = false;
         selected = index;
         renderReview();
         $('suggestions').querySelector('h3').focus();
       }
       function openEntry(item, index) {
         if (item === review) openCard(index);
-        else {
-          showScanReview(item, index);
-          $('suggestions').querySelector('h3').focus();
-        }
+        else void showScanReview(item, index, true);
       }
       function advanceReview() {
         const pending = card => !card.name && !card.skipped;
@@ -1478,7 +1541,8 @@
         adjust.type = 'button';
         adjust.className = 'adjust-edges';
         adjust.textContent = 'Adjust edges';
-        const cropMode = box => Object.assign(box, {partial: card.box.partial,
+        const cropMode = box => Object.assign(box, {partial: box.partial ||
+          (card.box.partial === 'visible-rules' ? undefined : card.box.partial),
           stackFace: card.box.stackFace, stackInverted: card.box.stackInverted});
         const turns = card.rotationEdited ? card.cropTurns : undefined;
         const topEdgeTurns = box => {
@@ -1570,6 +1634,7 @@
       updateStatus();
       renderTargets();
       renderReview();
+      if (focus) $('suggestions').querySelector('h3')?.focus();
       manualCrop.setFrame(frame, async box => {
         const card = await recognize(box);
         if (!current()) return;

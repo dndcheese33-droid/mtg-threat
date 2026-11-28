@@ -15,6 +15,20 @@
   };
   const packageRoot = 'https://cdn.jsdelivr.net/npm/';
   const runtime = packageRoot + 'tesseract.js@5.1.1/dist/';
+  const ruleTokens = text => text.normalize('NFKD').toLowerCase().replace(/\{[^}]*\}/g, ' ')
+    .replace(/['’]/g, '').match(/[a-z]+|\d+/g) || [];
+  let attachmentRules;
+  function loadAttachmentRules() {
+    attachmentRules ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'data/attachment_rules.js';
+      script.onload = () => resolve((window.MTG_ATTACHMENT_RULES || []).map(([name, kind, clauses]) =>
+        ({name, kind, clauses: clauses.map(ruleTokens)})));
+      script.onerror = () => { script.remove(); reject(new Error('Attachment rules unavailable')); };
+      document.head.append(script);
+    }).catch(error => { attachmentRules = null; throw error; });
+    return attachmentRules;
+  }
   let workerPromise;
   const loadWorker = () => {
     if (!workerPromise) {
@@ -206,6 +220,7 @@
     const rules = region === 'rules' || region === 'visible-rules';
     const band = region === 'visible-title' ? visibleTitleBand(photo) : null;
     const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
+      region === 'visible-rules' ? [.055, .02, .89, .92] :
       partial ? [.035, .06, .87, .88] :
       region === 'rules' ? [.06, .56, .88, .34] :
       sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
@@ -239,6 +254,10 @@
     }
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
+    if (region === 'visible-rules') {
+      const matches = await attachmentCandidates(data.text, data.confidence).catch(() => []);
+      if (matches.length) return matches;
+    }
     if (rules) return rulesCandidates(data.text);
     if (region !== 'visible-title') return rankTitle(data.text, data.confidence, catalog);
     const distinct = new Map();
@@ -254,6 +273,48 @@
   }
 
   const words = text => new Set(text.toLowerCase().match(/[a-z]{4,}/g) || []);
+  async function attachmentCandidates(text, confidence) {
+    const header = text.trim().split(/\n+/).slice(0, 2).join(' ');
+    const kind = /\bartifact\b[^.]{0,25}\bequipment\b/i.test(header) ? 'Equipment' :
+      /\benchantment\b[^.]{0,25}\baura\b/i.test(header) ? 'Aura' : '';
+    const query = ruleTokens(text).slice(0, 180);
+    if (query.length < 6) return [];
+    const positions = new Map();
+    query.forEach((token, i) => {
+      if (!positions.has(token)) positions.set(token, []);
+      positions.get(token).push(i);
+    });
+    const evidence = new Map();
+    for (const {name, kind: type, clauses} of await loadAttachmentRules()) {
+      if (kind && kind !== type) continue;
+      const matched = evidence.get(name) || new Set();
+      for (const clause of clauses) {
+        for (let i = 0; i <= clause.length - 6; i++) {
+          const phrase = clause.slice(i, i + 6);
+          if (phrase.join('').length < 22) continue;
+          for (const start of positions.get(clause[i]) || []) {
+            if (phrase.every((token, offset) => token === query[start + offset])) matched.add(phrase.join(' '));
+          }
+        }
+      }
+      if (matched.size) evidence.set(name, matched);
+    }
+    // Common tails such as "beginning of the next end step" are weak evidence.
+    // A decisive phrase should distinguish this name within the matching subtype.
+    const frequency = new Map();
+    for (const matches of evidence.values()) {
+      for (const phrase of matches) frequency.set(phrase, 1 + (frequency.get(phrase) || 0));
+    }
+    const ranked = [...evidence].map(([name, matches]) => ({name, count: matches.size,
+      unique: [...matches].some(phrase => frequency.get(phrase) === 1),
+      weight: [...matches].reduce((sum, phrase) => sum + 1 / frequency.get(phrase), 0),
+    })).sort((a, b) => b.weight - a.weight || a.name.localeCompare(b.name));
+    const [first, second] = ranked;
+    if (!first || first.weight === second?.weight) return [];
+    const confirmed = Boolean(kind) && confidence >= 55 && first.unique && first.weight - (second?.weight || 0) >= 1;
+    return ranked.slice(0, 5).map(({name, count}, i) => ({name, score: !i && confirmed ? .96 : Math.min(.85, .72 + .02 * count),
+      rulesConfirmed: i === 0 && confirmed, ocrConfidence: confidence}));
+  }
   function rulesCandidates(text) {
     const query = words(text);
     if (query.size < 5) return [];

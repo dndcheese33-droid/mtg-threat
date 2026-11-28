@@ -20,7 +20,7 @@ with sync_playwright() as playwright:
       const assert = (condition, label) => { if (!condition) throw new Error(label); };
       const tracker = createCameraTracker();
       const width = 820, height = 460, cardWidth = 118, cardHeight = 165;
-      function scene(dx = 0, dy = 0, {replace = false, hide = false, plain = false} = {}) {
+      function scene(dx = 0, dy = 0, {replace = false, hide = false, plain = false, zoom = 1} = {}) {
         const frame = document.createElement('canvas');
         frame.width = width;
         frame.height = height;
@@ -28,13 +28,15 @@ with sync_playwright() as playwright:
         context.fillStyle = '#301f2a';
         context.fillRect(0, 0, width, height);
         context.translate(dx, dy);
+        context.scale(zoom, zoom);
         for (let i = 0; !plain && i < 22; i++) {
           context.fillStyle = i % 2 ? '#946b7b' : '#763e61';
           context.fillRect(26 + i * 43, (i * 37) % 438, 22 + i % 5, 19);
         }
         const boxes = [304, 444].map((x, index) => {
           const y = 156;
-          const box = [(x + dx) / width, (y + dy) / height, cardWidth / width, cardHeight / height];
+          const box = [(x * zoom + dx) / width, (y * zoom + dy) / height,
+            cardWidth * zoom / width, cardHeight * zoom / height];
           box.quad = [[box[0], box[1]], [box[0] + box[2], box[1]],
             [box[0] + box[2], box[1] + box[3]], [box[0], box[1] + box[3]]];
           if (hide && index === 0) return box;
@@ -126,6 +128,23 @@ with sync_playwright() as playwright:
       result = ambiguous.update(copyOnly.frame, [copyOnly.boxes[1]]);
       assert(result.captured.length === 0 && result.available[0] === copyOnly.boxes[1],
         'An identical copy at the old position stays available without scene evidence');
+
+      const zooming = createCameraTracker();
+      zooming.update(initial.frame, initial.boxes);
+      zooming.markCaptured(initial.boxes[0], initial.frame);
+      const zoomed = scene(39, -105, {zoom: 1.33});
+      result = zooming.update(zoomed.frame, zoomed.boxes.slice().reverse());
+      assert(result.captured.length === 1 && result.captured[0] === zoomed.boxes[0] &&
+        result.available[0] === zoomed.boxes[1], 'Zoom and pan recover the captured card beside an identical copy');
+
+      for (let i = 0; i < 14; i++) {
+        result = zooming.update(lost, []);
+        assert(result.captured.length === 0, 'No mask while the board is out of view');
+      }
+      const afterZoom = scene(-16, 24, {zoom: .9});
+      result = zooming.update(afterZoom.frame, afterZoom.boxes);
+      assert(result.captured.length === 1 && result.captured[0] === afterZoom.boxes[0] &&
+        result.available[0] === afterZoom.boxes[1], 'Zoomed-out return after fourteen missed updates');
     }""")
     browser.close()
 print("Camera tracking pan, brief occlusion, changed crop, and identical-card checks passed.")

@@ -415,3 +415,9 @@ Adjust edges uses the card preview’s quarter-turn rotation. Corner edits map b
 When a full-card crop yields an uncertain match, iTyrant checks a small area around its outline for a better crop. Strong artwork matches, including tokens, can confirm the recovered crop. Chain Scan retains more of the original pixels around each capture for this check.
 
 Starting or continuing Chain Scan requests camera and motion access from the same tap. Captured-card tracking can recover a grey mask after a fast pan or brief interruption by matching the card and the surrounding playmat. Reviewed cards offers **Remove duplicates (keep lands and tokens)** for repeated named scan entries. It preserves guesses, unrelated board text, and entries with quantities or counters.
+
+### Full-frame Chain review and visible attachment text
+
+Chain Scan saves each full camera frame as a JPEG. Adjust edges starts at the selected crop and shows **+** and **−** controls on the right. Zooming out to 1× reveals the full saved frame and keeps the corner positions. The shutter stays at the phone's portrait-bottom edge as the view turns. The mode selector follows the current viewport bottom.
+
+Captured-card masks can recover after both a pan and a change in scale. The tracker matches card appearance and the area around the cards. An unnamed wide Chain region can be checked for visible attachment rules, as can a rules band found in a Mass Scan. **Scan rules text** lets the player select the type line and rules box by hand. The matcher uses OCR and indexed rules phrases, with review for ambiguous results.
