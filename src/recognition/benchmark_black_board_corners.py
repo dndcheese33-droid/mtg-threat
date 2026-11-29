@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 
 from benchmark_board_quads import photo_url, serve, sha, timing
 from board_corner_metrics import aggregate, score_frame
+from board_quad_metrics import archive_boards, detection
 from board_quad_scenes import PROFILES, SPLIT_SEEDS, render
 from prepare_corner_artwork import training_manifest
 
@@ -20,7 +21,9 @@ COUNTS = {"dev": (14, 4, 2), "test": (28, 7, 4)}
 KINDS = ("all_black", "mixed", "nonblack_control")
 EXTRAS_PER_BOARD = 1.0
 NONBLACK_EXTRA_PER_CONTROL = .5
-PHONE_CONTROLS = {"tiles":.55, "plane-assisted":.40, "edge-tiles":.60}
+PHONE_CONTROLS = {"tiles": .55, "plane-assisted": .40, "edge-tiles": .60,
+                  "edge-recovery": .60, "edge-tile": .60, "edge-overlap": .60}
+BLACK_BOARD_MODES = {"edge-tiles", "sleeve-edges", "edge-recovery", "edge-tile", "edge-overlap"}
 RUN = """async ({data, mode}) => {
   const image = new Image();
   image.src = data;
@@ -107,6 +110,22 @@ def measure(frames, raw, mode, cutoff):
             for kind in KINDS}, rows
 
 
+def region_metrics(frames, raw, mode, cutoff, *, black_only=False):
+    keys = ("full", "full_matched", "visible", "visible_matched", "physical", "physical_matched", "extras", "duplicates")
+    totals = dict.fromkeys(keys, 0)
+    worst = 0
+    for frame in frames:
+        boxes = [box for box in raw[mode, frame["id"]]["boxes"] if box["score"] >= cutoff]
+        board = {**frame, "ignore": frame.get("ignore", [])}
+        if black_only:
+            board["labels"] = [label for label in frame["labels"] if label["border"] == "black"]
+        result = detection(board, boxes)
+        worst = max(worst, result["extras"])
+        for key in keys:
+            totals[key] += result[key]
+    return {**totals, "worst_extras": worst, "boards": len(frames)}
+
+
 def calibrate(frames, raw, mode):
     best = None
     trials = []
@@ -116,7 +135,7 @@ def calibrate(frames, raw, mode):
         all_count = sum(category["boards"] for category in summary.values())
         extras = sum(category["extras"] for category in summary.values())
         trials.append({"cutoff": cutoff, "summary": summary})
-        if mode in ("edge-tiles", "sleeve-edges", "edge-recovery"):
+        if mode in BLACK_BOARD_MODES:
             # This comparison is explicitly for a known all-black board.
             allowed = positive["extras"] <= .5 * positive["boards"]
         else:
@@ -202,6 +221,7 @@ def main():
     parser.add_argument("--artwork", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--fixtures", type=Path)
+    parser.add_argument("--archive-root", type=Path, help="Project root with local labeled photos to replay")
     parser.add_argument("--modes", nargs="+", default=MODES)
     parser.add_argument("--generate-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
@@ -226,7 +246,11 @@ def main():
         print(f"Wrote {len(frames)} fixtures to {directory}", flush=True)
         return
     journal = output.with_suffix(".progress.jsonl")
-    raw, edge, preview = replay_modes(frames, directory, args.modes, journal, args.resume)
+    archives = []
+    if args.archive_root:
+        archives = [photo for photo in archive_boards(args.archive_root.resolve())
+                    if photo["labels"] and photo["file"].is_file()]
+    raw, edge, preview = replay_modes([*frames, *archives], directory, args.modes, journal, args.resume)
     dev = [frame for frame in frames if frame["split"] == "dev"]
     test = [frame for frame in frames if frame["split"] == "test"]
     report = {"edge": edge, "preview": preview, "fixtures_sha256": sha(manifest), "budget": {"extras_per_board": EXTRAS_PER_BOARD,
@@ -235,7 +259,16 @@ def main():
         choice = calibrate(dev, raw, mode)
         cutoff = PHONE_CONTROLS.get(mode,choice["cutoff"])
         summary, boards = measure(test, raw, mode, cutoff)
-        report["modes"][mode] = {"calibration": choice, "phone_cutoff":cutoff, "test": summary, "test_boards": boards}
+        all_black = [frame for frame in test if frame["category"] == "all_black"]
+        report["modes"][mode] = {
+            "calibration": choice, "phone_cutoff": cutoff, "test": summary, "test_boards": boards,
+            "test_all_black_regions": region_metrics(all_black, raw, mode, cutoff, black_only=True),
+            "test_all_black_curve": {str(cut): measure(all_black, raw, mode, cut)[0]["all_black"]
+                                     for cut in CUTS},
+        }
+        if archives:
+            report["modes"][mode]["archives"] = {str(cut): region_metrics(archives, raw, mode, cut)
+                                                   for cut in sorted({.04, .50, .55, .60, .65, cutoff})}
         compact = {kind: {key: metric[key] for key in ("all", "occluded", "extras", "nonblack_hits")}
                    for kind, metric in summary.items()}
         print(mode, cutoff, json.dumps(compact), flush=True)

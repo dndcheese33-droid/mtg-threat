@@ -67,6 +67,8 @@
     .legend span { display: inline-flex; align-items: center; gap: .35rem; margin-right: .8rem; }
     .corner-key { border: 2px solid #9af0b2; width: .7rem; height: .7rem; border-radius: 50%; }
     .corner-key.visible { background: #9af0b2; }
+    .corner-key.recovered { border-color: #8edcff; background: #8edcff; }
+    .corner-key.partial { border-color: #ffcf87; background: #ffcf87; }
     @media (min-width: 720px) {
       .scan-controls { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; }
       .feedback { grid-column: 1 / -1; }
@@ -103,6 +105,8 @@
           <option value="edge-tiles">Edges only (all cards assumed black)</option>
           <option value="sleeve-edges">Edges with sleeve assist (all cards assumed black)</option>
           <option value="edge-recovery">Edges with wider search (all cards assumed black)</option>
+          <option value="edge-tile">Edges + refined tiles</option>
+          <option value="edge-overlap">Edges + tiles with overlap recovery</option>
           <option value="corner-focus">Hidden-corner model</option>
         </select>
       </label>
@@ -126,6 +130,8 @@
         <p class="legend">
           <span><i class="corner-key visible" aria-hidden="true"></i> Visible corner</span>
           <span><i class="corner-key" aria-hidden="true"></i> Estimated corner</span>
+          <span id="recovery-key" hidden><i class="corner-key recovered" aria-hidden="true"></i> Tile or overlap recovery</span>
+          <span id="partial-key" hidden><i class="corner-key partial" aria-hidden="true"></i> Partial crop</span>
         </p>
       </figcaption>
     </figure>
@@ -137,6 +143,7 @@
   <script src="board-boxes.js"></script>
   <script src="board-quad-proposals.js"></script>
   <script src="board-hybrid.js"></script>
+  <script src="board-overlap-fit.js"></script>
   <script src="data/black-corner-config.js"></script>
   <script src="black-board-detector.js"></script>
   <script src="black-corners-page.js"></script>

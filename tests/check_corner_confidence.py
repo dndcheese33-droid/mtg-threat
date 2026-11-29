@@ -25,6 +25,12 @@ def main():
           window.calls = [];
           window.blackBoardDetect = async (frame, options) => {
             calls.push({mode:options.mode,cutoff:options.cutoff});
+            if (options.mode === 'edge-overlap') return [
+              {score:.72,source:'overlap-fit',quad:[[.1,.2],[.28,.2],[.28,.6],[.1,.6]],
+               corner_visibility:[1,0,0,1]},
+              {score:.49,source:'visible-crop',partial:'visible-region',
+               quad:[[.38,.2],[.54,.2],[.54,.3],[.38,.3]]},
+            ];
             return [.86,.62,.44].map((score,i) => ({score,
               quad:[[.1+i*.2,.2],[.25+i*.2,.2],[.25+i*.2,.6],[.1+i*.2,.6]]}));
           };
@@ -51,6 +57,16 @@ def main():
         page.locator("#photo-file").set_input_files(photo)
         page.wait_for_function("calls.length === 3 && !document.querySelector('#confidence-control').hidden")
         assert slider.input_value() == "60"
+        picker.select_option("edge-overlap")
+        page.wait_for_function("calls.length === 4 && !document.querySelector('#confidence-control').hidden")
+        assert page.locator("#recovery-key").is_visible()
+        assert page.locator("#partial-key").is_visible()
+        slider.fill("4")
+        assert "1 card outlined · 1 partial crop" in page.locator("#status").inner_text()
+        assert page.evaluate("calls.length") == 4
+        picker.select_option("edge-tiles")
+        assert not page.locator("#recovery-key").is_visible()
+        assert not page.locator("#partial-key").is_visible()
         browser.close()
     print("Phone-sized confidence filtering, reset and mode cache verified.")
 

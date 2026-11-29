@@ -30,22 +30,20 @@
     return quad.map((point,j) => j === i ? inferred : point);
   }
 
-  function geometry(cv, frame, candidates) {
+  function refinedGeometry(cv, frame, candidates, evidence) {
     const size = [frame.width,frame.height], pixel = points => points.map(p => p.map((value,i) => value*size[i]));
-    return boardEdgeEvidence(cv,frame,evidence => {
-      const reliable = candidates.filter(proposal => proposal.score >= .45 && proposal.corner_visibility.every(v => v >= .55))
-        .slice(0,28).map(proposal => pixel(proposal.quad))
-        .filter(quad => Math.min(...evidence(quad)) >= .35);
-      const plane = boardPlaneGeometry.fit(cv,reliable,...size);
-      return candidates.map(proposal => {
-        const original = pixel(proposal.quad);
-        const fitted = boardHybridGeometry.refine(original,evidence,size,proposal.corner_visibility);
-        const full = completeCorner(fitted.quad,proposal.corner_visibility,plane,size);
-        const local = boardPlaneSizeFit(plane,full) ?? .5;
-        const supported = fitted.edges.filter((_,i) => proposal.corner_visibility[i] >= .5 && proposal.corner_visibility[(i+1)%4] >= .5);
-        const score = .87*proposal.score + .10*(supported.length ? average(supported) : .5) + .03*local;
-        return {...proposal, quad:full.map(p => p.map((value,i) => value/size[i])), score};
-      });
+    const reliable = candidates.filter(proposal => proposal.score >= .45 && proposal.corner_visibility.every(v => v >= .55))
+      .slice(0,28).map(proposal => pixel(proposal.quad))
+      .filter(quad => Math.min(...evidence(quad)) >= .35);
+    const plane = boardPlaneGeometry.fit(cv,reliable,...size);
+    return candidates.map(proposal => {
+      const original = pixel(proposal.quad);
+      const fitted = boardHybridGeometry.refine(original,evidence,size,proposal.corner_visibility);
+      const full = completeCorner(fitted.quad,proposal.corner_visibility,plane,size);
+      const local = boardPlaneSizeFit(plane,full) ?? .5;
+      const supported = fitted.edges.filter((_,i) => proposal.corner_visibility[i] >= .5 && proposal.corner_visibility[(i+1)%4] >= .5);
+      const score = .87*proposal.score + .10*(supported.length ? average(supported) : .5) + .03*local;
+      return {...proposal, quad:full.map(p => p.map((value,i) => value/size[i])), score};
     });
   }
 
@@ -189,11 +187,11 @@
     return {quad:inner,support:average(confident.map(p => p.score)),visibility};
   }
 
-  async function edgeTiles(frame, sleeveAssist, edgeRecovery) {
+  async function edgeTiles(frame, sleeveAssist, edgeRecovery, combine) {
     let extra = [];
     const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,edgeRecovery,
       observeCandidates:sleeveAssist ? candidates => { extra = candidates; } : undefined});
-    if (!boxes.length && (!edgeRecovery || !extra.length)) return [];
+    if (!combine && !boxes.length && (!edgeRecovery || !extra.length)) return [];
     const {cv} = await cardVision();
     const size = [frame.width,frame.height];
     return boardEdgeEvidence(cv,frame,(edges,sample) => {
@@ -251,12 +249,105 @@
           ...expand(close,'close-tile',.10),
         ],.04,48));
       }
-      return candidates;
+      return combine ? combine(candidates,{cv,edges,plane:boxes.tablePlane,panels:boxes.filter(box => box.partial)}) : candidates;
+    });
+  }
+
+  async function edgeTileHybrid(frame, repair, cutoff, limit) {
+    let proposals = [], larger = [];
+    try {
+      proposals = await boardQuadProposals.propose(frame,false,ASSETS.standard);
+      await denseTiles(frame,ASSETS.standard,proposals);
+      if (repair) larger = await boardQuadProposals.propose(frame,true,ASSETS.standard);
+    } catch (error) {
+      console.warn('Tile predictions are unavailable for this scan.',error);
+    }
+    return edgeTiles(frame,true,true,(candidates,{cv,edges,plane,panels}) => {
+      const size = [frame.width,frame.height];
+      const pixel = quad => quad.map(([x,y]) => [x*size[0],y*size[1]]);
+      const normalize = quad => quad.map(([x,y]) => [x/size[0],y/size[1]]);
+      const base = distinct(candidates,.04,limit);
+      const known = base.map(box => pixel(box.quad));
+      const anchors = known.filter((quad,i) => base[i].score >= .54 &&
+        edges(quad).filter(value => value >= .56).length >= 3);
+      const table = plane ?? boardPlaneGeometry.fit(cv,anchors.slice(0,24),...size);
+      const {sameCard,shadows,mask,fit,exposedCrop} = boardOverlapFit;
+      const refined = refinedGeometry(cv,frame,distinct(proposals,.04,96),edges).sort((a,b) => b.score-a.score);
+      const added = [];
+      const part = [];
+      const seen = quad => known.some(other => sameCard(quad,other));
+      const independentBorder = quad => {
+        const near = known.filter(other => boardQuadProposals.iou(quad,other) >= .57);
+        if (!near.length) return true;
+        const [first,second] = edges(quad,mask(near)).sort((a,b) => b-a);
+        return first >= .66 && first+second >= .93;
+      };
+      const publication = quad => {
+        const normalized = normalize(quad);
+        return {quad:normalized,bounds:boardQuadProposals.extent(normalized)};
+      };
+      const add = (quad,score,visibility,source) => {
+        known.push(quad);
+        added.push({...publication(quad),score,corner_visibility:visibility,source});
+      };
+      for (const hint of refined) {
+        if (hint.score < .83 || added.length >= 8) break;
+        const quad = pixel(hint.quad);
+        if (seen(quad) || (boardPlaneSizeFit(table,quad) ?? .65) < .34 || !independentBorder(quad)) continue;
+        const covered = mask(shadows(quad,anchors));
+        const [first,second] = edges(quad,covered).sort((a,b) => b-a);
+        if (first < .51 || second < (hint.score >= .87 ? .18 : .29)) continue;
+        const visible = hint.corner_visibility.map((value,i) =>
+          covered?.(...quad[i],3) ? 0 : value);
+        add(quad,.74*hint.score+.13*(first+second),visible,'tile-hint');
+      }
+      if (repair) {
+        const hints = distinct([...refined.filter(hint => hint.score >= .43),
+          ...larger.filter(hint => hint.score >= .37)],.04,64);
+        let checked = 0;
+        for (const hint of hints) {
+          if (checked >= 18 || added.length >= 8) break;
+          const quad = pixel(hint.quad);
+          if (seen(quad) || (boardPlaneSizeFit(table,quad) ?? .55) < .26) continue;
+          const occluders = shadows(quad,anchors);
+          if (!occluders.length) continue;
+          checked++;
+          const covered = mask(occluders);
+          const fitting = fit(quad,table,size,edges,covered);
+          if (fitting) {
+            if (!seen(fitting.quad) && independentBorder(fitting.quad)) {
+              const score = .40*hint.score+.60*fitting.agreement-.09;
+              add(fitting.quad,score,fitting.visible,'overlap-fit');
+            }
+            continue;
+          }
+          if (hint.score < .55 || Math.max(...edges(quad,covered)) < .47) continue;
+          const visible = hint.visible_polygon && pixel(hint.visible_polygon);
+          const crop = exposedCrop(cv,quad,visible,occluders);
+          if (crop) part.push({quad:crop,score:.35+.26*hint.score,partial:'visible-region'});
+        }
+        for (const panel of panels) {
+          part.push({quad:cardOutline(panel,...size),score:.50,partial:panel.partial});
+        }
+      }
+      for (const {quad,score,partial} of part.sort((a,b) => b.score-a.score)) {
+        const area = boardQuadProposals.area(quad);
+        if (known.some(other => boardQuadProposals.area(boardQuadProposals.clip(quad,other)) >= .65*area)) continue;
+        known.push(quad);
+        added.push({...publication(quad),score,partial,corner_visibility:[1,1,1,1],source:'visible-crop'});
+        if (added.filter(box => box.partial).length >= 3) break;
+      }
+      const kept = base.filter(box => box.score >= cutoff);
+      const extra = added.filter(box => box.score >= cutoff).sort((a,b) => b.score-a.score);
+      return [...kept,...extra.slice(0,limit-kept.length)].sort((a,b) => b.score-a.score);
     });
   }
 
   window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
     const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
+    if (mode === "edge-tile" || mode === "edge-overlap") {
+      return edgeTileHybrid(frame,mode === "edge-overlap",threshold,limit);
+    }
     if (["edge-tiles","sleeve-edges","edge-recovery"].includes(mode)) {
       return distinct(await edgeTiles(frame,mode !== "edge-tiles",mode === "edge-recovery"),threshold,limit);
     }
@@ -271,7 +362,8 @@
     let candidates = proposals;
     if (["refined","corner-focus","tile-refined"].includes(mode) && proposals.length) {
       const {cv} = await cardVision();
-      candidates = geometry(cv,frame,mode === "tile-refined" ? distinct(proposals,.04,96) : proposals);
+      candidates = boardEdgeEvidence(cv,frame,edges =>
+        refinedGeometry(cv,frame,mode === "tile-refined" ? distinct(proposals,.04,96) : proposals,edges));
     }
     if ((mode === "plane-assisted" || mode === "tile-planar") && proposals.length) {
       candidates = await planeAssisted(frame,mode === "tile-planar" ? distinct(proposals,.04,96) : proposals,mode === "tile-planar");

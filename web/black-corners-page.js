@@ -29,8 +29,10 @@
     outlines = result.boxes.filter(box => box.score >= value);
     confidence.hidden = false;
     paint();
-    const count = outlines.length;
-    feedback(count ? `${count} ${count === 1 ? 'card' : 'cards'} outlined · ${result.time} s` :
+    const partial = outlines.filter(box => box.partial).length;
+    const count = outlines.length - partial;
+    const regions = partial ? ` · ${partial} partial ${partial === 1 ? 'crop' : 'crops'}` : '';
+    feedback(outlines.length ? `${count} ${count === 1 ? 'card' : 'cards'} outlined${regions} · ${result.time} s` :
       (result.boxes.length ? 'No card outlines at this cutoff.' : 'No card candidates found in this photo.'));
   }
 
@@ -62,6 +64,8 @@
     for (const outline of shown) {
       const points = outline.quad.map(([x, y]) => [x * width, y * height]);
       const visible = outline.corner_visibility || [1, 1, 1, 1];
+      const recovered = outline.source === 'tile-hint' || outline.source === 'overlap-fit';
+      const ink = outline.partial ? '#ffcf87' : recovered ? '#8edcff' : '#9af0b2';
       for (let index = 0; index < 4; index++) {
         const next = (index + 1) % 4;
         const [x, y] = points[index];
@@ -77,7 +81,7 @@
         ctx.strokeStyle = '#102017';
         ctx.stroke();
         ctx.lineWidth = radius * .55;
-        ctx.strokeStyle = '#9af0b2';
+        ctx.strokeStyle = ink;
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -88,11 +92,11 @@
         ctx.strokeStyle = '#102017';
         ctx.stroke();
         if (visible[index] >= .5) {
-          ctx.fillStyle = '#9af0b2';
+          ctx.fillStyle = ink;
           ctx.fill();
         } else {
           ctx.lineWidth = radius * .45;
-          ctx.strokeStyle = '#9af0b2';
+          ctx.strokeStyle = ink;
           ctx.stroke();
         }
       });
@@ -199,7 +203,11 @@
     cutoff.value = defaultCutoff();
     displayResult();
   });
-  mode.addEventListener('change', scan);
+  mode.addEventListener('change', () => {
+    get('recovery-key').hidden = !['edge-tile','edge-overlap'].includes(mode.value);
+    get('partial-key').hidden = mode.value !== 'edge-overlap';
+    scan();
+  });
   retry.addEventListener('click', scan);
   cancel.addEventListener('click', () => {
     revision++;

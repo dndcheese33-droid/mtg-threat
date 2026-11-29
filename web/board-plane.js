@@ -99,13 +99,14 @@
       rows[i+2] - (rows[i]*width+rows[i+1]*height)/2/scale]);
   }
 
-  function edgeScores(quad, width, height, gx, gy) {
+  function edgeScores(quad, width, height, gx, gy, covered) {
     return quad.map((a, i) => {
       const [dx,dy] = subtract(quad[(i+1)%4],a), length = Math.hypot(dx,dy) || 1;
       const nx = -dy/length, ny = dx/length, radius = clamp(.035*length,1.3,4);
       let support = 0;
       for (let j=0; j<16; j++) {
         const t = .10 + .80*j/15, px = a[0]+dx*t, py = a[1]+dy*t;
+        if (covered?.(px,py,radius)) continue;
         let peak = 0;
         for (let k=-3; k<=3; k++) {
           const x = Math.round(px+nx*k*radius/3), y = Math.round(py+ny*k*radius/3);
@@ -265,7 +266,7 @@
       cv.Sobel(gray,sy,cv.CV_16S,0,1,3);
       const sample = ([x,y]) => gray.data[
         clamp(Math.round(y),0,frame.height-1)*frame.width+clamp(Math.round(x),0,frame.width-1)];
-      return inspect(quad => edgeScores(quad,frame.width,frame.height,sx.data16S,sy.data16S),sample);
+      return inspect((quad,covered) => edgeScores(quad,frame.width,frame.height,sx.data16S,sy.data16S,covered),sample);
     } finally { gray.delete(); sx.delete(); sy.delete(); }
   };
   window.boardPlaneSizeFit = (plane, quad) => {

@@ -12,5 +12,7 @@ window.blackCornerThresholds = {
   "edge-tiles": .60,
   "sleeve-edges": .60,
   "edge-recovery": .60,
+  "edge-tile": .60,
+  "edge-overlap": .60,
   "corner-focus": .60
 };

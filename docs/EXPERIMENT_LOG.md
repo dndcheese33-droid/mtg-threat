@@ -1000,3 +1000,11 @@ matched cards from 250/350 to 259/350 on the saved all-black synthetic boards
 at 0.60. Corner matches within 10% rose from 163 to 168, and extras rose from
 six to 11. The seven archived real photos had the same 40 full-card matches
 at that cutoff. [Results and reproduction command](EDGE_RECOVERY.md)
+
+## Edge and tile overlap experiment
+
+Both hybrids retained the wider-search outlines on 66 replays. At 0.60
+overlap recovery gained 11 approximate matches and one tight quad on
+the all-black synthetic test, with 21 more extras. It gained three full
+matches and ten extras across seven archived photos. The tile hybrid
+matched the archive baseline at that cutoff. [Results and reproduction command](EDGE_TILE_OVERLAP.md)
