@@ -53,13 +53,26 @@
     .feedback { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 1.65rem; }
     #status { overflow-wrap: anywhere; }
     #review { margin: 1rem 0 0; }
-    #board-view {
+    #board-stage { position: relative; margin: 0 auto; }
+    #review.live #board-stage { width: min(100%, calc(var(--camera-ratio, 1.333) * 64dvh)); }
+    #board-view, #live-video {
       display: block;
       width: 100%;
       height: auto;
       border-radius: 12px;
       background: #080c0a;
     }
+    #review.live #board-view {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+    }
+    .confidence-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; }
+    .confidence-row button { min-width: 2.8rem; }
+    .confidence-row input { width: 100%; min-height: 2.8rem; margin: 0; accent-color: #9af0b2; }
+    #confidence-reset { justify-self: start; }
     .review-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; margin-top: .65rem; }
     .review-controls label { display: inline-flex; align-items: center; gap: .38rem; min-height: 2rem; }
     input[type=checkbox] { accent-color: #9af0b2; width: 1.15rem; height: 1.15rem; }
@@ -79,43 +92,32 @@
 <body>
   <header>
     <a href="./">iTyrant</a>
-    <h1>Black-border card corners</h1>
-    <p class="description">Use one photo of the whole board. Photos stay on this device.</p>
+    <h1>Live board outlines</h1>
+    <p class="description">Point your camera at a board of black-bordered cards. Frames stay on your device.</p>
   </header>
   <main>
     <section class="scan-controls" aria-label="Photo and detector">
       <div class="file-actions">
-        <button class="primary" id="take-photo" type="button">Take photo</button>
+        <button class="primary" id="start-camera" type="button">Start camera</button>
+        <button id="stop-camera" type="button" hidden>Stop camera</button>
         <button id="choose-photo" type="button">Choose photo</button>
-        <input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
         <input id="photo-file" type="file" accept="image/*" hidden>
       </div>
       <label class="mode-control" for="detector-mode">
         Detector
         <select id="detector-mode">
-          <option value="tile-planar" selected>Tiles with planar edge fit</option>
-          <option value="plane-assisted">Planar edge fit</option>
-          <option value="refined">Geometry refinement</option>
-          <option value="whole">Whole photo</option>
-          <option value="large">Higher resolution</option>
-          <option value="tiles">Image tiles</option>
-          <option value="dense-tiles">Dense image tiles</option>
-          <option value="tile-refined">Tiles with corner refinement</option>
-          <option value="tile-consensus">Overlapping tile agreement</option>
-          <option value="edge-tiles">Edges only (all cards assumed black)</option>
-          <option value="sleeve-edges">Edges with sleeve assist (all cards assumed black)</option>
-          <option value="edge-recovery">Edges with wider search (all cards assumed black)</option>
-          <option value="edge-widest">Edges with widest sleeve search</option>
-          <option value="edge-tile">Edges + refined tiles</option>
-          <option value="edge-overlap">Edges + tiles with overlap recovery</option>
-          <option value="corner-focus">Hidden-corner model</option>
+          <option value="sleeve-edges">Edges with sleeve assist</option>
+          <option value="edge-widest" selected>Widest sleeve search</option>
+          <option value="edge-overlap">Edges with tile overlap recovery</option>
         </select>
       </label>
       <div id="confidence-control" class="mode-control" hidden>
         <label for="confidence-cutoff">Outline cutoff <output id="confidence-value" for="confidence-cutoff"></output></label>
-        <input id="confidence-cutoff" type="range" min="4" max="100" step="1" value="60"
-          aria-describedby="confidence-help" style="width:100%">
-        <p id="confidence-help">Lower it to show more guesses. Higher keeps stronger outlines.</p>
+        <div class="confidence-row">
+          <button id="confidence-decrease" type="button" aria-label="Lower outline cutoff">−</button>
+          <input id="confidence-cutoff" type="range" min="4" max="100" step="1" value="60">
+          <button id="confidence-increase" type="button" aria-label="Raise outline cutoff">+</button>
+        </div>
         <button id="confidence-reset" type="button">Reset cutoff</button>
       </div>
       <div class="feedback" hidden>
@@ -125,7 +127,10 @@
       </div>
     </section>
     <figure id="review" hidden>
-      <canvas id="board-view" role="img" aria-label="Board photo"></canvas>
+      <div id="board-stage">
+        <video id="live-video" autoplay muted playsinline aria-label="Live camera feed" hidden></video>
+        <canvas id="board-view" role="img" aria-label="Board photo"></canvas>
+      </div>
       <figcaption class="review-controls">
         <label><input id="show-corners" type="checkbox" checked> Show outlines</label>
         <p class="legend">
@@ -146,7 +151,9 @@
   <script src="board-hybrid.js"></script>
   <script src="board-overlap-fit.js"></script>
   <script src="data/black-corner-config.js"></script>
+  <script src="outline-quality.js"></script>
   <script src="black-board-detector.js"></script>
+  <script src="black-corners-live.js"></script>
   <script src="black-corners-page.js"></script>
 </body>
 </html>

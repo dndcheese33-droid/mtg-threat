@@ -166,7 +166,7 @@
     const edges = new cv.Mat(), hierarchy = new cv.Mat(), contours = new cv.MatVector();
     const warp = new cv.Mat(), lines = new cv.Mat(), contrasted = new cv.Mat();
     try {
-      const source = cv.imread(frame);
+      const source = cardScanPixels(cv,frame);
       try { cv.cvtColor(source,gray,cv.COLOR_RGBA2GRAY); }
       finally { source.delete(); }
       cv.GaussianBlur(gray,smooth,new cv.Size(3,3),.55);
@@ -327,7 +327,7 @@
   window.boardEdgeEvidence = (cv, frame, inspect) => {
     const gray = new cv.Mat(), sx = new cv.Mat(), sy = new cv.Mat();
     try {
-      const source = cv.imread(frame);
+      const source = cardScanPixels(cv,frame);
       try { cv.cvtColor(source,gray,cv.COLOR_RGBA2GRAY); }
       finally { source.delete(); }
       cv.GaussianBlur(gray,gray,new cv.Size(3,3),.55);

@@ -3,7 +3,7 @@
   const verifierFloor = .42;
 
   function proposals(cv, frame, {useLines = true} = {}) {
-    const source = cv.imread(frame), gray = new cv.Mat(), blurred = new cv.Mat();
+    const source = cardScanPixels(cv,frame), gray = new cv.Mat(), blurred = new cv.Mat();
     const edges = new cv.Mat(), closed = new cv.Mat(), lowEdges = new cv.Mat(), contrast = new cv.Mat();
     const plane = new cv.Mat(source.rows, source.cols, cv.CV_8UC1), lines = new cv.Mat();
     const contours = new cv.MatVector(), hierarchy = new cv.Mat();
@@ -221,7 +221,7 @@
   function boardCanvas(frame) {
     const scale = Math.min(1, 840 / Math.max(frame.width, frame.height));
     if (scale === 1) return frame;
-    const resized = document.createElement('canvas');
+    const resized = cardScanCanvas();
     resized.width = Math.round(frame.width * scale);
     resized.height = Math.round(frame.height * scale);
     resized.getContext('2d').drawImage(frame, 0, 0, resized.width, resized.height);
@@ -231,7 +231,7 @@
   function tileProposals(cv, frame, model, {detail, floor, span = .66, positions = [0, 1 - span]}) {
     const candidates = [], panels = [];
     const scale = Math.min(detail ? 1 : 1.4, (detail ? 1000 : 640) / (span * Math.max(frame.width, frame.height)));
-    const tile = document.createElement('canvas');
+    const tile = cardScanCanvas();
     tile.width = Math.round(span * frame.width * scale);
     tile.height = Math.round(span * frame.height * scale);
     const context = tile.getContext('2d');
@@ -260,7 +260,10 @@
     const {cv} = await window.cardVision();
     if (current && !current()) return [];
     const model = window.MTG_BOARD_BOX_VERIFIER;
-    const base = proposals(cv, boardCanvas(frame));
+    const overview = boardCanvas(frame);
+    let base;
+    try { base = proposals(cv,overview); }
+    finally { if (overview !== frame) overview.width = overview.height = 0; }
     const floor = edgeRecovery ? .26 : verifierFloor;
     const proposalsWithScores = verified(base.candidates, model, floor);
     const canTile = recover && window.cardRegion;

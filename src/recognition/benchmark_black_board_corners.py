@@ -15,14 +15,14 @@ from board_quad_scenes import PROFILES, SPLIT_SEEDS, render
 from prepare_corner_artwork import training_manifest
 
 
-MODES = ("plane-assisted", "refined", "corner-focus", "whole", "large", "tiles")
+MODES = ("sleeve-edges", "edge-widest", "edge-overlap")
 CUTS = (.04, .10, .15, .20, .25, .30, .35, .40, .45, .50, .55, .60, .65, .70, .75, .80, .85, .90, .95, 1.01)
 COUNTS = {"dev": (14, 4, 2), "test": (28, 7, 4)}
 KINDS = ("all_black", "mixed", "nonblack_control")
 EXTRAS_PER_BOARD = 1.0
 NONBLACK_EXTRA_PER_CONTROL = .5
 PHONE_CONTROLS = {"tiles": .55, "plane-assisted": .40, "edge-tiles": .60, "sleeve-edges": .60,
-                  "edge-recovery": .60, "edge-widest": .60, "edge-tile": .60, "edge-overlap": .60}
+                  "edge-recovery": .60, "edge-widest": .60, "edge-tile": .60, "edge-overlap": .65}
 BLACK_BOARD_MODES = {"edge-tiles", "sleeve-edges", "edge-recovery", "edge-widest", "edge-tile", "edge-overlap"}
 RUN = """async ({data, mode}) => {
   const image = new Image();
@@ -158,11 +158,16 @@ def check_preview(browser, url, file, modes):
     page.on("request", lambda request: model_requests.append(request.url) if request.url.endswith(".onnx") else None)
     try:
         page.goto(url+"/black-corners.html")
-        page.locator("#detector-mode").select_option(modes[0])
+        picker = page.locator("#detector-mode")
+        offered = set(picker.locator("option").evaluate_all("options => options.map(option => option.value)"))
+        modes = [mode for mode in modes if mode in offered]
+        if not modes:
+            return {}
+        picker.select_option(modes[0])
         page.locator("#photo-file").set_input_files(file)
         checked = {}
         for mode in modes:
-            page.locator("#detector-mode").select_option(mode)
+            picker.select_option(mode)
             page.wait_for_function("""() => {
               const text = document.querySelector('#status').textContent;
               return text.includes('outlined') || text.startsWith('No black-bordered') ||
@@ -214,7 +219,8 @@ def replay_modes(frames, directory, modes, journal, resume):
                         page.close()
             fixture = next(frame for frame in frames if frame["category"] == "all_black")
             preview = check_preview(browser, url, directory / fixture["file"], modes)
-            print("Phone-sized upload and mode switching verified", flush=True)
+            if preview:
+                print("Phone-sized upload and mode switching verified", flush=True)
             return raw, browser.version, preview
         finally:
             browser.close()

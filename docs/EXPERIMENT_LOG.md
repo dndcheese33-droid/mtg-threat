@@ -1016,3 +1016,13 @@ matches from 259 to 267 at 0.60 across 28 all-black synthetic boards.
 Tight quads rose from 168 to 175 and extras from 11 to 38. On the seven
 archived photos both modes matched 40 full cards at the same cutoff.
 [Results and reproduction command](WIDEST_SLEEVE_SEARCH.md)
+
+## Live board outlines and trained Widest scoring
+
+The three phone options ran on 59 fresh synthetic layouts. At 0.25
+the trained Widest scorer kept all 189 tight test outlines, including
+17 with hidden corners, and reduced extras from 255 to 96 across
+28 test boards. Seven archived photos kept 54 full-card matches
+while extras dropped from 97 to 65 at that cutoff. The live preview
+draws retained outlines over the camera stream and applies the slider
+to the visible overlay. [Results and reproduction commands](LIVE_BOARD_OUTLINES.md)

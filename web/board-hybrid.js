@@ -20,7 +20,7 @@
 
   async function tileProposals(frame, area, asset) {
     const [x,y,w,h] = area;
-    const tile = document.createElement('canvas');
+    const tile = cardScanCanvas();
     tile.width = Math.round(w*frame.width);
     tile.height = Math.round(h*frame.height);
     try {

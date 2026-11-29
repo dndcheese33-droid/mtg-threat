@@ -1,15 +1,21 @@
 (() => {
+  const inWorker = typeof document === 'undefined';
+  const createCanvas = () => inWorker ? new OffscreenCanvas(1,1) : document.createElement('canvas');
+  const readCanvas = (cv,canvas) => inWorker ?
+    cv.matFromImageData(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height)) : cv.imread(canvas);
+  window.cardScanCanvas = createCanvas;
+  window.cardScanPixels = readCanvas;
   let detectorPromise;
   const loadDetector = () => {
     if (!detectorPromise) {
       detectorPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'vendor/opencv-4.10.0.js';
+        const path = 'vendor/opencv-4.10.0.js';
+        const script = inWorker ? null : document.createElement('script');
         const timeout = setTimeout(() => {
-          script.remove();
+          script?.remove();
           reject(new Error('Card detector timed out'));
         }, 15000);
-        script.onload = () => {
+        const loaded = () => {
           const module = window.cv;
           const ready = cv => {
             clearTimeout(timeout);
@@ -17,15 +23,27 @@
             else reject(new Error('Card detector unavailable'));
           };
           if (module?.Mat) ready(module);
-          else if (typeof module?.then === 'function') module.then(ready);
+          else if (typeof module?.then === 'function') module.then(ready, failed);
           else ready(null);
         };
-        script.onerror = () => {
+        const failed = () => {
           clearTimeout(timeout);
-          script.remove();
+          script?.remove();
           reject(new Error('Card detector unavailable'));
         };
-        document.head.append(script);
+        if (inWorker) {
+          try {
+            importScripts(path);
+            loaded();
+          } catch (_) {
+            failed();
+          }
+        } else {
+          script.src = path;
+          script.onload = loaded;
+          script.onerror = failed;
+          document.head.append(script);
+        }
       }).catch(error => { detectorPromise = null; throw error; });
     }
     return detectorPromise;
@@ -35,13 +53,13 @@
   window.detectCardBoxes = async (frame, {current, rotated = false} = {}) => {
     const {cv} = await loadDetector();
     if (current && !current()) return [];
-    const reduced = document.createElement('canvas');
+    const reduced = createCanvas();
     const longest = Math.max(frame.width, frame.height);
     const scale = Math.min(1, (longest >= 1400 ? 1920 : 1000) / longest);
     reduced.width = Math.max(1, Math.round(frame.width * scale));
     reduced.height = Math.max(1, Math.round(frame.height * scale));
     reduced.getContext('2d').drawImage(frame, 0, 0, reduced.width, reduced.height);
-    const source = cv.imread(reduced);
+    const source = readCanvas(cv,reduced);
     const gray = new cv.Mat(), edges = new cv.Mat(), hierarchy = new cv.Mat();
     const contours = new cv.MatVector();
     const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
@@ -103,6 +121,7 @@
       }
     } finally {
       for (const item of [source, gray, edges, hierarchy, contours, kernel, closed, sleeves]) item.delete();
+      reduced.width = reduced.height = 0;
     }
     const distinct = [];
     const area = box => box[2] * box[3];
@@ -151,7 +170,7 @@
     const [x, y, w, h] = box;
     if (w <= 0 || h <= 0 || x < -.05 || y < -.05 || x + w > 1.05 || y + h > 1.05) return 'portrait';
     const width = 72, height = Math.max(16, Math.min(54, Math.round(width / ratio)));
-    const patch = document.createElement('canvas');
+    const patch = createCanvas();
     const scale = Math.min(1, 200 / Math.max(w * frame.width, h * frame.height));
     patch.width = Math.max(1, Math.round(w * frame.width * scale));
     patch.height = Math.max(1, Math.round(h * frame.height * scale));

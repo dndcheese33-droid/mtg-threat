@@ -36,7 +36,7 @@ def main():
           };
         }""")
         picker = page.locator("#detector-mode")
-        picker.select_option("edge-tiles")
+        picker.select_option("sleeve-edges")
         page.locator("#photo-file").set_input_files(photo)
         page.wait_for_function("document.querySelector('#status').textContent.includes('2 cards outlined')")
         assert page.locator("#confidence-value").inner_text() == "0.60"
@@ -45,10 +45,10 @@ def main():
         assert "3 cards outlined" in page.locator("#status").inner_text()
         slider.fill("90")
         assert "No card outlines at this cutoff" in page.locator("#status").inner_text()
-        assert page.evaluate("calls") == [{"mode":"edge-tiles","cutoff":.04}]
-        picker.select_option("sleeve-edges")
+        assert page.evaluate("calls") == [{"mode":"sleeve-edges","cutoff":.04}]
+        picker.select_option("edge-widest")
         page.wait_for_function("calls.length === 2 && !document.querySelector('#confidence-control').hidden")
-        picker.select_option("edge-tiles")
+        picker.select_option("sleeve-edges")
         assert slider.input_value() == "90"
         page.locator("#confidence-reset").tap()
         assert slider.input_value() == "60"
@@ -64,7 +64,7 @@ def main():
         slider.fill("4")
         assert "1 card outlined · 1 partial crop" in page.locator("#status").inner_text()
         assert page.evaluate("calls.length") == 4
-        picker.select_option("edge-tiles")
+        picker.select_option("sleeve-edges")
         assert not page.locator("#recovery-key").is_visible()
         assert not page.locator("#partial-key").is_visible()
         browser.close()

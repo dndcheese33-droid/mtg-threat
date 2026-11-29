@@ -1,3 +1,4 @@
-Add a widest search for sleeved card edges
+Add live board outlines and train Widest proposal scoring
 
-Check smaller tiles and pair interrupted borders in the table plane.
+Run the three selected detectors over camera frames and let their outlines expire.
+Rank Widest proposals using a scorer trained on labeled development boards.

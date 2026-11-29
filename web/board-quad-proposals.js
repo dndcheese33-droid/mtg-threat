@@ -35,7 +35,7 @@
     const scale = Math.min(width / frame.width, height / frame.height);
     const w = Math.round(frame.width * scale), h = Math.round(frame.height * scale);
     const left = Math.floor((width-w)/2), top = Math.floor((height-h)/2);
-    const canvas = document.createElement("canvas");
+    const canvas = cardScanCanvas();
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d", {willReadFrequently: true});
@@ -50,6 +50,7 @@
       rgb[width*height + i] = rgba[4*i+1] / 255;
       rgb[2*width*height + i] = rgba[4*i+2] / 255;
     }
+    canvas.width = canvas.height = 0;
     return {rgb, toFrame: ([x, y]) => [(x-left)/w, (y-top)/h]};
   }
 
@@ -121,6 +122,8 @@
   function load(asset) {
     if (!sessions.has(asset)) sessions.set(asset,(async () => {
       runtime ??= (async () => {
+        const inWorker = typeof document === 'undefined';
+        if (!window.ort && inWorker) importScripts("vendor/ort-1.17.3.min.js");
         if (!window.ort) await new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "vendor/ort-1.17.3.min.js";
@@ -129,7 +132,7 @@
           document.head.append(script);
         });
         ort.env.wasm.numThreads = 1;
-        ort.env.wasm.wasmPaths = new URL("vendor/", document.baseURI).href;
+        ort.env.wasm.wasmPaths = new URL("vendor/", inWorker ? self.location.href : document.baseURI).href;
       })().catch(error => { runtime = null; throw error; });
       await runtime;
       return ort.InferenceSession.create(asset, {executionProviders:["wasm"]});

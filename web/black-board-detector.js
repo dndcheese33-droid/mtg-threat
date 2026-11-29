@@ -262,7 +262,7 @@
     return [...kept,...extra.slice(0,limit-kept.length)].sort((a,b) => b.score-a.score);
   }
 
-  function widestOutlines(frame, candidates, {cv,edges,sample,plane,fragments,tiles}, cutoff, limit) {
+  function widestOutlines(frame, candidates, {cv,edges,sample,plane,fragments,tiles}, cutoff, limit, calibrate) {
     const size = [frame.width,frame.height];
     const base = distinct(candidates,.04,limit);
     const known = base.map(box => box.quad.map(([x,y]) => [x*size[0],y*size[1]]));
@@ -312,7 +312,10 @@
       known.push(quad);
       if (additions.length >= 6) break;
     }
-    return appendOutlines(base,additions,cutoff,limit);
+    if (!calibrate || !window.boardOutlineQuality) return appendOutlines(base,additions,cutoff,limit);
+    const outlines = appendOutlines(base,additions,.04,limit);
+    return window.boardOutlineQuality(frame,outlines,edges,sample)
+      .filter(box => box.score >= cutoff).sort((a,b) => b.score-a.score);
   }
 
   async function edgeTileHybrid(frame, repair, cutoff, limit) {
@@ -403,11 +406,11 @@
     });
   }
 
-  window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
+  window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64,calibrate=true}={}) => {
     const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
     if (mode === "edge-widest") {
       return edgeTiles(frame,true,true,
-        (candidates,context) => widestOutlines(frame,candidates,context,threshold,limit),{widest:true});
+        (candidates,context) => widestOutlines(frame,candidates,context,threshold,limit,calibrate),{widest:true});
     }
     if (mode === "edge-tile" || mode === "edge-overlap") {
       return edgeTileHybrid(frame,mode === "edge-overlap",threshold,limit);
