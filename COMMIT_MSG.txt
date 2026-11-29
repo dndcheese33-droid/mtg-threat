@@ -1,4 +1,4 @@
-Add an opt-in geometry-first hybrid card detector
+Add a one-photo black-border corner detector preview
 
-Verify learned board proposals against original photo edges and table perspective.
-Add an outline-only phone preview and a localization replay.
+Train shared-camera models and compare four-corner error including hidden vertices.
+Offer six detector modes on the same uploaded image.

@@ -18,7 +18,7 @@
     return options.sort((a,b) => slotCount(a)-slotCount(b)).slice(0,2);
   }
 
-  async function tileProposals(frame, area) {
+  async function tileProposals(frame, area, asset) {
     const [x,y,w,h] = area;
     const tile = document.createElement('canvas');
     tile.width = Math.round(w*frame.width);
@@ -26,14 +26,14 @@
     try {
       tile.getContext('2d').drawImage(frame,x*frame.width,y*frame.height,tile.width,tile.height,0,0,tile.width,tile.height);
       const remap = points => points?.map(([u,v]) => [x+w*u,y+h*v]);
-      return (await boardQuadProposals.propose(tile)).flatMap(proposal => {
+      return (await boardQuadProposals.propose(tile,false,asset)).flatMap(proposal => {
         if (proposal.quad.some(([u,v]) => u < .035 || u > .965 || v < .035 || v > .965)) return [];
         return [{...proposal, quad:remap(proposal.quad), visible_polygon:remap(proposal.visible_polygon)}];
       });
     } finally { tile.width = tile.height = 0; }
   }
 
-  function refine(quad, evidence, size) {
+  function refine(quad, evidence, size, visibility = [1,1,1,1]) {
     const vectors = quad.map((a,i) => delta(quad[(i+1)%4],a));
     const widths = vectors.map(v => Math.hypot(...v));
     const radius = Math.min(10,Math.round(.095*Math.min(...widths)));
@@ -41,6 +41,7 @@
     if (radius < 2) return {quad, edges:initial};
     const lines = quad.map((a,i) => {
       const v = vectors[i], n = [-v[1]/widths[i],v[0]/widths[i]], b = quad[(i+1)%4];
+      if (visibility[i] < .5 || visibility[(i+1)%4] < .5) return {a,v};
       let shift = 0, strength = initial[i];
       for (const step of [-radius,-Math.round(radius/2),Math.round(radius/2),radius]) {
         const trial = quad.slice();
@@ -98,7 +99,8 @@
       const fit = boardPlaneSizeFit(base.tablePlane,found.quad) ?? .45;
       const support = found.edges.slice().sort((a,b) => a-b);
       const score = .38*proposal.score+.35*mean(support)+.17*support[1]+.10*fit;
-      return {quad:found.quad,score,partial:partialRegion(proposal,found.quad,size),support};
+      return {quad:found.quad,score,partial:partialRegion(proposal,found.quad,size),support,
+        visibility:proposal.corner_visibility};
     }));
     reviewed.sort((a,b) => b.score-a.score);
     const threshold = options.cutoff ?? .55;
@@ -112,7 +114,10 @@
       if (shape.partial && (proposal.support[2] < .37 ||
           used.some(prior => boardQuadProposals.iou(prior.quad,shape.quad) > .36))) continue;
       if (used.some(prior => boardQuadProposals.iou(prior.quad,shape.quad) > .61)) continue;
-      const box = boxFor(shape.quad,size,{score:proposal.score,partial:shape.partial});
+      const box = boxFor(shape.quad,size,{
+        score:proposal.score, partial:shape.partial, corner_visibility:proposal.visibility,
+        full_quad:shape.partial ? proposal.quad.map(p => p.map((value,i) => value/size[i])) : undefined,
+      });
       used.push({box,quad:shape.quad});
       added.push(box);
     }
@@ -120,4 +125,5 @@
   }
 
   window.recoverBoardHybrid = recover;
+  window.boardHybridGeometry = {tiles,tileProposals,refine};
 })();

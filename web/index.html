@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v7b6f64a5</title>
+  <title>iTyrant · vc5d05eae</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -228,7 +228,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v7b6f64a5</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vc5d05eae</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -611,7 +611,10 @@
       if (!current()) return;
       if ($('outlines-only').checked) {
         showFrozen(input);
-        for (const box of detections) drawBox(ctx, box, '', '', false, false);
+        for (const box of detections) {
+          drawBox(ctx, box, '', '', false, false);
+          markOutlineCorners(ctx, box);
+        }
         $('status').textContent = detections.length === 1 ? '1 outline found.' : `${detections.length} outlines found.`;
         return;
       }
@@ -2727,6 +2730,33 @@
         renderOutlines(editing);
       }});
     }
+    function markOutlineCorners(context, box) {
+      const quad = box.full_quad || (!box.partial && box.quad);
+      if (!quad) return;
+      const {width,height} = context.canvas;
+      const points = quad.map(([x,y]) => [x*width,y*height]);
+      const radius = Math.max(3,width/220);
+      context.save();
+      context.lineWidth = Math.max(1.5,width/650);
+      context.strokeStyle = '#6ae9ff';
+      context.fillStyle = '#6ae9ff';
+      if (box.full_quad) {
+        context.setLineDash([radius*2,radius]);
+        context.beginPath();
+        points.forEach(([x,y],i) => i ? context.lineTo(x,y) : context.moveTo(x,y));
+        context.closePath();
+        context.stroke();
+        context.setLineDash([]);
+      }
+      points.forEach(([x,y],i) => {
+        context.beginPath();
+        context.arc(x,y,radius,0,2*Math.PI);
+        if ((box.corner_visibility?.[i] ?? 1) >= .5) context.fill();
+        else context.stroke();
+      });
+      context.restore();
+    }
+
     function drawBox(context, box, name, guess, selected = false, showLabel = true) {
       const {width, height} = context.canvas;
       const points = window.cardOutline(box, width, height);

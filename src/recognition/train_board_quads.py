@@ -83,11 +83,15 @@ def encode(labels, shape):
     return heatmap, entries
 
 
-def dataset(cards, count, split, independent):
+def dataset(cards, count, split, independent, black_targets=False, corner_focus=False):
     frames, heatmaps, targets = [], [], []
+    black = [card for card in cards if card.border == "black"]
     for i in range(count):
         profile = PROFILES[i % len(PROFILES)]
-        frame, labels = render(cards, SPLIT_SEEDS[split] + i, profile, (WIDTH, HEIGHT), independent=independent)
+        pool = black if corner_focus and split == "train" and i % 3 != 2 else cards
+        frame, labels = render(pool, SPLIT_SEEDS[split] + i, profile, (WIDTH, HEIGHT), independent=independent)
+        if black_targets:
+            labels = [label for label in labels if label["border"] == "black"]
         # Hard negatives reuse the board texture but leave the table empty.
         if split == "train" and i % 19 == 18:
             frame = cv2.resize(frame[:35], (WIDTH, HEIGHT), interpolation=cv2.INTER_LINEAR)
@@ -99,7 +103,7 @@ def dataset(cards, count, split, independent):
     return torch.from_numpy(np.stack(frames)), torch.from_numpy(np.stack(heatmaps)), targets
 
 
-def loss(output, heatmap, targets):
+def loss(output, heatmap, targets, corner_focus=False):
     logits = output[:, 0]
     probability = logits.sigmoid()
     positive = heatmap.eq(1)
@@ -117,17 +121,20 @@ def loss(output, heatmap, targets):
     boxes = torch.from_numpy(np.stack(visible_boxes)).to(output.device)
     # Cyclic matching removes the discontinuity as a rotated card crosses the top corner.
     alternatives = torch.stack([corners.roll(i, dims=1) for i in range(4)], dim=1)
-    quad_error = F.smooth_l1_loss(prediction[:, None, :8].reshape(-1, 1, 4, 2).expand_as(alternatives),
-                                alternatives, beta=.10, reduction="none").mean(dim=(2, 3))
-    closest = quad_error.argmin(dim=1)
     vis_options = torch.stack([visible.roll(i, dims=1) for i in range(4)], dim=1)
+    point_error = F.smooth_l1_loss(prediction[:, None, :8].reshape(-1, 1, 4, 2).expand_as(alternatives),
+                                  alternatives, beta=.10, reduction="none").mean(dim=3)
+    quad_error = point_error.mean(dim=2)
+    if corner_focus:
+        quad_error = quad_error + .35*point_error.amax(dim=2) + .35*(point_error*(1-vis_options)).mean(dim=2)
+    closest = quad_error.argmin(dim=1)
     vis_error = F.binary_cross_entropy_with_logits(prediction[:, 8:12], vis_options[
         torch.arange(len(rows), device=output.device), closest])
     region_error = F.smooth_l1_loss(prediction[:, 12:16], boxes, beta=.10)
     return detection + 8 * quad_error.min(dim=1).values.mean() + .55 * vis_error + 2 * region_error
 
 
-def epoch(model, data, batch_size, optimizer=None):
+def epoch(model, data, batch_size, optimizer=None, corner_focus=False):
     images, heatmaps, targets = data
     indices = torch.randperm(len(images)) if optimizer else torch.arange(len(images))
     sum_loss = 0.
@@ -137,7 +144,7 @@ def epoch(model, data, batch_size, optimizer=None):
         heatmap = heatmaps[index]
         entries = [targets[int(i)] for i in index]
         with torch.set_grad_enabled(optimizer is not None):
-            value = loss(model(frames), heatmap, entries)
+            value = loss(model(frames), heatmap, entries, corner_focus)
             if optimizer:
                 optimizer.zero_grad(set_to_none=True)
                 value.backward()
@@ -155,6 +162,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True, help="Checkout holding the local Scryfall cache")
     parser.add_argument("--extra-art", type=Path, help="Optional additional cache from supplement_art")
+    parser.add_argument("--corpus-manifest", type=Path, help="Use the locally indexed corner artwork corpus")
+    parser.add_argument("--border-policy", choices=("black","mixed"), default="mixed")
+    parser.add_argument("--black-targets", action="store_true", help="Train black borders as positives and other prints as negatives")
+    parser.add_argument("--corner-focus", action="store_true", help="Emphasize worst and hidden corners on mostly black-only scenes")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--variant", choices=("shared", "independent"), required=True)
     parser.add_argument("--train-scenes", type=int, default=672)
@@ -165,6 +176,10 @@ def main():
     args = parser.parse_args()
     if min(args.train_scenes, args.dev_scenes, args.epochs, args.batch_size, args.threads) <= 0:
         parser.error("All training sizes and counts must be positive")
+    if args.black_targets and (not args.corpus_manifest or args.border_policy != "mixed"):
+        parser.error("--black-targets requires a mixed corpus manifest so other borders can serve as negatives")
+    if args.corner_focus and not args.black_targets:
+        parser.error("--corner-focus requires --black-targets")
 
     torch.manual_seed(SEED)
     torch.set_num_threads(args.threads)
@@ -173,16 +188,25 @@ def main():
     output = args.out.resolve()
     output.mkdir(parents=True, exist_ok=True)
     source = args.source.resolve()
-    parts = split_art(source, args.extra_art.resolve() if args.extra_art else None)
+    if args.corpus_manifest:
+        from prepare_corner_artwork import training_manifest
+        parts = training_manifest(args.corpus_manifest, args.border_policy)
+    else:
+        if args.border_policy != "mixed":
+            parser.error("--border-policy black requires --corpus-manifest")
+        parts = split_art(source, args.extra_art.resolve() if args.extra_art else None)
     # Select both checkpoints on the same development distribution.
-    train = dataset(parts["train"], args.train_scenes, "train", args.variant == "independent")
-    dev = dataset(parts["dev"], args.dev_scenes, "dev", False)
+    train = dataset(parts["train"], args.train_scenes, "train", args.variant == "independent",
+                    args.black_targets, args.corner_focus)
+    dev = dataset(parts["dev"], args.dev_scenes, "dev", False, args.black_targets)
     write_json(output / "artwork.json", art_manifest(parts, source))
     model = QuadDetector()
     optimizer = torch.optim.AdamW(model.parameters(), lr=.0015, weight_decay=.0005)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, args.epochs, eta_min=.00015)
     metadata = {
-        "variant": args.variant, "model_seed": SEED, "scene_seeds": SPLIT_SEEDS,
+        "variant": args.variant, "border_policy": args.border_policy, "black_targets": args.black_targets,
+        "corner_focus": args.corner_focus,
+        "model_seed": SEED, "scene_seeds": SPLIT_SEEDS,
         "input": [WIDTH, HEIGHT], "stride": STRIDE, "corner_scale": CORNER_SCALE,
         "training_visibility": TRAINING_VISIBILITY, "torch": str(torch.__version__),
         "train_scenes": args.train_scenes, "dev_scenes": args.dev_scenes,
@@ -193,8 +217,8 @@ def main():
     best = float("inf")
     for step in range(args.epochs):
         start = perf_counter()
-        train_loss = epoch(model, train, args.batch_size, optimizer)
-        dev_loss = epoch(model, dev, args.batch_size)
+        train_loss = epoch(model, train, args.batch_size, optimizer, args.corner_focus)
+        dev_loss = epoch(model, dev, args.batch_size, corner_focus=args.corner_focus)
         schedule.step()
         row = {"epoch": step + 1, "train_loss": train_loss, "dev_loss": dev_loss,
                "seconds": perf_counter() - start}

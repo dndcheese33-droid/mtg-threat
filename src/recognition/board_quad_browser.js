@@ -35,7 +35,8 @@
     return {bounds: extent(rectangle(box).map(map)), quad: box.quad ? box.quad.map(map) : null,
       partial: box.partial || null, branch: box.branch || null, stackFace: Boolean(box.stackFace),
       rotated: Boolean(box.rotated), inverted: Boolean(box.inverted),
-      ...(box.branch === "hybrid" ? {score: box.score} : {})};
+      ...(box.branch === "hybrid" ? {score: box.score, full_quad:box.full_quad?.map(map),
+        corner_visibility:box.corner_visibility} : {})};
   }
   const boxFrom = value => Object.assign(value.bounds.slice(), {
     quad: value.quad || undefined, partial: value.partial || undefined, branch: value.branch,

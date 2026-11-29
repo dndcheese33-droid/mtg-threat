@@ -99,7 +99,9 @@
     const selected = [];
     for (const proposal of proposals.sort((a, b) => b.score - a.score)) {
       const repeated = selected.some(prior => {
-        if (boardGuide.iou(proposal.bounds, prior.bounds) < .38) return false;
+        const [x,y,w,h] = proposal.bounds, [u,v,s,t] = prior.bounds;
+        const overlap = Math.max(0,Math.min(x+w,u+s)-Math.max(x,u)) * Math.max(0,Math.min(y+h,v+t)-Math.max(y,v));
+        if (overlap/Math.max(1e-8,w*h+s*t-overlap) < .38) return false;
         const common = area(clip(proposal.quad, prior.quad));
         const size = Math.min(area(proposal.quad), area(prior.quad));
         const union = area(proposal.quad) + area(prior.quad) - common;
@@ -114,25 +116,29 @@
   }
 
 
-  let session;
-  function load() {
-    session ??= (async () => {
-      if (!window.ort) await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "vendor/ort-1.17.3.min.js";
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.append(script);
-      });
-      ort.env.wasm.numThreads = 1;
-      ort.env.wasm.wasmPaths = new URL("vendor/", document.baseURI).href;
-      return ort.InferenceSession.create("data/board-quads.onnx", {executionProviders:["wasm"]});
-    })().catch(error => { session = null; throw error; });
-    return session;
+  const sessions = new Map();
+  let runtime;
+  function load(asset) {
+    if (!sessions.has(asset)) sessions.set(asset,(async () => {
+      runtime ??= (async () => {
+        if (!window.ort) await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "vendor/ort-1.17.3.min.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.wasmPaths = new URL("vendor/", document.baseURI).href;
+      })().catch(error => { runtime = null; throw error; });
+      await runtime;
+      return ort.InferenceSession.create(asset, {executionProviders:["wasm"]});
+    })().catch(error => { sessions.delete(asset); throw error; }));
+    return sessions.get(asset);
   }
-  async function propose(frame, large = false) {
+  async function propose(frame, large = false, asset = "data/board-quads.onnx") {
     const [width,height] = large ? [512,384] : [384,288];
-    const network = await load();
+    const network = await load(asset);
     const {rgb,toFrame} = normalizedInput(frame,width,height);
     const result = await network.run({pixels:new ort.Tensor("float32",rgb,[1,3,height,width])});
     return decode(result.predictions,{stride:4,corner_scale:48},toFrame);

@@ -34,6 +34,7 @@ class Print:
     artwork: str
     kind: str
     path: Path
+    border: str = "unknown"
 
 
 def card_kind(type_line):
@@ -347,6 +348,7 @@ def render(cards, seed, profile, size, *, independent=False, export=False, view=
         fraction, corner, bounds, center, polygons = visibility(
             owner[roi] == i, (roi[1].start, roi[0].start), inner, export) if roi else (0., [False]*4, None, None, [])
         labels.append({"id": pose.id, "name": pose.print.name, "printing": pose.print.id, "quad": inner.tolist(),
+                       "border": pose.print.border,
                        "sleeve_quad": outer.tolist(), "visibility": fraction, "corner_visibility": corner,
                        "visible_bounds": bounds, "visible_center": center, "visible_polygons": polygons,
                        "tags": [*pose.tags, f"{pose.sleeve} sleeve"]})

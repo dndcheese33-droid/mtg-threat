@@ -268,4 +268,5 @@
     const {width, ratio} = shape(quad.map(point => project(plane,point)));
     return Math.exp(-2 * Math.abs(Math.log(width)) - 2 * ratio);
   };
+  window.boardPlaneGeometry = {fit:planeFit, project, inverse, depth};
 })();
