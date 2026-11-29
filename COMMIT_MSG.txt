@@ -1,3 +1,3 @@
-Use sleeve geometry to refine printed card corners
+Add a live outline confidence cutoff to the phone preview
 
-Keep Edges only and add a one-photo sleeve-assisted comparison.
+Keep detector proposals cached so the slider and reset can filter the same photo.

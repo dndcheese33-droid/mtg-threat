@@ -105,6 +105,13 @@
           <option value="corner-focus">Hidden-corner model</option>
         </select>
       </label>
+      <div id="confidence-control" class="mode-control" hidden>
+        <label for="confidence-cutoff">Outline cutoff <output id="confidence-value" for="confidence-cutoff"></output></label>
+        <input id="confidence-cutoff" type="range" min="4" max="100" step="1" value="60"
+          aria-describedby="confidence-help" style="width:100%">
+        <p id="confidence-help">Lower it to show more guesses. Higher keeps stronger outlines.</p>
+        <button id="confidence-reset" type="button">Reset cutoff</button>
+      </div>
       <div class="feedback" hidden>
         <p id="status" role="status"></p>
         <button id="cancel-scan" type="button" hidden>Cancel</button>

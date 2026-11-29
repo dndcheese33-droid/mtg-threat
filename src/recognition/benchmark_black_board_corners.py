@@ -144,7 +144,8 @@ def check_preview(browser, url, file, modes):
             page.locator("#detector-mode").select_option(mode)
             page.wait_for_function("""() => {
               const text = document.querySelector('#status').textContent;
-              return text.includes('outlined') || text.startsWith('No black-bordered') || text.startsWith('No card outlines');
+              return text.includes('outlined') || text.startsWith('No black-bordered') ||
+                text.startsWith('No card outlines') || text.startsWith('No card candidates');
             }""", timeout=30000)
             checked[mode] = page.locator("#status").inner_text()
         canvas = page.locator("#board-view")

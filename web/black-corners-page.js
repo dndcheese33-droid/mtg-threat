@@ -7,12 +7,32 @@
   const overlay = get('show-corners');
   const cancel = get('cancel-scan');
   const retry = get('retry-scan');
+  const cutoff = get('confidence-cutoff');
+  const cutoffValue = get('confidence-value');
+  const confidence = get('confidence-control');
   const ctx = display.getContext('2d');
   let frame, queued;
   let loadingPhoto = false;
   let running = false;
   let revision = 0;
   let outlines = [];
+  const results = new Map();
+  const chosenCutoffs = new Map();
+  const defaultCutoff = () => Math.round((window.blackCornerThresholds?.[mode.value] ?? .30)*100);
+
+  function displayResult() {
+    const result = results.get(mode.value);
+    if (!result) return;
+    const value = Number(cutoff.value)/100;
+    cutoffValue.textContent = value.toFixed(2);
+    cutoff.setAttribute('aria-valuetext', value.toFixed(2));
+    outlines = result.boxes.filter(box => box.score >= value);
+    confidence.hidden = false;
+    paint();
+    const count = outlines.length;
+    feedback(count ? `${count} ${count === 1 ? 'card' : 'cards'} outlined · ${result.time} s` :
+      (result.boxes.length ? 'No card outlines at this cutoff.' : 'No card candidates found in this photo.'));
+  }
 
   function feedback(message, {busy = false, canRetry = false} = {}) {
     status.parentElement.hidden = false;
@@ -25,8 +45,10 @@
   function paint() {
     if (!frame) return;
     const scale = Math.min(1, 1800 / Math.max(frame.width, frame.height));
-    display.width = Math.max(1, Math.round(frame.width * scale));
-    display.height = Math.max(1, Math.round(frame.height * scale));
+    const targetWidth = Math.max(1, Math.round(frame.width * scale));
+    const targetHeight = Math.max(1, Math.round(frame.height * scale));
+    if (display.width !== targetWidth) display.width = targetWidth;
+    if (display.height !== targetHeight) display.height = targetHeight;
     const {width, height} = display;
     ctx.drawImage(frame, 0, 0, width, height);
     const shown = overlay.checked ? outlines : [];
@@ -87,15 +109,11 @@
         queued = null;
         try {
           const started = performance.now();
-          const result = await window.blackBoardDetect(task.frame, {mode: task.mode});
+          const result = await window.blackBoardDetect(task.frame, {mode: task.mode, cutoff: .04});
           if (task.revision !== revision) continue;
-          outlines = result;
-          paint();
           const time = ((performance.now() - started) / 1000).toFixed(1);
-          const count = outlines.length;
-          feedback(count ? `${count} ${count === 1 ? 'card' : 'cards'} outlined · ${time} s` :
-            (['edge-tiles','sleeve-edges'].includes(mode.value) ?
-              'No card outlines detected on this photo.' : 'No black-bordered cards detected on this photo.'));
+          results.set(task.mode,{boxes:result,time});
+          displayResult();
         } catch (error) {
           if (task.revision !== revision) continue;
           feedback('The detector could not finish this scan.', {canRetry: true});
@@ -108,7 +126,15 @@
 
   function scan() {
     if (!frame || loadingPhoto) return;
-    queued = {frame, mode: mode.value, revision: ++revision};
+    const selected = ++revision;
+    queued = null;
+    cutoff.value = chosenCutoffs.get(mode.value) ?? defaultCutoff();
+    if (results.has(mode.value)) {
+      displayResult();
+      return;
+    }
+    queued = {frame, mode: mode.value, revision:selected};
+    confidence.hidden = true;
     outlines = [];
     paint();
     feedback('Finding card corners…', {busy: true});
@@ -119,6 +145,7 @@
     const selected = ++revision;
     queued = null;
     loadingPhoto = true;
+    confidence.hidden = true;
     feedback('Opening photo…', {busy: true});
     const url = URL.createObjectURL(file);
     try {
@@ -135,6 +162,8 @@
       next.height = Math.max(1, Math.round(height * scale));
       next.getContext('2d').drawImage(photo, 0, 0, next.width, next.height);
       frame = next;
+      results.clear();
+      chosenCutoffs.clear();
       review.hidden = false;
       overlay.checked = true;
       loadingPhoto = false;
@@ -161,6 +190,15 @@
   connectFile('take-photo', 'camera-file');
   connectFile('choose-photo', 'photo-file');
   overlay.addEventListener('change', paint);
+  cutoff.addEventListener('input', () => {
+    chosenCutoffs.set(mode.value,Number(cutoff.value));
+    displayResult();
+  });
+  get('confidence-reset').addEventListener('click', () => {
+    chosenCutoffs.delete(mode.value);
+    cutoff.value = defaultCutoff();
+    displayResult();
+  });
   mode.addEventListener('change', scan);
   retry.addEventListener('click', scan);
   cancel.addEventListener('click', () => {
