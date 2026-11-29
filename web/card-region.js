@@ -8,10 +8,10 @@
     return {points, across: (sides[0] + sides[2]) / 2, along: (sides[1] + sides[3]) / 2};
   }
 
-  function looksWhole(frame, box) {
+  function looksWhole(frame, box, minRatio = .60) {
     const {across, along} = sideLengths(frame, box);
     const ratio = Math.min(across, along) / Math.max(1, across, along);
-    return ratio >= .60 && ratio <= .84;
+    return ratio >= minRatio && ratio <= .84;
   }
 
   function lowerCorners(frame) {

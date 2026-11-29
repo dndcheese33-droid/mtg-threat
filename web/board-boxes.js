@@ -261,20 +261,27 @@
     const model = window.MTG_BOARD_BOX_VERIFIER;
     const base = proposals(cv, boardCanvas(frame));
     const candidates = verified(base.candidates, model);
+    const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model) : {candidates: [], panels: []};
+    const whole = [...candidates, ...tiles.candidates].map(({box}) => box)
+      .filter(box => window.cardRegion?.looksWhole(frame, box));
+    const spansCards = box => {
+      const contained = whole.filter(other => area(other) < .31 * area(box) &&
+        intersection(box, other) > .55 * area(other));
+      return contained.some((other, i) => contained.slice(i + 1).some(next => overlap(other, next) < .25));
+    };
     // A contour covering much of the frame can be the table or playmat.
-    const outlines = original.filter(box => area(box) <= .40);
+    const outlines = original.filter(box => area(box) <= .40 && !spansCards(box));
     const selected = [...outlines];
     for (const {box} of candidates) {
       // Inner artwork and rules frames can look like cards to the verifier.
-      if (outlines.some(outline => intersection(box, outline) >= .80 * area(box))) continue;
+      if (spansCards(box) || outlines.some(outline => intersection(box, outline) >= .80 * area(box))) continue;
       if (!selected.some(prior => overlap(box, prior) > .34)) selected.push(box);
       if (selected.length >= 32) break;
     }
     if (!window.cardRegion) return selected;
-    const tiles = recover ? tileProposals(cv, frame, model) : {candidates: [], panels: []};
     for (const {box} of tiles.candidates.sort((a, b) => b.score - a.score)) {
       if (selected.length >= 48) break;
-      if (!window.cardRegion.looksWhole(frame, box) || selected.some(prior =>
+      if (spansCards(box) || !window.cardRegion.looksWhole(frame, box) || selected.some(prior =>
           overlap(box, prior) > .40 || intersection(box, prior) >= .78 * Math.min(area(box), area(prior)))) continue;
       selected.push(box);
     }

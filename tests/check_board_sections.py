@@ -198,6 +198,12 @@ def dense_board(browser):
 
     page.evaluate("""poses => {
       const names = {upper: 'Urza, Lord High Artificer', middle: 'Sol Ring', lower: 'Command Tower'};
+      const detect = window.detectCardBoxes;
+      window.detectCardBoxes = async (frame, options) => {
+        const boxes = await detect(frame, options);
+        // A single broad contour would suppress real outlines in two rows.
+        return options?.rotated ? [[.06, .14, .72, .43], ...boxes] : boxes;
+      };
       window.reached = [];
       window.recognizeCardBox = async (_, box, catalog, ocr, expanded, turns, {model} = {}) => {
         const index = poses.findIndex(({bounds}) => boardGuide.iou(box, bounds) > .60);
@@ -245,6 +251,51 @@ def dense_board(browser):
     camera.get_by_role("button", name="Take photo", exact=True).tap()
     expect(camera).to_be_hidden()
     assert_review()
+    page.close()
+
+
+def mixed_layout(browser):
+    page = page_for(browser)
+    page.evaluate("""() => {
+      const box = (example, x, y, w = .10, h = .205) => Object.assign([x, y, w, h], {
+        example, quad: [[x, y], [x+w, y], [x+w, y+h], [x, y+h]],
+      });
+      const boxes = [box('upper', .32, .05), box('middle', .32, .37),
+        box('flattened', .55, .40, .105, .09), box('misrouted', .16, .71),
+        box('weak', .38, .71), box('unconfirmed', .60, .71)];
+      window.detectBoardPhotoBoxes = async () => boxes;
+      window.orientBoardFrame = (frame, boxes) => ({frame, boxes});
+      window.splitVisibleCards = async (_, box) => [box];
+      window.cropRegionLayout = (_, box) => box.example === 'flattened' ? 'visible-rules' : 'portrait';
+      window.cardReviewCrop = async (_, frame, {example}) => Object.assign(document.createElement('canvas'), {example});
+      window.matchCard = async ({example}) => {
+        const name = example === 'flattened' ? 'Uncharted Haven' : 'Dreamdew Entrancer';
+        const [score, next] = example === 'weak' ? [.78, .77] : [.84, .68];
+        return {name: '', candidates: [{name, score, art: score}, {name: 'Sol Ring', score: next}]};
+      };
+      window.sectionReads = [];
+      window.recognizeCardBox = async (_, box, catalog, ocr, expanded, turns, {model}) => {
+        const section = model?.section;
+        sectionReads.push([box.example, section, box.partial || '']);
+        const name = {upper: 'Urza, Lord High Artificer', middle: 'Sol Ring', flattened: 'Uncharted Haven',
+          misrouted: 'Dreamdew Entrancer', unconfirmed: 'Altered Ego'}[box.example];
+        if (section === 'lower' && !['flattened', 'upper', 'middle'].includes(box.example))
+          return {name: '', candidates: [{name: 'Forest', score: .68}]};
+        return {name, candidates: name ? [{name, score: .90}] : []};
+      };
+    }""")
+    image = BytesIO()
+    Image.new("RGB", (1000, 680), "#686858").save(image, "JPEG")
+    page.locator("#upload").set_input_files({"name": "mixed-board.jpg", "mimeType": "image/jpeg", "buffer": image.getvalue()})
+    expect(page.locator("#status")).to_contain_text("6 cards found, 4 identified")
+    assert set(page.locator("#cards").input_value().splitlines()) == {
+        "Urza, Lord High Artificer", "Sol Ring", "Uncharted Haven", "Dreamdew Entrancer", "Forest",
+    }
+    assert page.evaluate("sectionReads") == [
+        ["upper", "upper", ""], ["middle", "middle", ""], ["flattened", "lower", ""],
+        ["misrouted", "lower", ""], ["misrouted", "upper", ""], ["weak", "lower", ""],
+        ["unconfirmed", "lower", ""], ["unconfirmed", "upper", ""],
+    ]
     page.close()
 
 
@@ -328,7 +379,7 @@ def graveyard_titles(browser):
 
 
 def main():
-    checks = {"galleries": galleries, "routing": routing, "dense": dense_board, "attachment": attachment_panel,
+    checks = {"galleries": galleries, "routing": routing, "dense": dense_board, "mixed": mixed_layout, "attachment": attachment_panel,
               "corners": corners, "graveyard-titles": graveyard_titles}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("check", choices=checks)

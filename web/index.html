@@ -1957,16 +1957,43 @@
     const isBasicLand = name => /^(?:Snow-Covered )?(?:Plains|Island|Swamp|Mountain|Forest|Wastes)$/.test(name || '');
     const samePileTitle = (card, name) => card.box.partial === 'visible-title' && !card.tokenId &&
       (card.name ? card.name === name : !card.guess || card.guess === name || (card.candidates[0]?.score || 0) < .72);
+    const battlefieldSections = ['upper', 'middle', 'lower'];
+    async function readWholeArtwork(frame, box, zone, quick, section, prior) {
+      if (zone !== 'battlefield' || !box.quad || section && !battlefieldSections.includes(section) ||
+          prior && (!section || prior.name)) return null;
+      try {
+        const crop = await window.cardReviewCrop({}, frame, box);
+        const {candidates: [lead, next]} = await window.matchCard(crop, catalog, false, false, false);
+        const art = lead?.art ?? lead?.score ?? 0;
+        const baseline = prior?.candidates[0]?.score || 0;
+        const minimumArt = prior ? .74 : .76;
+        if (art < minimumArt || lead.score - (next?.score || 0) < (art < .76 ? .05 : .03) ||
+            lead.score < baseline + .03) return null;
+        const allows = lane => {
+          const model = window.scanLayout.gallery(lane);
+          return lead.tokenId ? model?.tokens.has(lead.tokenId) : model?.names.has(lead.name);
+        };
+        const corrected = section && allows(section) ? section : battlefieldSections.find(allows);
+        if (!corrected || prior && corrected === section) return null;
+        // An inferred row or partial crop can be wrong on an angled, mixed board.
+        // The other gallery must agree with the whole-card artwork.
+        const card = await readScanCard(frame, box, undefined, zone, quick, corrected);
+        const choice = cardChoice(card);
+        return choice?.name === lead.name && choice.tokenId === lead.tokenId ? card : null;
+      } catch (_) { return null; }
+    }
     async function readDetectedCard(frame, box, zone, quick = false, adjacent = [], sectionFor = () => undefined) {
       const section = region => zone === 'graveyard' ? 'graveyard' : sectionFor(region);
       const read = (region, fast = quick) => readScanCard(frame, region, undefined, zone, fast, section(region));
-      if (box.stackFace || box.partial || window.cardRegion.looksWhole(frame, box)) {
+      if (box.stackFace || box.partial) {
         return read(box);
       }
-      const layout = window.cropRegionLayout(frame, box);
+      const whole = window.cardRegion.looksWhole(frame, box);
+      const layout = whole ? 'portrait' : window.cropRegionLayout(frame, box);
       if (layout === 'portrait') {
-        const full = await read(box);
-        if (full.name || quick || box[2] * frame.width < 1.2 * box[3] * frame.height) return full;
+        const scoped = await read(box);
+        const full = await readWholeArtwork(frame, box, zone, quick, section(box), scoped) || scoped;
+        if (whole || full.name || quick || box[2] * frame.width < 1.2 * box[3] * frame.height) return full;
         const strip = Object.assign([...box], box, {partial: 'visible-rules'});
         const partial = await read(strip, false);
         const [lead] = partial.candidates, [prior] = full.candidates;
@@ -1975,6 +2002,10 @@
       const partialBox = Object.assign([...box], box, {partial: layout});
       const partialSection = section(partialBox);
       if (partialSection === 'attached') return read(partialBox);
+      if (window.cardRegion.looksWhole(frame, box, .48)) {
+        const full = await readWholeArtwork(frame, box, zone, quick, partialSection);
+        if (full) return full;
+      }
       const expanded = [];
       for (const whole of window.cardRegion.expand(frame, partialBox).slice(0, 3)) {
         if (adjacent.some(other => other !== box && window.cardRegion.looksWhole(frame, other) && window.boardGuide.iou(whole, other) > .68)) continue;
