@@ -253,7 +253,8 @@
     return {candidates, panels};
   }
 
-  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false, sourceTiles = false} = {}) => {
+  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false,
+    sourceTiles = false, observeCandidates} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
@@ -262,6 +263,7 @@
     const base = proposals(cv, boardCanvas(frame));
     const candidates = verified(base.candidates, model);
     const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model, sourceTiles) : {candidates: [], panels: []};
+    observeCandidates?.([...candidates,...tiles.candidates]);
     const whole = [...candidates, ...tiles.candidates].map(({box}) => box)
       .filter(box => window.cardRegion?.looksWhole(frame, box));
     // A broad contour can cover two distinct cards and suppress both during selection.

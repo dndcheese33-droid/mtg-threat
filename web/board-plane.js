@@ -270,5 +270,14 @@
     const {width, ratio} = shape(quad.map(point => project(plane,point)));
     return Math.exp(-2 * Math.abs(Math.log(width)) - 2 * ratio);
   };
-  window.boardPlaneGeometry = {fit:planeFit, project, inverse, depth};
+  function cardTransform(cv, quad) {
+    const square = cv.matFromArray(4,1,cv.CV_32FC2,[0,0,1,0,1,1,0,1]);
+    const target = cv.matFromArray(4,1,cv.CV_32FC2,quad.flat());
+    let fit;
+    try {
+      fit = cv.getPerspectiveTransform(square,target);
+      return Array.from(fit.data64F);
+    } finally { fit?.delete(); target.delete(); square.delete(); }
+  }
+  window.boardPlaneGeometry = {fit:planeFit, project, inverse, depth, cardTransform};
 })();

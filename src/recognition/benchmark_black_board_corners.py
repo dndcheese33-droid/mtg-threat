@@ -20,7 +20,7 @@ COUNTS = {"dev": (14, 4, 2), "test": (28, 7, 4)}
 KINDS = ("all_black", "mixed", "nonblack_control")
 EXTRAS_PER_BOARD = 1.0
 NONBLACK_EXTRA_PER_CONTROL = .5
-PHONE_CONTROLS = {"tiles":.55, "plane-assisted":.40}
+PHONE_CONTROLS = {"tiles":.55, "plane-assisted":.40, "edge-tiles":.60}
 RUN = """async ({data, mode}) => {
   const image = new Image();
   image.src = data;
@@ -116,7 +116,7 @@ def calibrate(frames, raw, mode):
         all_count = sum(category["boards"] for category in summary.values())
         extras = sum(category["extras"] for category in summary.values())
         trials.append({"cutoff": cutoff, "summary": summary})
-        if mode == "edge-tiles":
+        if mode in ("edge-tiles", "sleeve-edges"):
             # This comparison is explicitly for a known all-black board.
             allowed = positive["extras"] <= .5 * positive["boards"]
         else:

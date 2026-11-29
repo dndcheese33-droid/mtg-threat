@@ -141,24 +141,100 @@
     return average(sides);
   }
 
-  async function edgeTiles(frame) {
-    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true});
+  function edgeCandidate(quad, plane, edges, sample) {
+    const support = [...edges(quad)].sort((a,b) => a-b);
+    const paper = boardPlaneSizeFit(plane,quad) ?? .65;
+    const score = .36*average(support) + .15*support[1] + .35*borderTone(quad,sample) + .14*paper;
+    return {quad,score,paper,support};
+  }
+
+  function insetCard(cv, quad, edges, sample) {
+    const {cardTransform,project} = boardPlaneGeometry;
+    const map = cardTransform(cv,quad);
+    const toPixel = point => project(map,point);
+    const sideLengths = quad.map((p,i) => Math.hypot(...p.map((v,k) => v-quad[(i+1)%4][k])));
+    const short = Math.min(...sideLengths);
+    if (short < 35 || !map.every(Number.isFinite)) return null;
+    const locations = [(t,d) => [t,d],(t,d) => [1-d,t],(t,d) => [1-t,1-d],(t,d) => [d,1-t]];
+    const profiles = locations.map((locate,i) => {
+      const perpendicular = (sideLengths[(i+1)%4]+sideLengths[(i+3)%4])/2;
+      const delta = Math.min(.024,1.5/perpendicular);
+      let best = {offset:0, score:0};
+      for (const offset of [.014,.023,.033,.044,.056,.069,.083,.097]) {
+        if (offset*perpendicular < 1.6 || offset < delta) continue;
+        let evidence = 0, supporting = 0;
+        for (let k=2; k<=10; k++) {
+          const t = k/12;
+          const outside = sample(toPixel(locate(t,offset-delta)));
+          const inside = sample(toPixel(locate(t,offset+delta*.6)));
+          const contrast = outside-inside;
+          if (contrast > 14 && inside < 100) supporting++;
+          evidence += Math.max(0,Math.min(1,(contrast-8)/42)) * Math.max(0,Math.min(1,(115-inside)/70));
+        }
+        const score = .65*evidence/9+.35*supporting/9-.55*offset;
+        if (score > best.score) best = {offset,score};
+      }
+      return best;
+    });
+    const confident = profiles.filter(p => p.score >= .37);
+    if (confident.length < 3) return null;
+    const offsets = profiles.map((p,i) => p.score >= .37 ? p.offset : profiles[(i+2)%4].offset);
+    if (Math.max(Math.abs(offsets[0]-offsets[2]),Math.abs(offsets[1]-offsets[3])) > .035) return null;
+    const [top,right,bottom,left] = offsets;
+    const inner = [[left,top],[1-right,top],[1-right,1-bottom],[left,1-bottom]].map(toPixel);
+    const support = edges(inner).sort((a,b) => a-b);
+    if (support[1] < .52 || borderTone(inner,sample) < .57) return null;
+    const visibility = profiles.map((side,i) =>
+      side.score >= .37 && profiles[(i+3)%4].score >= .37 ? 1 : 0);
+    return {quad:inner,support:average(confident.map(p => p.score)),visibility};
+  }
+
+  async function edgeTiles(frame, sleeveAssist = false) {
+    let extra = [];
+    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,
+      observeCandidates:sleeveAssist ? candidates => { extra = candidates; } : undefined});
     if (!boxes.length) return [];
     const {cv} = await cardVision();
     const size = [frame.width,frame.height];
-    return boardEdgeEvidence(cv,frame,(edges,sample) => boxes.flatMap(box => {
-      if (!box.quad || box.partial) return [];
-      const pixels = cardOutline(box,...size);
-      const support = [...edges(pixels)].sort((a,b) => a-b);
-      const paper = boardPlaneSizeFit(boxes.tablePlane,pixels) ?? .65;
-      const score = .36*average(support) + .15*support[1] + .35*borderTone(pixels,sample) + .14*paper;
-      return [{quad:pixels.map(p => p.map((v,i) => v/size[i])), score, corner_visibility:[1,1,1,1]}];
-    }));
+    return boardEdgeEvidence(cv,frame,(edges,sample) => {
+      const candidates = [];
+      const normalize = points => points.map(p => p.map((v,i) => v/size[i]));
+      const add = (box, verifier) => {
+        if (!box.quad || box.partial) return;
+        const pixels = cardOutline(box,...size);
+        const original = edgeCandidate(pixels,boxes.tablePlane,edges,sample);
+        const normalized = normalize(pixels);
+        if (verifier !== undefined && (verifier < .50 || original.paper < .46 || original.support[1] < .38 ||
+            candidates.some(p => boardQuadProposals.iou(normalized,p.quad) >= .68))) return;
+        if (sleeveAssist) {
+          const inner = insetCard(cv,pixels,edges,sample);
+          if (inner) {
+            const edge = edgeCandidate(inner.quad,boxes.tablePlane,edges,sample);
+            const score = Math.max(original.score,.90*edge.score+.10*inner.support);
+            candidates.push({quad:normalize(inner.quad),score,corner_visibility:inner.visibility});
+            return;
+          }
+          if (verifier !== undefined) {
+            // A distinct, verified outer outline can retain a dark-sleeved card
+            // when its physical sleeve edge is the only clear boundary.
+            if (verifier < .68 || original.support[1] < .65 || original.paper < .56) return;
+            original.score = .72*original.score+.18*verifier+.10*original.support[1];
+          }
+        }
+        candidates.push({quad:normalized,score:original.score,
+          corner_visibility:verifier === undefined ? [1,1,1,1] : [0,0,0,0]});
+      };
+      for (const box of boxes) add(box);
+      for (const item of extra.sort((a,b) => b.score-a.score).slice(0,48)) add(item.box,item.score);
+      return candidates;
+    });
   }
 
   window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
     const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
-    if (mode === "edge-tiles") return distinct(await edgeTiles(frame),threshold,limit);
+    if (mode === "edge-tiles" || mode === "sleeve-edges") {
+      return distinct(await edgeTiles(frame,mode === "sleeve-edges"),threshold,limit);
+    }
     const asset = mode === "corner-focus" ? ASSETS.focused : ASSETS.standard;
     const proposals = await boardQuadProposals.propose(frame,mode === "large",asset);
     if (mode === "tiles") {

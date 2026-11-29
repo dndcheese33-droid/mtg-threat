@@ -94,7 +94,8 @@
           const time = ((performance.now() - started) / 1000).toFixed(1);
           const count = outlines.length;
           feedback(count ? `${count} ${count === 1 ? 'card' : 'cards'} outlined · ${time} s` :
-            (mode.value === 'edge-tiles' ? 'No card outlines detected on this photo.' : 'No black-bordered cards detected on this photo.'));
+            (['edge-tiles','sleeve-edges'].includes(mode.value) ?
+              'No card outlines detected on this photo.' : 'No black-bordered cards detected on this photo.'));
         } catch (error) {
           if (task.revision !== revision) continue;
           feedback('The detector could not finish this scan.', {canRetry: true});

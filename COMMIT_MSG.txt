@@ -1,3 +1,3 @@
-Compare source-resolution corner detectors on one photo
+Use sleeve geometry to refine printed card corners
 
-Retain the original Image tiles control and add dense, refined, planar, consensus, and edge-only modes.
+Keep Edges only and add a one-photo sleeve-assisted comparison.
