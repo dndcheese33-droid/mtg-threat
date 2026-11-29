@@ -98,6 +98,26 @@
     });
   }
 
+  function belowCard(frame, strip, host) {
+    const [a, b, c, d] = window.cardOutline(host, frame.width, frame.height);
+    const u = [c[0] - d[0], c[1] - d[1]];
+    const v = [(c[0] + d[0] - a[0] - b[0]) / 2, (c[1] + d[1] - a[1] - b[1]) / 2];
+    const determinant = u[0] * v[1] - u[1] * v[0];
+    if (determinant < 1 || u[0] < .7 * Math.hypot(...u)) return false;
+    const points = window.cardOutline(strip, frame.width, frame.height).map(([x, y]) => {
+      const dx = x - d[0], dy = y - d[1];
+      return [(dx * v[1] - dy * v[0]) / determinant, (u[0] * dy - u[1] * dx) / determinant];
+    });
+    const columns = points.map(point => point[0]), rows = points.map(point => point[1]);
+    const left = Math.min(...columns), right = Math.max(...columns);
+    const top = Math.min(...rows), bottom = Math.max(...rows);
+    const width = right - left, height = bottom - top;
+    const shared = Math.min(1, right) - Math.max(0, left);
+    return width >= .54 && width <= 1.22 && height >= .09 && height <= .53 &&
+      shared >= .63 * Math.min(width, 1) && top >= -.52 * height && top <= Math.max(.07, .43 * height) &&
+      bottom >= .42 * height;
+  }
+
   function expand(frame, strip) {
     const {points, across, along} = sideLengths(frame, strip);
     if (across < 65 || along / across > .60) return [];
@@ -201,5 +221,5 @@
       sourcePoint: ([u, v]) => [left + u * width, top + v * height]};
   }
 
-  window.cardRegion = {looksWhole, lowerCorners, panelOf, expand, capture};
+  window.cardRegion = {looksWhole, lowerCorners, panelOf, belowCard, expand, capture};
 })();

@@ -5,7 +5,7 @@
   const typeName = word => word.toLowerCase() === 'tribal' ? 'kindred' : word.toLowerCase();
   const informative = token => token.length >= 3 && !stop.has(token);
   const exact = (one, two) => one.length === two.length && one.every((value, i) => value === two[i]);
-  let rulesLoad, indexedRules, index;
+  let rulesLoad, indexedRules, rulesCards, standardIndex, sectionIndexes;
 
   window.loadOracleRules = () => {
     if (window.MTG_ORACLE_RULES) return Promise.resolve(window.MTG_ORACLE_RULES);
@@ -22,27 +22,47 @@
     return rulesLoad;
   };
 
-  function buildIndex(source) {
-    const cards = [], postings = new Map();
+  function readCards(source) {
+    const cards = [];
     for (const row of source) {
       const [name, text, typeLine = ''] = Array.isArray(row) ? row : [row.name, row.oracle_text, row.type_line];
-      if (!name || !text) continue;
+      if (!name || !text || window.scanLayout?.manualOnly(name)) continue;
       // Reminder text often repeats across many cards and cannot identify one.
       const tokens = terms(text.replace(/\([^)]*\)/g, ' '));
       if (tokens.length < 4) continue;
-      const id = cards.length;
       const [typeHeader, subtypes = ''] = typeLine.split('—');
-      cards.push({name, tokens, body: ` ${tokens.join(' ')} `, types: terms(typeHeader).map(typeName),
+      cards.push({name, typeLine, tokens, body: ` ${tokens.join(' ')} `, types: terms(typeHeader).map(typeName),
         subtypes: terms(subtypes),
         names: name.split(' // ').map(terms).filter(words => words.join('').length >= 6)});
+    }
+    return cards;
+  }
+
+  function buildIndex(cards) {
+    const postings = new Map();
+    cards.forEach(({tokens}, id) => {
       for (const token of new Set(tokens.filter(informative))) {
         if (!postings.has(token)) postings.set(token, []);
         postings.get(token).push(id);
       }
-    }
+    });
     const weights = new Map();
     for (const [word, ids] of postings) weights.set(word, Math.min(3, Math.log1p(cards.length / (8 * ids.length))));
     return {cards, postings, weights};
+  }
+
+  function ruleIndex(source, model) {
+    if (source !== indexedRules) {
+      rulesCards = readCards(source);
+      indexedRules = source;
+      standardIndex = null;
+      sectionIndexes = new WeakMap();
+    }
+    if (!model) return standardIndex ??= buildIndex(rulesCards);
+    if (!sectionIndexes.has(model)) {
+      sectionIndexes.set(model, buildIndex(rulesCards.filter(card => model.includesRules(card.name, card.typeLine))));
+    }
+    return sectionIndexes.get(model);
   }
 
   function nearWord(a, b) {
@@ -102,15 +122,12 @@
     });
   }
 
-  window.matchOracleText = (text, catalog, {confidence = 0, partial = false, types = [], attachmentType} = {}) => {
+  window.matchOracleText = (text, catalog, {confidence = 0, partial = false, types = [], attachmentType, model} = {}) => {
     const query = terms(text).slice(0, 160);
     if (query.length < 5) return [];
     const source = window.MTG_ORACLE_RULES || catalog;
     if (!source?.length) return [];
-    if (source !== indexedRules) {
-      index = buildIndex(source);
-      indexedRules = source;
-    }
+    const index = ruleIndex(source, model);
     const {cards, postings, weights} = index;
     const wanted = types.map(typeName);
     const wantsType = wanted.length > 0 || Boolean(attachmentType);

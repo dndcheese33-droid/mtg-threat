@@ -99,8 +99,8 @@
       queuedPreview = null;
       previewRunning = true;
       try {
-        const guess = await request.draft.preview(request.box, request.viewTurns);
-        if (draft === request.draft && draft.request === request) showGuess(guess);
+        const card = await readSelection(request);
+        if (draft === request.draft && draft.request === request) showGuess(request.draft.label(card));
       } catch (_) {
         if (draft === request.draft && draft.request === request) showGuess('');
       } finally {
@@ -109,11 +109,15 @@
       }
     }
 
+    function readSelection(request) {
+      return request.result ??= request.draft.read(request.box, request.viewTurns);
+    }
+
     function queuePreview(box) {
       cancelPreview();
       const request = draft.request = {draft, box, viewTurns: chosenTurns(draft)};
-      if (!box) showGuess('');
-      if (!box || !draft.preview) return;
+      showGuess('');
+      if (!box) return;
       previewTimer = setTimeout(() => {
         queuedPreview = request;
         void runPreview();
@@ -452,9 +456,9 @@
       layer.classList.toggle('rotated-photo', Boolean(turns));
     }
 
-    function openCrop(box, scan, trigger, {guess, preview, quarterTurns = 0, frame = session.frame} = {}) {
+    function openCrop(box, scan, trigger, {guess, read, label = session.label, quarterTurns = 0, frame = session.frame} = {}) {
       const turns = ((quarterTurns % 4) + 4) % 4;
-      draft = {scan, trigger, preview, frame};
+      draft = {scan, trigger, read, label, frame};
       setOrientation(turns);
       draft.points = boxCorners(box, draft.width, draft.height, turns);
       frame.setAttribute('aria-hidden', 'true');
@@ -471,10 +475,10 @@
     }
 
     start.onclick = () => {
-      const {frame, scan, preview} = session;
+      const {frame, scan, read} = session;
       const halfHeight = Math.min(.275, .36 * frame.width / frame.height / .714);
       const halfWidth = halfHeight * frame.height / frame.width * .714;
-      openCrop([.5 - halfWidth, .5 - halfHeight, 2 * halfWidth, 2 * halfHeight], scan, start, {preview});
+      openCrop([.5 - halfWidth, .5 - halfHeight, 2 * halfWidth, 2 * halfHeight], scan, start, {read});
     };
 
     cancel.onclick = () => {
@@ -491,12 +495,14 @@
       const box = sourceBox(submitted);
       if (!box) return;
       if (partial) box.partial = partial;
+      const request = !partial && submitted.request?.box ? submitted.request :
+        {draft: submitted, box, viewTurns: chosenTurns(submitted)};
       submit.disabled = submitRules.disabled = start.disabled = true;
       draft = null;
       syncVisibility();
       status.textContent = 'Reading the selected card…';
       try {
-        await submitted.scan(box, chosenTurns(submitted));
+        await submitted.scan(await readSelection(request));
       } catch (_) {
         if (active === session) {
           draft = submitted;
@@ -513,10 +519,10 @@
     submitRules.onclick = () => submitCrop('visible-rules');
 
     return {
-      setFrame(frame, scan, {preview, onEditing} = {}) {
+      setFrame(frame, scan, {read, label, onEditing} = {}) {
         const previous = session;
         layer.querySelector('canvas.crop-source')?.remove();
-        session = {frame, scan, preview, onEditing};
+        session = {frame, scan, read, label, onEditing};
         draft = null;
         start.disabled = false;
         syncVisibility(previous);

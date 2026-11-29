@@ -47,6 +47,10 @@ def main():
             try:
                 page.goto(f"https://ityrant.test/index.html#scan-receiver={quote(link, safe='')}")
                 assert not page.evaluate("location.hash")
+                page.get_by_text("Computer connection", exact=True).tap()
+                expect(page.locator("#scan-pair-command")).to_contain_text("--host auto --site 'https://ityrant.test/index.html'")
+                expect(page.get_by_text("Pairing link saved for this browser.", exact=True)).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
                 page.evaluate("""() => {
                   window.detectCardBoxes = async () => [[.15,.15,.7,.7]];
                   window.splitVisibleCards = async (_, box) => [box];

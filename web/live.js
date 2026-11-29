@@ -390,7 +390,7 @@
       const candidates = [...artwork, ...tokens].sort((a, b) => b.score - a.score).slice(0, 5);
       return {name: '', candidates};
     }
-    const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true))
+    const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true, model))
       .filter(candidate => candidate.score >= .72) : [];
     const [first, second] = candidates;
     const namedTitle = region === 'visible-title' && first?.score === 1 && second?.score !== 1 && first.ocrConfidence >= 75;
@@ -410,8 +410,8 @@
     return window.matchCard(crop, catalog, ocr, false, expanded, model);
   };
 
-  async function matchRulesFallback(crop, catalog, result) {
-    const rules = await window.cardTextCandidates(crop, catalog, 'rules', true);
+  async function matchRulesFallback(crop, catalog, result, model) {
+    const rules = await window.cardTextCandidates(crop, catalog, 'rules', true, model);
     if (!rules.length) return result;
     const candidates = new Map(result.candidates.map(item => [item.tokenId || item.name, item]));
     for (const item of rules) {
@@ -426,7 +426,7 @@
     catalog = model?.cards || catalog;
     let result = await matchOrientedCrop(crop, catalog, partial, true, true, model);
     if (!partial && !result.name) {
-      result = await matchRulesFallback(crop, catalog, result);
+      result = await matchRulesFallback(crop, catalog, result, model);
     }
     reviewCrops.set(result, crop);
     return result;
@@ -491,15 +491,19 @@
       Math.abs(bottom.at(-1) - exposed) < Math.abs(top.at(-1) - exposed));
     const titles = inverted ? bottom : top;
     let bands = [];
+    let checkRules = false;
     if (titles.length) {
       bands = [0, ...titles, 1];
     } else if (exposed >= .16) {
       for (let y = Math.round(Math.max(.67, 1-exposed-.055) * crop.height); y <= Math.round(.93 * crop.height); y++) {
-        if (whiteness[y] >= .58 && whiteness[y] - whiteness[y-5] >= .30 &&
-            whiteness[y+8] < whiteness[y] - .15) {
-          if (Math.abs(y / crop.height - (1-exposed)) <= .08) bands = [0, y / crop.height, 1];
-          break;
-        }
+        if (whiteness[y] < .58 || whiteness[y] - whiteness[y-5] < .30 ||
+            Math.abs(y / crop.height - (1-exposed)) > .08) continue;
+        const shortHighlight = whiteness[y+8] < whiteness[y] - .15;
+        const border = Math.max(...dark.slice(y - 7, y)) >= .60;
+        if (!shortHighlight && !border) continue;
+        bands = [0, y / crop.height, 1];
+        checkRules = !shortHighlight;
+        break;
       }
     }
     if (!bands.length) return [box];
@@ -513,7 +517,7 @@
       const w = g*x + h*y + 1;
       return [(a*x + b*y + c) / w / frame.width, (d*x + e*y + f) / w / frame.height];
     };
-    return bands.slice(0,-1).map((start,i) => {
+    const regions = bands.slice(0,-1).map((start,i) => {
       const end = bands[i+1];
       const low = inverted ? 1 - end : start;
       const high = inverted ? 1 - start : end;
@@ -531,6 +535,8 @@
       }
       return region;
     });
+    if (checkRules && window.cropRegionLayout(frame, regions.at(-1)) !== 'visible-rules') return [box];
+    return regions;
   };
 
   async function corroborateStackFace(crop, catalog, result) {
@@ -549,7 +555,7 @@
       ...result.candidates.filter(item => item !== art)].slice(0, 5)};
   }
 
-  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns, {quick = false, model} = {}) => {
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns, {quick = false, model, manual = false} = {}) => {
     catalog = model?.cards || catalog;
     const readText = ocr && !quick;
     const withCrop = (result, crop, turns = 0) => {
@@ -565,9 +571,9 @@
         const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
         let result = await matchOrientedCrop(oriented, catalog, bbox.partial, readText, expanded, model);
         if (readText && !result.name) {
-          const repaired = await recoverNearbyCrop(frame, bbox, catalog, explicitTurns, model);
+          const repaired = !manual && await recoverNearbyCrop(frame, bbox, catalog, explicitTurns, model);
           if (repaired) return withCrop(repaired.result, repaired.crop, explicitTurns);
-          if (expanded && !bbox.partial) result = await matchRulesFallback(oriented, catalog, result);
+          if (expanded && !bbox.partial) result = await matchRulesFallback(oriented, catalog, result, model);
         }
         return withCrop(result, oriented, explicitTurns);
       }
@@ -599,7 +605,7 @@
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
       const alternate = await window.matchCard(inner, catalog, readText, true, expanded, model).catch(() => null);
       const turns = oriented === inverted ? 2 : 0;
-      if (alternate?.name) return withCrop(alternate, inner, turns);
+      if (alternate?.name) return withCrop(alternate, manual ? oriented : inner, turns);
       const [lead, runnerUp] = primary.candidates;
       const alternatives = alternate?.candidates || [];
       const [other, otherRunnerUp] = alternatives;
@@ -629,10 +635,10 @@
         return withCrop(merged, oriented, turns);
       }
       if (!merged.name) {
-        const repaired = await recoverNearbyCrop(frame, bbox, catalog, turns, model);
+        const repaired = !manual && await recoverNearbyCrop(frame, bbox, catalog, turns, model);
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);
         if (bbox.stackFace) merged = await corroborateStackFace(oriented, catalog, merged);
-        if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged);
+        if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged, model);
         if (!merged.name && window.MTG_CROP_RETRY === true) {
           merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged, undefined, model);
         }

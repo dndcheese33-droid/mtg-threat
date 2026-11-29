@@ -98,7 +98,7 @@
         const rows = window[key];
         window[key] = [];
         if (results.some(result => result.status === 'rejected')) indexes.delete(key);
-        return rows.map(decode);
+        return rows.filter(([name]) => !window.scanLayout?.manualOnly(name)).map(decode);
       });
       indexes.set(key, loading);
     }
@@ -328,12 +328,12 @@
   }
 
   let ocrRetryAfter = 0;
-  window.cardTextCandidates = async (image, catalog, region = '', sleeveCrop = false) => {
+  window.cardTextCandidates = async (image, catalog, region = '', sleeveCrop = false, model) => {
     if (Date.now() < ocrRetryAfter) return [];
     let timer;
     try {
       return await Promise.race([
-        window.scanCardTitle(image, catalog, sleeveCrop, region),
+        window.scanCardTitle(image, catalog, sleeveCrop, region, model),
         new Promise(resolve => { timer = setTimeout(() => {
           ocrRetryAfter = Date.now() + 60000;
           resolve([]);
@@ -365,7 +365,7 @@
     }
     let titles = [];
     if (ocr && Date.now() >= ocrRetryAfter && !(artwork[0]?.score >= .88 && artwork[0].score - (artwork[1]?.score || 0) >= .06)) {
-      titles = await window.cardTextCandidates(image, catalog, '', sleeveCrop);
+      titles = await window.cardTextCandidates(image, catalog, '', sleeveCrop, model);
     }
     const titleScores = new Map(titles.map(({name, score}) => [name, score]));
     const artScores = new Map(artwork.map(item => [item.name, item]));

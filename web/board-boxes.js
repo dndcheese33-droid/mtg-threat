@@ -1,7 +1,7 @@
 (() => {
   const families = ['gray-raw', 'gray-close', 'gray-wide', 'dark', 'color', 'line'];
 
-  function proposals(cv, frame) {
+  function proposals(cv, frame, {useLines = true} = {}) {
     const source = cv.imread(frame), gray = new cv.Mat(), blurred = new cv.Mat();
     const edges = new cv.Mat(), closed = new cv.Mat(), lowEdges = new cv.Mat(), contrast = new cv.Mat();
     const plane = new cv.Mat(source.rows, source.cols, cv.CV_8UC1), lines = new cv.Mat();
@@ -9,7 +9,7 @@
     const three = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
     const five = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
     const width = source.cols, height = source.rows, area = width * height;
-    const candidates = [];
+    const candidates = [], panels = [];
     const ordered = points => {
       const center = points.reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]);
       return points.sort((a, b) => Math.atan2(a[1] - center[1], a[0] - center[0]) -
@@ -53,12 +53,15 @@
       points = ordered(points);
       const lengths = points.map((point, i) => length(point, points[(i + 1) % 4]));
       const short = Math.min(...lengths);
-      if (short < 9 || Math.max(...lengths) > 3.65 * short || points.some(p => p[0] < -8 || p[1] < -8 ||
+      if (short < 7 || Math.max(...lengths) > 5.25 * short || points.some(p => p[0] < -8 || p[1] < -8 ||
           p[0] > width + 8 || p[1] > height + 8)) return;
       const first = lengths[0] + lengths[2], second = lengths[1] + lengths[3];
       const aspect = Math.min(first, second) / Math.max(first, second);
-      if (aspect < .36 || aspect > .94 || Math.min(lengths[0], lengths[2]) < .51 * Math.max(lengths[0], lengths[2]) ||
+      if (aspect < .20 || aspect > .94 || Math.min(lengths[0], lengths[2]) < .51 * Math.max(lengths[0], lengths[2]) ||
           Math.min(lengths[1], lengths[3]) < .51 * Math.max(lengths[1], lengths[3])) return;
+      const wholeCandidate = aspect >= .36 && short >= 9 && Math.max(...lengths) <= 3.65 * short;
+      const panelCandidate = aspect < .56 && family !== 'line';
+      if (!wholeCandidate && !panelCandidate) return;
       const x = clamp(Math.min(...points.map(p => p[0])), 0, width), y = clamp(Math.min(...points.map(p => p[1])), 0, height);
       const w = clamp(Math.max(...points.map(p => p[0])), 0, width) - x;
       const h = clamp(Math.max(...points.map(p => p[1])), 0, height) - y;
@@ -73,6 +76,8 @@
         .05 * (1 - Math.abs(aspect - .714));
       const box = [x / width, y / height, w / width, h / height];
       box.quad = points.map(([x, y]) => [x / width, y / height]);
+      if (panelCandidate) panels.push({box, rank});
+      if (!wholeCandidate) return;
       candidates.push({box, family: families.indexOf(family), rank, aspect, fill,
         details: details.map(value => Math.round(value * 10000) / 10000)});
     };
@@ -126,26 +131,29 @@
         cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, three);
         collect(closed, 'color');
       }
-      cv.HoughLinesP(lowEdges, lines, 1, Math.PI / 180, 23, 15, 6);
-      const data = Array.from(lines.data32S);
-      const found = [];
-      for (let i = 0; i < data.length; i += 4) {
-        const a = data.slice(i, i + 2), b = data.slice(i + 2, i + 4), l = length(a, b);
-        if (l >= 17 && l < .28 * Math.max(width, height)) found.push({a, b, l});
-      }
-      found.sort((a,b) => b.l - a.l);
-      for (const {a, b} of found.slice(0, 90)) {
-        const dx = b[0] - a[0], dy = b[1] - a[1];
-        for (const ratio of [-1.42, -.71, .71, 1.42]) {
-          const u = -dy * ratio, v = dx * ratio;
-          add([a, b, [b[0] + u, b[1] + v], [a[0] + u, a[1] + v]].map(point => point.slice()), 'line');
+      if (useLines) {
+        cv.HoughLinesP(lowEdges, lines, 1, Math.PI / 180, 23, 15, 6);
+        const data = lines.data32S;
+        const found = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const a = Array.from(data.subarray(i, i + 2)), b = Array.from(data.subarray(i + 2, i + 4));
+          const l = length(a, b);
+          if (l >= 17 && l < .28 * Math.max(width, height)) found.push({a, b, l});
+        }
+        found.sort((a,b) => b.l - a.l);
+        for (const {a, b} of found.slice(0, 90)) {
+          const dx = b[0] - a[0], dy = b[1] - a[1];
+          for (const ratio of [-1.42, -.71, .71, 1.42]) {
+            const u = -dy * ratio, v = dx * ratio;
+            add([a, b, [b[0] + u, b[1] + v], [a[0] + u, a[1] + v]], 'line');
+          }
         }
       }
     } finally {
       for (const mat of [source, gray, blurred, edges, closed, lowEdges, contrast, plane, lines,
         contours, hierarchy, three, five]) mat.delete();
     }
-    return candidates.sort((a, b) => b.rank - a.rank);
+    return {candidates, panels};
   }
 
   const area = box => box[2] * box[3];
@@ -219,12 +227,40 @@
     return resized;
   }
 
-  window.detectBoardPhotoBoxes = async (frame, {current} = {}) => {
+  function tileProposals(cv, frame, model) {
+    const candidates = [], panels = [];
+    const span = .66;
+    const scale = Math.min(1.4, 640 / (span * Math.max(frame.width, frame.height)));
+    const tile = document.createElement('canvas');
+    tile.width = Math.round(span * frame.width * scale);
+    tile.height = Math.round(span * frame.height * scale);
+    const context = tile.getContext('2d');
+    for (const top of [0, 1 - span]) for (const left of [0, 1 - span]) {
+      context.drawImage(frame, left * frame.width, top * frame.height, span * frame.width, span * frame.height,
+        0, 0, tile.width, tile.height);
+      const local = proposals(cv, tile, {useLines: false});
+      const toBoard = ({box, ...item}) => {
+        const [x, y, w, h] = box;
+        if (x < .015 || y < .015 || x + w > .985 || y + h > .985) return [];
+        const mapped = [left + span * x, top + span * y, span * w, span * h];
+        mapped.quad = box.quad.map(([x, y]) => [left + span * x, top + span * y]);
+        return [{...item, box: mapped}];
+      };
+      candidates.push(...verified(local.candidates, model).flatMap(toBoard));
+      panels.push(...local.panels.flatMap(toBoard));
+    }
+    tile.width = tile.height = 0;
+    return {candidates, panels};
+  }
+
+  window.detectBoardPhotoBoxes = async (frame, {current, recover = true} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
     if (current && !current()) return [];
-    const candidates = verified(proposals(cv, boardCanvas(frame)), window.MTG_BOARD_BOX_VERIFIER);
+    const model = window.MTG_BOARD_BOX_VERIFIER;
+    const base = proposals(cv, boardCanvas(frame));
+    const candidates = verified(base.candidates, model);
     // A contour covering much of the frame can be the table or playmat.
     const outlines = original.filter(box => area(box) <= .40);
     const selected = [...outlines];
@@ -233,6 +269,23 @@
       if (outlines.some(outline => intersection(box, outline) >= .80 * area(box))) continue;
       if (!selected.some(prior => overlap(box, prior) > .34)) selected.push(box);
       if (selected.length >= 32) break;
+    }
+    if (!window.cardRegion) return selected;
+    const tiles = recover ? tileProposals(cv, frame, model) : {candidates: [], panels: []};
+    for (const {box} of tiles.candidates.sort((a, b) => b.score - a.score)) {
+      if (selected.length >= 48) break;
+      if (!window.cardRegion.looksWhole(frame, box) || selected.some(prior =>
+          overlap(box, prior) > .40 || intersection(box, prior) >= .78 * Math.min(area(box), area(prior)))) continue;
+      selected.push(box);
+    }
+    const hosts = selected.filter(box => window.cardRegion.looksWhole(frame, box));
+    for (const {box} of [...base.panels, ...tiles.panels].sort((a, b) => b.rank - a.rank)) {
+      if (selected.length >= 64) break;
+      if (!hosts.some(host => window.cardRegion.belowCard(frame, box, host)) ||
+          selected.some(prior => intersection(box, prior) >= .78 * area(box) || prior.partial && overlap(box, prior) >= .38) ||
+          window.cropRegionLayout(frame, box) !== 'visible-rules') continue;
+      box.partial = 'visible-rules';
+      selected.push(box);
     }
     return selected;
   };

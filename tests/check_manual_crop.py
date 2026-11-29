@@ -47,11 +47,17 @@ def check_crop(browser):
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
       window.cropReads = [];
-      window.matchCard = async (image, catalog, ocr) => {
+      window.matchCardArtwork = async () => [];
+      window.matchTokenArtwork = () => [];
+      window.matchCard = async (image, catalog, ocr, inset) => {
         const [red, green, blue] = image.getContext('2d')
           .getImageData(image.width / 2, image.height / 2, 1, 1).data;
         const name = blue > red ? 'Sol Ring' : 'Arcane Signet';
         window.cropReads.push({width: image.width, height: image.height, red, green, blue, ocr});
+        if (name === 'Arcane Signet' && !inset) {
+          window.selectedCropPixels = image.toDataURL();
+          return {name: '', candidates: []};
+        }
         return {name, candidates: [{name, score: .98}]};
       };
     }""")
@@ -101,8 +107,9 @@ def check_crop(browser):
 
     page.get_by_role("button", name="Scan selected card", exact=True).click()
     page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    captured = page.locator(".captured-card canvas")
+    assert captured.evaluate("canvas => canvas.toDataURL() === window.selectedCropPixels")
     assert board.input_value().splitlines() == ["3 × Mountain", "2 × Sol Ring", "Rhystic Study", "Arcane Signet"]
-    assert page.evaluate("window.cropReads.filter(read => read.ocr).length") == 2
     assert page.evaluate("window.cropReads.at(-1)") == {
         "width": 360, "height": 504, "red": 185, "green": 40, "blue": 50, "ocr": True,
     }
@@ -236,7 +243,8 @@ def check_adjust(browser):
     for handle, point in zip(handles.all(), CORNERS, strict=True):
         move_handle(page, layer, handle, point)
     best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
-    assert {"name": "Arcane Signet", "ocr": False} in page.evaluate("window.adjustmentReads")
+    reads_before_submit = page.evaluate("window.adjustmentReads")
+    assert reads_before_submit[-1] == {"name": "Arcane Signet", "ocr": True}
     assert board.input_value() == "2 × Sol Ring"
     page.get_by_role("button", name="Scan selected card", exact=True).click()
     page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
@@ -245,7 +253,7 @@ def check_adjust(browser):
     assert board.input_value() == "2 × Arcane Signet"
     assert quantity.input_value() == "2"
     assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
-    assert page.evaluate("window.adjustmentReads.at(-1)") == {"name": "Arcane Signet", "ocr": True}
+    assert page.evaluate("window.adjustmentReads") == reads_before_submit
 
     adjust.click()
     best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()

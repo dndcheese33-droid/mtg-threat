@@ -103,7 +103,7 @@ def main():
     assert not cases["wrong_attachment"]["name"] and not cases["wrong_type"]["name"], cases
     assert cases["correct_type"]["name"] == "Deadeye Navigator" and cases["correct_type"]["confirmed"], cases
     assert cases["other_cards_name"]["name"] == "Toothy, Imaginary Friend", cases
-    assert cases["back_face"]["name"] == "Valki, God of Lies // Tibalt, Cosmic Impostor", cases
+    assert not cases["back_face"]["name"], cases
     for name, case in cases.items():
         print(name, case)
     warm = median(row["ms"] for name, row in cases.items() if name != "self_reference")

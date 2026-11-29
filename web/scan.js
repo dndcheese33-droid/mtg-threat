@@ -231,7 +231,7 @@
     return rank;
   }
 
-  async function readTitles(photo, catalog, sleeveCrop, region) {
+  async function readTitles(photo, catalog, sleeveCrop, region, model) {
     // Full cards use fixed title and rules bands. Exposed strips fill the crop.
     const strip = document.createElement('canvas');
     const partial = region === 'visible-title' || region === 'visible-rules';
@@ -273,13 +273,13 @@
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
     if (rules) {
-      const names = partial ? new Set(catalog.map(card => card.name)) : null;
-      const attachments = partial ? (await attachmentCandidates(data.text, data.confidence).catch(() => []))
-        .filter(item => names.has(item.name)) : [];
+      const readsAttachment = partial && (!model || model.section === 'attached');
+      const names = readsAttachment ? model?.names || new Set(catalog.map(card => card.name)) : null;
+      const attachments = readsAttachment ? await attachmentCandidates(data.text, data.confidence, names).catch(() => []) : [];
       let oracle = [];
       if (!attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
         oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,
-          {confidence: data.confidence, partial, ...scanTypeLine(data)})).catch(() => []);
+          {confidence: data.confidence, partial, model, ...scanTypeLine(data)})).catch(() => []);
       }
       const matches = [...attachments, ...oracle].sort((a, b) => b.score - a.score);
       const rulesRead = data.text.trim().slice(0, 1500);
@@ -299,7 +299,7 @@
     return [...distinct.values()].sort((a, b) => b.score - a.score || b.ocrConfidence - a.ocrConfidence).slice(0, 3);
   }
 
-  async function attachmentCandidates(text, confidence) {
+  async function attachmentCandidates(text, confidence, names) {
     const header = text.trim().split(/\n+/).slice(0, 2).join(' ');
     const kind = /\bartifact\b[^.]{0,25}\bequipment\b/i.test(header) ? 'Equipment' :
       /\benchantment\b[^.]{0,25}\baura\b/i.test(header) ? 'Aura' : '';
@@ -312,7 +312,7 @@
     });
     const evidence = new Map();
     for (const {name, kind: type, clauses} of await loadAttachmentRules()) {
-      if (kind && kind !== type) continue;
+      if (!names.has(name) || window.scanLayout?.manualOnly(name) || kind && kind !== type) continue;
       const matched = evidence.get(name) || new Set();
       for (const clause of clauses) {
         for (let i = 0; i <= clause.length - 6; i++) {
@@ -344,8 +344,16 @@
   // Tesseract shares one worker. Queue requests so a timed-out caller cannot
   // overlap a later recognition job on the same worker.
   let pending = Promise.resolve();
-  window.scanCardTitle = (photo, catalog, sleeveCrop = false, region = '') => {
-    const result = pending.then(() => readTitles(photo, catalog, sleeveCrop, region));
+  const automaticCatalogs = new WeakMap();
+  function automaticTitles(catalog) {
+    if (!window.scanLayout) return catalog;
+    if (!automaticCatalogs.has(catalog))
+      automaticCatalogs.set(catalog, catalog.filter(card => !window.scanLayout.manualOnly(card.name)));
+    return automaticCatalogs.get(catalog);
+  }
+
+  window.scanCardTitle = (photo, catalog, sleeveCrop = false, region = '', model) => {
+    const result = pending.then(() => readTitles(photo, model?.cards || automaticTitles(catalog), sleeveCrop, region, model));
     pending = result.catch(() => {});
     return result;
   };

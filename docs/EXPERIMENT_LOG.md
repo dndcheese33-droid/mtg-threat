@@ -946,3 +946,26 @@ An earlier in-sample development diagnostic removed all 7,100 spell-only names, 
 The crops used human-reviewed corners. The test used row positions for routing and did not invoke OCR. Crystal Vein remained unresolved. With the same ranking and higher latency, the battlefield galleries remain opt-in. On simulated visible title strips, OCR ranked Counterspell and Demonic Tutor first in the graveyard gallery and automatically named Counterspell.
 
 In a simulated lower-corner error, the border check pulled both bottom corners in to the drawn sides and preserved the top. It preserved true perspective when the original lower edges were visible. On the seven in-sample archived board photos, including NexiGo and OneLand, the conservative rule made no edits. Both arms matched the same 33 complete card outlines. The linked-crop replay moved a full-card outline to the newly reviewed Reality Chip strip. The pile replay kept a conflicting Mountain title separate from two Islands.
+
+## Tiled board detection and strict recognition by section
+
+The board detector now checks overlapping source-image tiles for card edges missed in the wide pass. Auto Mass Scan runs the tile pass on its sharpest sampled frame. A printed rules panel touching its host can be split from the combined outline before the section assignment, and a separated panel needs both text-like detail and proximity to a host's bottom edge.
+
+| Geometry replay | EC9E | With tile recovery |
+|---|---:|---:|
+| Complete outlines matched on six archived board JPEGs | 23/93 | 30/93 |
+| Tight outlines on those JPEGs | 18 | 25 |
+| Unmatched boxes on those JPEGs | 10 | 12 |
+| Complete outlines on the aligned 20-card portrait fixture | 19/20 | 20/20 |
+
+The aligned board is a synthetic placement of local card renders. Both upload and simulated Mass Scan reached all 20 regions with the intended section and retained an unresolved guess that shared a name with a separate confirmed region. The end-to-end fixture supplies recognition outcomes to isolate detection and routing, so its total measures crops passed to the matcher. The attached-panel fixture split a visible rules box touching its host and kept a detached panel out of the attachment model.
+
+| Section reference model | Commander names | Token faces |
+|---|---:|---:|
+| Upper creatures | 18,223 | 1,340 |
+| Lower lands | 1,235 | 5 |
+| Middle artifacts and enchantments | 4,596 | 205 |
+| Attached Equipment and Auras | 1,872 | 15 |
+| Graveyard | 32,288 | 0 |
+
+These models use separate eligible artwork and title references and compute text weights from their own Oracle rules passages. All five exclude the 355 catalog names with a battle or planeswalker face. Browser replays rejected the reported off-type guesses for The Reality Chip and Urza, verified scoping after rotation, and kept manually assigned names. Cached Tesseract OCR ranked Counterspell and Demonic Tutor first on simulated graveyard title strips. A labeled 20-card phone replay is still needed for real end-to-end recall and name accuracy.

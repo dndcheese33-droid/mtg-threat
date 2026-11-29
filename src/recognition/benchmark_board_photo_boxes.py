@@ -140,6 +140,7 @@ def run_browser(photos, folder, detector, variants, board_module):
                       f"{counts['unmatched']} unmatched, {result['ms']:.1f} ms", flush=True)
             results[name] = rows
         if board_module:
+            page.add_script_tag(path=ROOT / "web/card-region.js")
             page.add_script_tag(path=ROOT / "web/data/board-box-verifier.js")
             page.add_script_tag(path=ROOT / "web/board-boxes.js")
             page.evaluate(DETECT, {"data": images[0][1], "mode": "rotated", "entry": "detectBoardPhotoBoxes"})

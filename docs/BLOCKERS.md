@@ -65,13 +65,13 @@ Updated 2026-11-25. Continue with the next backlog item when a limitation does n
 ## Guided board and training video scan
 
 - The first board-photo browser proposal replay reached the 60-second limit while awaiting OpenCV. The wrapped loader retry completed.
-- The wide detector misses 70 of 93 substantially exposed labels across the six saved JPEGs. It found no matches on EDHBoard2. The close-up guide can fill missing boxes when there are enough shared features, or the user can choose a target and capture it manually.
+- The wide detector with overlapping tiles found 30 of 93 substantially exposed labels across six archived JPEGs, up from 23. It found one of 11 on EDHBoard2. The latest 20-card iPhone board still needs a labeled replay. The close-up guide can fill missing boxes when there are enough shared features, or the user can choose a target and capture it manually.
 - Commander counts cover the three sampled EDHREC profiles and the local published-deck corpus. Broader EDHREC coverage needs a permitted aggregate snapshot. [EDHREC terms](https://edhrec.com/terms)
 
 - The combined `tests/check_web_replay.py` run reached the 60-second limit and was skipped. Its capture, saved-photo, upload, review, and table checks completed in separate runs.
 
 - One of four simulated attached Construct crops still missed the token in artwork matching. The user's phone scene and exact printing have yet to be replayed. Different boxes stay available for correction.
 - Crystal Vein stayed unresolved in the saved iPhone board replay with the corrected corners. Its latest exports show the final label. Those summaries contain no images to replay for that scan.
-- The four battlefield galleries default off. On six labeled crops from the saved iPhone board, top five stayed at 3/6 and median desktop matching time increased from 170 ms to 275 ms.
+- The earlier opt-in galleries with full-catalog fallback tied at 3/6 in the top five on the saved iPhone crops. The current strict galleries are automatic for identified sections. A paired phone photo with reliable row placement is needed to measure their effect on real names.
 - Lower-corner repair handled the simulated error. None of the seven archived board photos triggered it. The current lower-corner issue still needs a new labeled phone example to measure.
 - Native scan sharing and the file import passed in Edge. The iPhone still needs to confirm pairing and send a real file. The project receiver is stopped.

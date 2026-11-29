@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vafccec9e</title>
+  <title>iTyrant · v6eb78588</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -112,7 +112,8 @@
     #guide-overview { max-height: 22vh; width: auto; max-width: 100%; margin: 0 auto; }
     #guide-panel > div { display: flex; gap: .4rem; flex-wrap: wrap; }
     #guide-panel button { padding: .4rem .55rem; font-size: .85rem; }
-    #scan-tools { margin-top: .5rem; }
+    #scan-tools, #board-scan-layout, #scan-connection { margin-top: .5rem; }
+    #scan-connection code { overflow-wrap: anywhere; }
     #scan-tools .live-scan-actions { margin: .5rem 0; }
     .camera-modes label { position: relative; cursor: pointer; color: #fff; }
     .camera-modes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -227,7 +228,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vafccec9e</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v6eb78588</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -245,6 +246,12 @@
         </select>
       </label>
     </div>
+    <details id="board-scan-layout">
+      <summary>How to lay out a board</summary>
+      <p>Put creatures and creature tokens at the top of the photo, lands at the bottom, and other permanents in the middle. Leave space between cards and rows.</p>
+      <p>Slide Equipment and Auras beneath their host with the rules text showing just below its bottom edge. Fan the graveyard off to one side so the card names show.</p>
+      <p>Hold the camera directly over the board and keep every card in the frame. Assign planeswalkers and battles by name in review.</p>
+    </details>
     <details id="scan-tools">
       <summary>Other scan tools</summary>
       <div class="live-scan-actions">
@@ -253,7 +260,6 @@
       </div>
       <button id="record-training-video" type="button">Record training video</button>
       <label>Upload a training video <input id="training-video" type="file" accept="video/*"></label>
-      <label><input id="scan-section-models" type="checkbox"> Use specialized board-section matching</label>
     </details>
     <p id="scan-zone-help" hidden>Fan out the graveyard so each card can be seen, or use Chain Scan to show cards one at a time.</p>
     <dialog id="camera-view" aria-label="Live camera">
@@ -321,6 +327,22 @@
     </div>
     <button id="download-scan-summary" type="button" hidden>Download scan summary</button>
     <button id="download-training" type="button" title="Includes the reviewed frames and their corrections" hidden>Download training data</button>
+    <details id="scan-connection">
+      <summary>Computer connection</summary>
+      <ol>
+        <li>Connect the phone and computer to the same private Wi-Fi network.</li>
+        <li>On the computer, open PowerShell in the iTyrant project folder and run
+          <code id="scan-pair-command">.\.venv312\Scripts\python.exe -m backend.scan_receiver --host auto --site 'YOUR_HOSTED_ITYRANT_URL'</code>.
+          Keep the receiver running.</li>
+        <li>On the computer, open <code>.cache\scan-receiver\pairing.png</code> and scan the QR code with the phone camera.
+          Open the link in the browser you use to scan.
+          You can also paste the link from <code>.cache\scan-receiver\pairing.txt</code> below. Pair again each time the receiver restarts.</li>
+        <li>Review the scan and choose <strong>Send reviewed scans</strong>. The receiver saves the file in <code>.cache\scan-exports\received</code>.</li>
+      </ol>
+      <label>Computer pairing link <input id="scan-pair" type="password" autocomplete="off"></label>
+      <p id="scan-pair-state" hidden>Pairing link saved for this browser.</p>
+      <p>Sending includes the scan list and any photo frames you labeled or corrected.</p>
+    </details>
     <div id="send-reviewed-scans" hidden>
       <button id="send-scan" type="button">Send reviewed scans</button>
       <button id="prepare-scan-file" type="button">Share or save scan file</button>
@@ -328,13 +350,8 @@
         <button id="share-scan-file" type="button">Open share menu</button>
         <button id="save-scan-file" type="button">Save scan file</button>
       </div>
-      <details id="scan-connection">
-        <summary>Computer connection</summary>
-        <label>Computer pairing link <input id="scan-pair" type="password" autocomplete="off"></label>
-        <p>Sending includes the scan list and any photo frames you labeled or corrected.</p>
-      </details>
-      <p id="scan-send-status" role="status"></p>
     </div>
+    <p id="scan-send-status" role="status"></p>
     <button id="cancel-video-scan" type="button" hidden>Stop video scan</button>
   </section>
   <section>
@@ -457,30 +474,31 @@
     let scanFileRevision = 0;
     pairingInput.value = window.scanShare.pairingLink();
     window.scanShare.savePairing(pairingInput.value);
+    $('scan-pair-state').hidden = !pairingInput.value;
+    if (location.protocol === 'https:') {
+      const command = $('scan-pair-command');
+      const site = new URL(location.pathname, location.origin);
+      command.textContent = command.textContent.replace('YOUR_HOSTED_ITYRANT_URL', site.href.replaceAll("'", '%27'));
+    }
     pairingInput.onchange = () => {
       try {
-        window.scanShare.savePairing(pairingInput.value.trim());
+        const value = pairingInput.value.trim();
+        window.scanShare.savePairing(value);
+        $('scan-pair-state').hidden = !value;
         $('scan-send-status').textContent = '';
-      } catch (error) { $('scan-send-status').textContent = error.message; }
+      } catch (error) {
+        $('scan-pair-state').hidden = true;
+        $('scan-send-status').textContent = error.message;
+      }
     };
     function pendingScanCards() {
-      const identity = card => {
-        const choice = cardChoice(card);
-        return choice && `${cardZone(card)}:${choice.tokenId || choice.name}`;
-      };
-      const confirmed = new Set(scanCards().filter(card => card.name && !card.skipped).map(identity));
       return reviewFrames.flatMap(review => review.cards.flatMap((card, index) =>
-        card.skipped || card.name || (!review.guided && confirmed.has(identity(card))) ? [] : [{review, card, index}]))
+        card.skipped || card.name ? [] : [{review, card, index}]))
         .sort((a, b) => (b.card.candidates[0]?.score || 0) - (a.card.candidates[0]?.score || 0));
     }
     $('continue-chain').onclick = () => openCamera('chain', activeReview?.zone);
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
-    const sectionModels = $('scan-section-models');
-    try { sectionModels.checked = localStorage.getItem('ityrant-section-models') === 'true'; } catch (_) {}
-    sectionModels.onchange = () => {
-      try { localStorage.setItem('ityrant-section-models', String(sectionModels.checked)); } catch (_) {}
-    };
     $('api-base').value = window.API_BASE || '';
     const nameIds = new Map((index?.names || []).map((name, id) => [name, id]));
     const roleIndex = window.MTG_CARD_ROLES || {};
@@ -533,9 +551,19 @@
     const hasCardAspect = frame => frame.width / frame.height >= .5 && frame.width / frame.height <= .84;
     const hasTinyCloseupBox = (frame, boxes) =>
       hasCardAspect(frame) && boxes.length === 1 && boxes[0][2] * boxes[0][3] < .06;
-    const detectPhoto = (frame, current) =>
-      hasCardAspect(frame) ? window.detectCardBoxes(frame, {current}) :
-        window.detectBoardPhotoBoxes(frame, {current}).catch(() => window.detectCardBoxes(frame, {current}));
+    async function detectPhoto(frame, current, recover = true) {
+      const closeup = hasCardAspect(frame) && await window.detectCardBoxes(frame, {current}).catch(() => []);
+      if (!current() || closeup?.length === 1 && window.boardGuide.area(closeup[0]) >= .25) return closeup || [];
+      const boxes = await window.detectBoardPhotoBoxes(frame, {current, recover})
+        .catch(() => closeup || window.detectCardBoxes(frame, {current}));
+      const interiorArea = boxes.length === 1 ? .25 : .08;
+      if (closeup && boxes.length <= 3 && boxes.every(box => window.boardGuide.area(box) < interiorArea)) {
+        // Close-ups can yield only interior contours when the outer edges are out of frame.
+        const centered = await findCameraCard(frame, current);
+        if (centered.length) return centered;
+      }
+      return boxes;
+    }
 
     async function scanPhoto() {
       if (scanning || !photoFrame) return;
@@ -551,11 +579,6 @@
         let boxes = await detectPhoto(input, current).catch(() => []);
         if (!current()) return;
         if (!boxes.length && hasCardAspect(input)) boxes = [[0, 0, 1, 1]];
-        else if (hasTinyCloseupBox(input, boxes)) {
-          // A close-up can yield an internal art or frame contour instead of its outer edge.
-          const closeup = await findCameraCard(input, current);
-          if (closeup.length) boxes = closeup;
-        }
         await reviewFrame(input, boxes, current, zone);
       } catch (_) {
         if (current()) $('status').textContent = 'Automatic recognition unavailable. Use search to add cards.';
@@ -752,7 +775,8 @@
           zone: cardZone(card),
         };
       });
-      const selectedSettings = {detector: 'board', matcher: sectionModels.checked ? 'section-galleries' : 'standard'};
+      const selectedSettings = {detector: 'board',
+        matcher: scanCards().some(card => card.scanSection) ? 'section-galleries' : 'standard'};
       return {selectedSettings, cards};
     }
     $('download-scan-summary').onclick = () => {
@@ -775,7 +799,7 @@
       const pair = pairingInput.value.trim();
       if (!pair) {
         $('scan-connection').open = true;
-        pairingInput.focus();
+        $('scan-connection').querySelector('summary').focus();
         return;
       }
       const version = photoVersion;
@@ -1290,7 +1314,8 @@
       if (!shutter.disabled) {
         const captureCount = count ? `${count} ${count === 1 ? 'card' : 'cards'} captured.` : '';
         const direction = training ? 'Show the board, then move slowly across the cards.' :
-          guided ? 'Fit the full board in the frame.' : running ? 'Scanning for cards…' :
+          guided || cameraSession?.kind === 'mass' ? 'Fit the full board in the frame. Creatures at the top, lands at the bottom.' :
+          running ? 'Scanning for cards…' :
           chainMode.checked && !count ? 'Center a card or tap an outline.' :
           autoChainMode.checked ? 'Tap the shutter to scan automatically.' : '';
         $('camera-status').textContent = [captureCount, direction].filter(Boolean).join(' ');
@@ -1492,7 +1517,7 @@
         attached: 'Attached card', graveyard: 'Graveyard'};
       select.replaceChildren(...guide.steps.slice(guide.index).map((target, offset) => {
         const name = target.card?.name || target.card?.guess || `Card ${guide.index + offset + 1}`;
-        const section = sections[target.card?.scanSection];
+        const section = sections[target.card?.scanSection || target.scanSection];
         return new Option(section ? `${name} · ${section}` : name, guide.index + offset);
       }));
       select.hidden = select.options.length < 2;
@@ -1530,7 +1555,8 @@
       if (!target) {
         const card = guide.review.cards.filter(item => geometry.inside(item.box, point))
           .sort((a, b) => geometry.area(a.box) - geometry.area(b.box))[0];
-        target = {card, box: card?.box || geometry.cardAt(guide.review.frame, guide.review.cards, point)};
+        const box = card?.box || geometry.cardAt(guide.review.frame, guide.review.cards, point);
+        target = {card, box, scanSection: guide.review.sectionFor(box)};
         guide.steps.push(target);
       }
       selectGuideTarget(session, target);
@@ -1715,7 +1741,8 @@
           return;
         }
         const refined = window.cardRegion.lowerCorners(frame)(box);
-        const card = await readDetectedCard(frame, refined, step.card?.zone || zone, true, boxes, () => step.card?.scanSection);
+        const card = await readDetectedCard(frame, refined, step.card?.zone || zone, true, boxes,
+          () => step.card?.scanSection || step.scanSection);
         if (!current()) return;
         const placement = alignment && geometry.projectBox(card.box, alignment.project) || step.box;
         linkGuideCard(guide, card, frame, placement, step.card, alignment);
@@ -1901,26 +1928,20 @@
         scheduleCameraOutlines(0);
       }
     };
-    async function recognizeSection(frame, box, textCatalog, section, {quick = false, turns, ocr = true} = {}) {
-      const match = model => window.recognizeCardBox(frame, box, textCatalog, ocr, ocr && !quick, turns, {quick, model})
+    function applyScanSection(result, model) {
+      const allowed = ({name, tokenId}) => tokenId ? !model || model.tokens.has(tokenId) :
+        !window.scanLayout.manualOnly(name) && (!model || model.names.has(name));
+      result.candidates = result.candidates.filter(allowed);
+      if (result.name && !allowed(result)) Object.assign(result, {name: '', tokenId: undefined, tokenTypes: undefined});
+      if (result.stackLand && !allowed({name: result.stackLand})) delete result.stackLand;
+      return result;
+    }
+    async function recognizeSection(frame, box, textCatalog, section, {quick = false, turns, ocr = true, manual = false} = {}) {
+      const model = section ? window.scanLayout.gallery(section) : undefined;
+      if (section && !model) return {name: '', candidates: []};
+      const result = await window.recognizeCardBox(frame, box, textCatalog, ocr, ocr && !quick, turns, {quick, model, manual})
         .catch(() => ({name: '', candidates: []}));
-      const model = window.scanLayout.gallery(section === 'graveyard' || sectionModels.checked ? section : '');
-      if (!model || section === 'graveyard') return match(model);
-      const scoped = await match(model);
-      const [lead, second] = scoped.candidates;
-      if (scoped.name && (lead?.rulesConfirmed || lead?.title === 1 ||
-          (lead?.score >= .90 && lead.score - (second?.score || 0) >= .045))) return scoped;
-      const general = await match();
-      if (general.name || !lead) return general;
-      if (scoped.stackLand && !general.stackLand) return scoped;
-      if (lead.score < Math.max(.72, (general.candidates[0]?.score || 0) - .025)) return general;
-      if (scoped.name && lead.score >= .87) return scoped;
-      const used = new Set(scoped.candidates.map(item => item.tokenId || item.name));
-      scoped.candidates = [...scoped.candidates.slice(0, 3),
-        ...general.candidates.filter(item => !used.has(item.tokenId || item.name))].slice(0, 5);
-      scoped.name = '';
-      scoped.tokenId = undefined;
-      return scoped;
+      return applyScanSection(result, model);
     }
     async function readScanCard(frame, box, turns, zone, quick = false, section) {
       if (zone === 'graveyard') section = 'graveyard';
@@ -1952,23 +1973,26 @@
         return partial.name || (lead?.rulesRead && (!prior?.rulesRead || lead.score > prior.score)) ? partial : full;
       }
       const partialBox = Object.assign([...box], box, {partial: layout});
+      const partialSection = section(partialBox);
+      if (partialSection === 'attached') return read(partialBox);
       const expanded = [];
       for (const whole of window.cardRegion.expand(frame, partialBox).slice(0, 3)) {
         if (adjacent.some(other => other !== box && window.cardRegion.looksWhole(frame, other) && window.boardGuide.iou(whole, other) > .68)) continue;
-        const result = await recognizeSection(frame, whole, catalog, section(whole), {ocr: false});
-        if (result) expanded.push({whole, result});
+        const scanSection = section(whole) || partialSection;
+        const result = await recognizeSection(frame, whole, catalog, scanSection, {ocr: false});
+        expanded.push({whole, result, scanSection});
       }
       const strong = expanded.filter(({result}) => result.name && result.candidates[0]?.art >= .83 &&
         result.candidates[0].score - (result.candidates[1]?.score || 0) >= .04)
         .sort((a, b) => b.result.candidates[0].score - a.result.candidates[0].score)[0];
       const supported = strong || expanded.find(({whole}) => whole.borderScore >= .90);
       if (!supported) return read(partialBox);
-      const full = strong || quick ? scanResult(supported.result, supported.whole, undefined, zone, section(supported.whole)) :
-        await read(supported.whole, false);
+      const full = strong || quick ? scanResult(supported.result, supported.whole, undefined, zone, supported.scanSection) :
+        await readScanCard(frame, supported.whole, undefined, zone, false, supported.scanSection);
       if (full.name || quick) return Object.assign(full, {fallbackBox: partialBox});
       const partial = await read(partialBox);
       if (!partial.name && !partial.guess) return Object.assign(full, {fallbackBox: partialBox});
-      const combined = scanResult({...partial}, supported.whole, undefined, zone, section(supported.whole) || partial.scanSection);
+      const combined = scanResult({...partial}, supported.whole, undefined, zone, partial.scanSection);
       return Object.assign(combined, {initial: partial.initial, fallbackBox: partialBox});
     }
     async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false} = {}) {
@@ -1983,8 +2007,8 @@
       const cards = [], regions = [];
       if (draw && boxes.length) {
         for (const bbox of boxes) drawBox(ctx, bbox, '', '', false, false);
-        $('status').textContent = `${boxes.length} card regions found. Reading names...`;
       }
+      let completed = 0;
       for (const group of groups) {
         if (!current()) return;
         if (!group.length) continue;
@@ -1998,7 +2022,9 @@
         if (pile) cards.push(pile);
         for (const box of group) {
           if (!current()) return;
+          if (draw) $('status').textContent = `${boxes.length} card regions found. Reading ${completed + 1} of ${boxes.length}…`;
           const card = box === frontBox ? front : await readDetectedCard(frame, box, cardZone, quick, detections, sectionFor);
+          completed++;
           if (automaticGraveyard) card.autoGraveyard = group;
           if (pile && (card === pile || samePileTitle(card, landName))) {
             if (card !== pile) {
@@ -2023,10 +2049,10 @@
           kept.set(i, kept.size);
           return true;
         });
-        return {frame, cards: distinct, regions: regions.filter(item => kept.has(item.owner))
+        return {frame, cards: distinct, sectionFor, regions: regions.filter(item => kept.has(item.owner))
           .map(item => ({...item, owner: kept.get(item.owner)})), zone};
       }
-      return {frame, cards, regions, zone};
+      return {frame, cards, regions, zone, sectionFor};
     }
     async function showBoardMatches(frame, detections, current, zone) {
       const review = await readBoardMatches(frame, detections, current, zone, {draw: true});
@@ -2043,13 +2069,16 @@
     }
     async function reviewMassBurst(frames, current, zone) {
       const samples = [];
+      const sharpest = frames.map(frame => ({frame, detail: cameraFrameDetail(frame)}))
+        .reduce((best, sample) => sample.detail > best.detail ? sample : best).frame;
       for (const [index, frame] of frames.entries()) {
         if (!current()) return true;
         $('status').textContent = `Reading Auto Mass Scan frame ${index + 1} of ${frames.length}…`;
-        const boxes = await detectPhoto(frame, current).catch(() => []);
+        const boxes = await detectPhoto(frame, current, frame === sharpest).catch(() => []);
         if (!current()) return true;
         if (!boxes.length) continue;
-        const review = await readBoardMatches(frame, boxes, current, zone);
+        const oriented = window.orientBoardFrame(frame, boxes);
+        const review = await readBoardMatches(oriented.frame, oriented.boxes, current, zone);
         if (review?.cards.length && (!hasTinyCloseupBox(frame, boxes) || review.cards.some(card => card.name))) {
           samples.push(review);
         }
@@ -2066,6 +2095,7 @@
       const quality = card => card.candidates.find(candidate => candidate.name === (card.name || card.guess))?.score || 0;
       for (const sample of samples) {
         const groups = new Map();
+        const sameFrame = new Set(sample.cards.filter(card => card.name).map(identity));
         for (const card of sample.cards) {
           const key = identity(card);
           if (!key) {
@@ -2074,7 +2104,7 @@
             if (!matching) unnamed.push({sample, card});
             continue;
           }
-          if (!card.name && confirmed.has(key)) continue;
+          if (!card.name && confirmed.has(key) && !sameFrame.has(key)) continue;
           if (!groups.has(key)) groups.set(key, []);
           groups.get(key).push({sample, card});
         }
@@ -2082,9 +2112,11 @@
           // Keep the largest simultaneous count, then use the strongest frame
           // for that count. Successive views of the same board do not add copies.
           const value = entries => entries.reduce((count, entry) => count + entry.card.quantity, 0);
+          const named = entries => entries.reduce((count, entry) => count + (entry.card.name ? entry.card.quantity : 0), 0);
           const score = entries => entries.reduce((total, entry) => total + quality(entry.card), 0);
           const prior = byIdentity.get(key);
-          if (!prior || value(group) > value(prior) || value(group) === value(prior) && score(group) > score(prior)) {
+          if (!prior || value(group) > value(prior) || value(group) === value(prior) &&
+              (named(group) > named(prior) || named(group) === named(prior) && score(group) > score(prior))) {
             byIdentity.set(key, group);
           }
         }
@@ -2099,7 +2131,7 @@
           const index = owners.get(sample.cards[owner]);
           return index === undefined ? [] : [{box, owner: index}];
         });
-        next.push({frame: sample.frame, cards, regions, zone});
+        next.push({frame: sample.frame, cards, regions, zone, sectionFor: sample.sectionFor});
       }
       const retained = new Set(next.map(review => review.frame));
       for (const frame of frames) {
@@ -2272,7 +2304,6 @@
       const current = () => activeReview === review && photoVersion === version;
       showFrozen(frame);
       $('continue-chain').hidden = false;
-      const recognize = (box, turns) => readScanCard(frame, box, turns, review.zone);
       const canonicalTurns = (box, source = frame) => {
         if (!box.quad) return 0;
         const [[x, y], [right, bottom]] = window.cardOutline(box, source.width, source.height);
@@ -2280,10 +2311,14 @@
       };
       const turnsFor = (box, viewTurns, source = frame) =>
         Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box, source)) % 4 : undefined;
-      const previewGuess = async (box, turns, source = frame) => {
-        if (!current()) return '';
-        const result = await window.recognizeCardBox(source, box, catalog, false, false, turns);
-        return result.name ? entryLabel(result) : bestGuess(result) ? entryLabel(result.candidates[0]) : '';
+      const labelSelection = result =>
+        result.name ? entryLabel(result) : result.guess ? entryLabel(result.candidates[0]) : '';
+      const readSelection = async (source, box, turns, zone, section) => {
+        if (zone === 'graveyard') section = 'graveyard';
+        const result = await recognizeSection(source, box, catalog, undefined, {turns, manual: true});
+        const card = scanResult(result, box, turns, zone, section);
+        card.rotationEdited = Number.isInteger(turns);
+        return card;
       };
       const updateStatus = () => countStatus(scanCards(), reviewFrames.reduce((sum, item) => sum + item.regions.length, 0));
       const syncNames = card => {
@@ -2464,14 +2499,13 @@
           }
           return Object.assign(box, {stackFace: sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
         };
+        const adjustedSection = box => cardZone(card) === 'graveyard' ? 'graveyard' :
+          (source === frame ? review.sectionFor?.(box) : '') || card.scanSection;
         const editorTurns = card.rotationEdited ? (4 + card.cropTurns - canonicalTurns(sourceBox, source)) % 4 : undefined;
         // A changed quad can have a different canonical top edge.
         const adjustedTurnsFor = (box, viewTurns) => turnsFor(box, viewTurns ?? editorTurns, source);
-        adjust.onclick = () => manualCrop.edit(sourceBox, async (box, viewTurns) => {
-          const adjustedBox = cropMode(box);
-          const adjustedTurns = adjustedTurnsFor(adjustedBox, viewTurns);
-          const scanSection = adjustedBox.partial === 'visible-rules' && !sourceBox.partial ? 'attached' : card.scanSection;
-          const updated = await readScanCard(source, adjustedBox, adjustedTurns, cardZone(card), false, scanSection);
+        adjust.onclick = () => manualCrop.edit(sourceBox, async updated => {
+          const adjustedBox = updated.box;
           const closeup = card.closeup;
           if (closeup) {
             const geometry = window.boardGuide;
@@ -2485,11 +2519,13 @@
           // An uncertain re-scan can still offer choices for the edited crop.
           const sameRegion = window.boardGuide.iou(sourceBox, adjustedBox) >=
             (sourceBox.partial === adjustedBox.partial ? .55 : .70);
-          if (!updated.name && card.name && sameRegion) Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
+          if (sameRegion && card.name && (!updated.name || card.humanReviewed && window.scanLayout.manualOnly(card.name))) {
+            Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
+          }
           if (updated.name) updated.guess = '';
           Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles,
             initial: card.initial, humanReviewed: card.humanReviewed && updated.name === card.name,
-            geometryReviewed: true, rotationEdited: Number.isInteger(adjustedTurns), autoGraveyard: card.autoGraveyard});
+            geometryReviewed: true, autoGraveyard: card.autoGraveyard});
           const row = scanBoardRows.get(card.box);
           if (row) {
             scanBoardRows.delete(card.box);
@@ -2503,9 +2539,10 @@
           if (selected === index) openCard(index);
           else renderReview();
         }, adjust, {frame: source, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
-          preview: (box, viewTurns) => {
+          read: (box, viewTurns) => {
             const adjustedBox = cropMode(box);
-            return previewGuess(adjustedBox, adjustedTurnsFor(adjustedBox, viewTurns), source);
+            return readSelection(source, adjustedBox, adjustedTurnsFor(adjustedBox, viewTurns),
+              cardZone(card), adjustedSection(adjustedBox));
           }, quarterTurns: editorTurns});
         const rotate = document.createElement('button');
         rotate.type = 'button';
@@ -2515,9 +2552,14 @@
           rotate.disabled = true;
           rotate.textContent = 'Rematching…';
           try {
-            const model = cardZone(card) === 'graveyard' ? window.scanLayout.gallery('graveyard') : undefined;
-            const result = await window.rotateCardMatch(await crop, catalog, cropPartial, model);
+            const section = cardZone(card) === 'graveyard' ? 'graveyard' : card.scanSection;
+            const model = section && window.scanLayout.gallery(section);
+            if (section && !model) throw new Error('Scan section unavailable');
+            const result = applyScanSection(await window.rotateCardMatch(await crop, catalog, cropPartial, model), model);
             if (!current() || !panel.contains(rotate)) return;
+            if (card.humanReviewed && window.scanLayout.manualOnly(card.name)) {
+              Object.assign(result, {name: card.name, tokenId: undefined, tokenTypes: undefined});
+            }
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
               quantity: card.quantity, counters: card.counters, box: card.box, zone: card.zone, pileTitles: card.pileTitles,
               initial: card.initial, humanReviewed: card.humanReviewed && result.name === card.name,
@@ -2550,7 +2592,7 @@
               const {name, guess} = item;
               item.name = item.guess = '';
               updateScanName(item);
-              Object.assign(item, {name, guess, zone: 'battlefield', scanSection: 'middle', autoGraveyard: null});
+              Object.assign(item, {name, guess, zone: 'battlefield', scanSection: '', autoGraveyard: null});
               syncNames(item);
             }
             openCard(index);
@@ -2603,24 +2645,23 @@
         }
       };
       if (focus) $('suggestions').querySelector('h3')?.focus();
-      manualCrop.setFrame(frame, async (box, viewTurns) => {
-        if (!box.partial && !window.cardRegion.looksWhole(frame, box)) {
-          const layout = window.cropRegionLayout(frame, box);
-          if (layout !== 'portrait') box.partial = layout;
-        }
-        const turns = turnsFor(box, viewTurns);
-        const card = await recognize(box, turns);
+      manualCrop.setFrame(frame, card => {
         if (!current()) return;
-        card.rotationEdited = Number.isInteger(turns);
         card.initial = null;
         card.geometryReviewed = true;
         const owner = cards.length;
         cards.push(card);
-        regions.push({box, owner});
+        regions.push({box: card.box, owner});
         syncNames(card);
         renderTargets();
         openCard(owner);
-      }, {preview: (box, viewTurns) => previewGuess(box, turnsFor(box, viewTurns)), onEditing: editing => {
+      }, {label: labelSelection, read: (box, viewTurns) => {
+        if (!box.partial && !window.cardRegion.looksWhole(frame, box)) {
+          const layout = window.cropRegionLayout(frame, box);
+          if (layout !== 'portrait') box.partial = layout;
+        }
+        return readSelection(frame, box, turnsFor(box, viewTurns), review.zone, review.sectionFor?.(box));
+      }, onEditing: editing => {
         $('suggestions').inert = editing;
         $('reviewed').inert = editing;
         $('pending-scans').inert = editing;
@@ -3122,7 +3163,8 @@
           const response = await fetch(endpoint.toString(), {method: 'POST', headers, body: analyzedPhoto});
           if (!response.ok) throw new Error(`API returned ${response.status}`);
           const found = await response.json();
-          const detected = (found.cards || [{name: found.name}]).map(card => card.name).filter(Boolean);
+          const detected = (found.cards || [{name: found.name}]).map(card => card.name)
+            .filter(name => name && !window.scanLayout.manualOnly(name));
           lines.unshift(`Recognized: ${detected.join(', ')}`);
           for (const card of (photo === analyzedPhoto ? found.cards || [] : [])) {
             if (!card.box_detected) continue;
@@ -3131,7 +3173,8 @@
             ctx.strokeStyle = '#00e58a'; ctx.lineWidth = Math.max(3, canvas.width / 250);
             ctx.strokeRect(left, top, width * canvas.width, height * canvas.height);
             ctx.fillStyle = '#101815'; ctx.fillRect(left, top, Math.min(300, width * canvas.width), 30);
-            ctx.fillStyle = '#ffffff'; ctx.fillText(card.name || 'Card', left + 6, top + 21);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(window.scanLayout.manualOnly(card.name) ? 'Card' : card.name || 'Card', left + 6, top + 21);
           }
           const target = scanField(analyzedZone);
           const [original, known] = analyzedZone === 'graveyard' ?
