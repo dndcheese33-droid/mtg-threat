@@ -1,4 +1,4 @@
-Recover card outlines and names on mixed and angled board scans
+Add opt-in plane-guided board outline recovery
 
-Keep distinct card outlines when a broad contour covers several cards.
-Let strong whole-card artwork guide a second read when an inferred row or partial crop is misleading.
+Estimate table perspective from reliable card outlines and check source pixels for missed cards.
+Replay the option against the frozen detector baseline.

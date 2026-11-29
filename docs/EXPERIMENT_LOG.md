@@ -984,3 +984,11 @@ The scanner identified Uncharted Haven from its full sideways crop and recovered
 ## Shared-camera board detector trial
 
 At base `e1de3de4f7149d99b48142f0f33c8362dafe3af4`, plane-guided recovery improved full-card recall from 86/156 to 105/156 on 14 frozen synthetic boards with 21 extras in each arm. Correct names shown by the production reader rose from 52/175 to 63/175. The shared-camera learned detector reached 138/156 at the same synthetic extra count, ahead of the independent-warp control at 122/156, and generated 39.86 extras per archived board at its development cutoff. The current scanner stays the default. The next comparison should hold out labeled real phone sessions with far rows and paired close-ups. [Results and reproduction commands](BOARD_QUAD_BENCHMARK.md)
+
+## Browser plane-guided recovery
+
+The browser port is available as an opt-in scan setting. It improved full-card
+recall from 86/156 to 103/156 on the frozen synthetic boards and from 41/103
+to 49/103 on the archives. The archived extra-box count rose from 13 to 21.
+The next check should compare missed and repeated outlines on high-resolution
+phone captures. [Browser replay and setup](PLANAR_BOARD_DETECTOR.md)

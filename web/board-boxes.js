@@ -253,7 +253,7 @@
     return {candidates, panels};
   }
 
-  window.detectBoardPhotoBoxes = async (frame, {current, recover = true} = {}) => {
+  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
@@ -295,6 +295,10 @@
           window.cropRegionLayout(frame, box) !== 'visible-rules') continue;
       box.partial = 'visible-rules';
       selected.push(box);
+    }
+    if (recover && plane && window.recoverBoardPlane && (!current || current())) {
+      try { return window.recoverBoardPlane(cv, frame, selected, current || (() => true)); }
+      catch (_) { /* Keep the existing boxes if the supplemental pass fails. */ }
     }
     return selected;
   };
