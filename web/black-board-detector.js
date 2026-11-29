@@ -187,9 +187,9 @@
     return {quad:inner,support:average(confident.map(p => p.score)),visibility};
   }
 
-  async function edgeTiles(frame, sleeveAssist, edgeRecovery, combine) {
+  async function edgeTiles(frame, sleeveAssist, edgeRecovery, combine, {widest = false} = {}) {
     let extra = [];
-    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,edgeRecovery,
+    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,edgeRecovery,widest,
       observeCandidates:sleeveAssist ? candidates => { extra = candidates; } : undefined});
     if (!combine && !boxes.length && (!edgeRecovery || !extra.length)) return [];
     const {cv} = await cardVision();
@@ -227,7 +227,7 @@
         if (edgeRecovery && box.branch === 'plane-recovery') weakPlane.push({box,score:box.score});
         else add(box);
       }
-      const contours = extra.filter(item => !item.closeTile);
+      const contours = extra.filter(item => !item.closeTile && !item.closerTile);
       for (const item of contours.sort((a,b) => b.score-a.score).slice(0,48)) {
         add(item.box,item.score);
       }
@@ -249,8 +249,70 @@
           ...expand(close,'close-tile',.10),
         ],.04,48));
       }
-      return combine ? combine(candidates,{cv,edges,plane:boxes.tablePlane,panels:boxes.filter(box => box.partial)}) : candidates;
+      return combine ? combine(candidates,{
+        cv,edges,sample,plane:boxes.tablePlane,panels:boxes.filter(box => box.partial),
+        fragments:boxes.edgeFragments ?? [], tiles:extra.filter(item => item.closerTile)
+      }) : candidates;
     });
+  }
+
+  function appendOutlines(base, added, cutoff, limit) {
+    const kept = base.filter(box => box.score >= cutoff);
+    const extra = added.filter(box => box.score >= cutoff).sort((a,b) => b.score-a.score);
+    return [...kept,...extra.slice(0,limit-kept.length)].sort((a,b) => b.score-a.score);
+  }
+
+  function widestOutlines(frame, candidates, {cv,edges,sample,plane,fragments,tiles}, cutoff, limit) {
+    const size = [frame.width,frame.height];
+    const base = distinct(candidates,.04,limit);
+    const known = base.map(box => box.quad.map(([x,y]) => [x*size[0],y*size[1]]));
+    const anchors = known.filter((quad,i) => base[i].score >= .55 &&
+      edges(quad).filter(value => value >= .54).length >= 3);
+    const {sameCard,shadows,mask} = boardOverlapFit;
+    const additions = [];
+    const seen = quad => known.some(other => sameCard(quad,other));
+    const exposed = (quad,covered) => {
+      const sides = edges(quad,covered);
+      const [,third,second,first] = sides.slice().sort((a,b) => a-b);
+      return {sides,third,second,first};
+    };
+    const examine = ({quad,score:proposal},source) => {
+      if (seen(quad)) return null;
+      const paper = boardPlaneSizeFit(plane,quad) ?? .57;
+      if (paper < .46) return null;
+      const covered = mask(shadows(quad,anchors));
+      const {sides,first,second,third} = exposed(quad,covered);
+      const rim = borderTone(quad,sample);
+      if (first < .64 || second < .41 || rim < .31 || (third < .28 && !covered)) return null;
+      if (source === 'edge-fragments' && (Math.min(sides[0],sides[3]) < .22 || sides[0]+sides[3] < .70)) return null;
+      const score = .30*(first+second)/2+.17*average(sides)+.22*rim+.18*paper+.13*proposal-.06;
+      return {quad,score,source,covered,sides};
+    };
+    const scored = [
+      ...fragments.map(item => examine(item,'edge-fragments')),
+      ...tiles.map(({box,score}) => examine({quad:cardOutline(box,...size),score},'fine-edge-tile'))
+    ].filter(Boolean).sort((a,b) => b.score-a.score);
+    for (const item of scored) {
+      if (seen(item.quad)) continue;
+      const {covered} = item;
+      const near = known.filter(other => boardQuadProposals.iou(item.quad,other) >= .45);
+      if (near.length) {
+        const own = exposed(item.quad,mask(near));
+        if (own.first < .63 || own.first+own.second < .94) continue;
+      }
+      const sleeve = insetCard(cv,item.quad,edges,sample);
+      const quad = sleeve?.quad ?? item.quad;
+      if (seen(quad)) continue;
+      const sides = sleeve ? edges(quad,covered) : item.sides;
+      const visibility = quad.map(([x,y],i) =>
+        Number(!covered?.(x,y,3) && sides[i] >= .50 && sides[(i+3)%4] >= .50));
+      const normalized = quad.map(([x,y]) => [x/size[0],y/size[1]]);
+      additions.push({quad:normalized,bounds:boardQuadProposals.extent(normalized),
+        score:item.score,source:item.source,corner_visibility:visibility});
+      known.push(quad);
+      if (additions.length >= 6) break;
+    }
+    return appendOutlines(base,additions,cutoff,limit);
   }
 
   async function edgeTileHybrid(frame, repair, cutoff, limit) {
@@ -337,14 +399,16 @@
         added.push({...publication(quad),score,partial,corner_visibility:[1,1,1,1],source:'visible-crop'});
         if (added.filter(box => box.partial).length >= 3) break;
       }
-      const kept = base.filter(box => box.score >= cutoff);
-      const extra = added.filter(box => box.score >= cutoff).sort((a,b) => b.score-a.score);
-      return [...kept,...extra.slice(0,limit-kept.length)].sort((a,b) => b.score-a.score);
+      return appendOutlines(base,added,cutoff,limit);
     });
   }
 
   window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
     const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
+    if (mode === "edge-widest") {
+      return edgeTiles(frame,true,true,
+        (candidates,context) => widestOutlines(frame,candidates,context,threshold,limit),{widest:true});
+    }
     if (mode === "edge-tile" || mode === "edge-overlap") {
       return edgeTileHybrid(frame,mode === "edge-overlap",threshold,limit);
     }

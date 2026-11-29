@@ -7,6 +7,7 @@ require('../web/board-overlap-fit.js');
 
 const {rectangle} = boardQuadProposals;
 const {sameCard,shadows,mask,fit} = boardOverlapFit;
+const {joinFragments} = boardPlaneGeometry;
 const truth = rectangle([280,180,100,100*88/63]);
 const occluder = rectangle([230,165,100,100*88/63]);
 const hint = rectangle([291,175,100,100*88/63]);
@@ -48,4 +49,12 @@ assert.equal(recovered.visible[0],0);
 assert.equal(recovered.visible[1],1);
 assert.equal(fit(hint,plane,[640,480],() => [0,0,0,0],covered),null);
 assert.equal(fit(hint,null,[640,480],edgeEvidence,covered),null);
-console.log('Card pairing, foreground masking, and overlap corner fit verified.');
+
+const fragments = [{a:[.28,0],b:[.86,0]}, {a:[0,1.27],b:[0,.37]}];
+const quads = [];
+joinFragments(fragments,quad => quads.push(quad));
+const expected = rectangle([0,0,1,88/63]);
+assert(quads.some(quad => boardQuadProposals.iou(quad,expected) > .99));
+joinFragments([{a:[-.5,0],b:[.5,0]}, {a:[0,-.7],b:[0,.7]}],
+  () => assert.fail('Crossing through both lines is not a card corner'));
+console.log('Card pairing, masked overlap fit, and interrupted edge joining verified.');

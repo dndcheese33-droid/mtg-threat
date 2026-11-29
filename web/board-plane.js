@@ -120,7 +120,43 @@
     });
   }
 
-  function search(cv, frame, boxes, current, {edgeRecovery = false} = {}) {
+  function joinFragments(segments, emit) {
+    const lines = segments.map(({a,b}) => {
+      const delta = subtract(b,a), length = norm(delta);
+      return {a,length,direction:delta.map(value => value/length)};
+    }).filter(line => line.length >= .23 && line.length <= 1.60)
+      .sort((a,b) => b.length-a.length).slice(0,220);
+
+    const ray = (line,t) => {
+      const sign = t <= line.length/2 ? 1 : -1;
+      const near = sign > 0 ? -t : t-line.length;
+      return {near,far:near+line.length,direction:line.direction.map(value => value*sign)};
+    };
+    let proposals = 0;
+    for (let i=0; i<lines.length; i++) for (let j=i+1; j<lines.length; j++) {
+      const a = lines[i], b = lines[j];
+      const delta = subtract(b.a,a.a);
+      if (norm(delta) > 2.35 || Math.abs(dot(a.direction,b.direction)) > .15) continue;
+      const determinant = cross(a.direction,b.direction);
+      const t = cross(delta,b.direction)/determinant;
+      const s = cross(delta,a.direction)/determinant;
+      const u = ray(a,t), v = ray(b,s);
+      if (u.near < -.09 || v.near < -.09 || u.near > .82 || v.near > .82) continue;
+      const corner = a.a.map((value,k) => value+t*a.direction[k]);
+      const [dx,dy] = u.direction;
+      const normal = cross(u.direction,v.direction) > 0 ? [-dy,dx] : [dy,-dx];
+      for (const [width,height] of [[1,ASPECT],[ASPECT,1]]) for (const scale of [.91,1,1.09]) {
+        if (u.far > scale*width+.10 || v.far > scale*height+.10) continue;
+        const next = corner.map((value,k) => value+u.direction[k]*width*scale);
+        const far = corner.map((value,k) => value+normal[k]*height*scale);
+        const opposite = next.map((value,k) => value+normal[k]*height*scale);
+        emit(cross(u.direction,normal) > 0 ? [corner,next,opposite,far] : [corner,far,opposite,next]);
+        if (++proposals >= 1600) return;
+      }
+    }
+  }
+
+  function search(cv, frame, boxes, current, {edgeRecovery = false, widest = false} = {}) {
     if (!current()) return boxes;
     const {width,height} = frame;
     const whole = boxes.filter(box => box.quad && !box.partial)
@@ -149,6 +185,7 @@
       const back = plane && inverse(plane);
       if (!back || !current()) return boxes;
       const candidates = [];
+      const fragments = [];
       const add = (metric,closed) => {
         const {width:cardWidth,ratio,angles} = shape(metric);
         if (cardWidth < .68 || cardWidth > 1.39 || ratio >= .18 || Math.max(...angles) >= .22) return;
@@ -231,6 +268,28 @@
               }
             }
           }
+          if (widest) {
+            cv.Canny(warp,edges,14,46);
+            cv.HoughLinesP(edges,lines,1,Math.PI/180,Math.max(8,Math.round(.17*scale)),
+              Math.max(9,Math.round(.23*scale)),Math.max(2,Math.round(.09*scale)));
+            const short = [], data = lines.data32S;
+            for (let i=0; i<data.length; i+=4) {
+              short.push({a:[data[i]/scale+low[0],data[i+1]/scale+low[1]],
+                b:[data[i+2]/scale+low[0],data[i+3]/scale+low[1]]});
+            }
+            joinFragments(short,metric => {
+              const quad = metric.map(point => project(back,point));
+              if (!quad.every(p => p[0]>=0 && p[1]>=0 && p[0]<width && p[1]<height &&
+                  depth(plane,p)>=.23 && depth(plane,p)<=2.8)) return;
+              const ordered = edgeScores(quad,width,height,sx.data16S,sy.data16S);
+              // The joined fragments run along both sides that touch corner zero.
+              if (Math.min(ordered[0],ordered[3]) < .24 || ordered[0]+ordered[3] < .74) return;
+              const sides = sorted(ordered);
+              if (sides[3] < .60 || sides[2] < .42 || sides[3]+sides[2] < 1.23) return;
+              const score = .35*sides[3]+.30*sides[2]+.26*sides[1]+.09*sides[0];
+              fragments.push({quad,score});
+            });
+          }
         }
       }
       const added = [];
@@ -248,6 +307,16 @@
         return Object.assign([x,y,Math.max(...xs)-x,Math.max(...ys)-y], {quad:normalized, branch, score});
       })];
       result.tablePlane = plane;
+      if (widest) {
+        const unique = [];
+        for (const item of fragments.sort((a,b) => b.score-a.score)) {
+          if (whole.some(prior => iou(item.quad,prior) >= .81) ||
+              unique.some(prior => iou(item.quad,prior.quad) >= .74)) continue;
+          unique.push(item);
+          if (unique.length >= 72) break;
+        }
+        result.edgeFragments = unique;
+      }
       return result;
     } finally {
       for (const mat of [gray,smooth,sx,sy,edges,hierarchy,contours,warp,lines,contrasted]) mat.delete();
@@ -283,5 +352,5 @@
       return Array.from(fit.data64F);
     } finally { fit?.delete(); target.delete(); square.delete(); }
   }
-  window.boardPlaneGeometry = {fit:planeFit, project, inverse, depth, cardTransform};
+  window.boardPlaneGeometry = {fit:planeFit, project, inverse, depth, cardTransform, joinFragments};
 })();

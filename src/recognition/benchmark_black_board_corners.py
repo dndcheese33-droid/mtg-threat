@@ -21,9 +21,9 @@ COUNTS = {"dev": (14, 4, 2), "test": (28, 7, 4)}
 KINDS = ("all_black", "mixed", "nonblack_control")
 EXTRAS_PER_BOARD = 1.0
 NONBLACK_EXTRA_PER_CONTROL = .5
-PHONE_CONTROLS = {"tiles": .55, "plane-assisted": .40, "edge-tiles": .60,
-                  "edge-recovery": .60, "edge-tile": .60, "edge-overlap": .60}
-BLACK_BOARD_MODES = {"edge-tiles", "sleeve-edges", "edge-recovery", "edge-tile", "edge-overlap"}
+PHONE_CONTROLS = {"tiles": .55, "plane-assisted": .40, "edge-tiles": .60, "sleeve-edges": .60,
+                  "edge-recovery": .60, "edge-widest": .60, "edge-tile": .60, "edge-overlap": .60}
+BLACK_BOARD_MODES = {"edge-tiles", "sleeve-edges", "edge-recovery", "edge-widest", "edge-tile", "edge-overlap"}
 RUN = """async ({data, mode}) => {
   const image = new Image();
   image.src = data;
@@ -154,6 +154,8 @@ def calibrate(frames, raw, mode):
 def check_preview(browser, url, file, modes):
     page = browser.new_page(viewport={"width": 390, "height": 844},
                             is_mobile=True, has_touch=True)
+    model_requests = []
+    page.on("request", lambda request: model_requests.append(request.url) if request.url.endswith(".onnx") else None)
     try:
         page.goto(url+"/black-corners.html")
         page.locator("#detector-mode").select_option(modes[0])
@@ -167,6 +169,8 @@ def check_preview(browser, url, file, modes):
                 text.startsWith('No card outlines') || text.startsWith('No card candidates');
             }""", timeout=30000)
             checked[mode] = page.locator("#status").inner_text()
+        if set(modes) <= {"edge-tiles", "sleeve-edges", "edge-recovery", "edge-widest"}:
+            assert not model_requests
         canvas = page.locator("#board-view")
         assert canvas.is_visible()
         assert canvas.evaluate("node => node.width > 1 && node.height > 1")

@@ -64,7 +64,7 @@
     for (const outline of shown) {
       const points = outline.quad.map(([x, y]) => [x * width, y * height]);
       const visible = outline.corner_visibility || [1, 1, 1, 1];
-      const recovered = outline.source === 'tile-hint' || outline.source === 'overlap-fit';
+      const recovered = ['tile-hint','overlap-fit','edge-fragments','fine-edge-tile'].includes(outline.source);
       const ink = outline.partial ? '#ffcf87' : recovered ? '#8edcff' : '#9af0b2';
       for (let index = 0; index < 4; index++) {
         const next = (index + 1) % 4;
@@ -204,7 +204,7 @@
     displayResult();
   });
   mode.addEventListener('change', () => {
-    get('recovery-key').hidden = !['edge-tile','edge-overlap'].includes(mode.value);
+    get('recovery-key').hidden = !['edge-tile','edge-overlap','edge-widest'].includes(mode.value);
     get('partial-key').hidden = mode.value !== 'edge-overlap';
     scan();
   });

@@ -254,7 +254,7 @@
   }
 
   window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false,
-    sourceTiles = false, observeCandidates, edgeRecovery = false} = {}) => {
+    sourceTiles = false, observeCandidates, edgeRecovery = false, widest = false} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
@@ -270,6 +270,10 @@
       if (edgeRecovery && canTile && Math.min(frame.width,frame.height) >= 320) {
         const close = tileProposals(cv, frame, model, {detail:true, floor, span:.44, positions:[0,.28,.56]});
         observed.push(...close.candidates.map(candidate => ({...candidate,closeTile:true})));
+      }
+      if (widest && canTile && Math.min(frame.width,frame.height) >= 420) {
+        const closer = tileProposals(cv,frame,model,{detail:true,floor:.20,span:.34,positions:[0,.22,.44,.66]});
+        observed.push(...closer.candidates.map(candidate => ({...candidate,closerTile:true})));
       }
       observeCandidates(observed);
     }
@@ -313,7 +317,7 @@
     const active = current || (() => true);
     let boxes = selected;
     if (recover && (plane || hybrid) && window.recoverBoardPlane && active()) {
-      try { boxes = window.recoverBoardPlane(cv, frame, selected, active, {edgeRecovery}); }
+      try { boxes = window.recoverBoardPlane(cv, frame, selected, active, {edgeRecovery,widest}); }
       catch (_) { /* Keep the existing boxes if the supplemental pass fails. */ }
     }
     if (recover && hybrid && window.recoverBoardHybrid && active()) {

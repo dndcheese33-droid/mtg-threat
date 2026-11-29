@@ -1008,3 +1008,11 @@ overlap recovery gained 11 approximate matches and one tight quad on
 the all-black synthetic test, with 21 more extras. It gained three full
 matches and ten extras across seven archived photos. The tile hybrid
 matched the archive baseline at that cutoff. [Results and reproduction command](EDGE_TILE_OVERLAP.md)
+
+## Widest sleeve search
+
+Smaller edge tiles and joined border fragments improved one-to-one
+matches from 259 to 267 at 0.60 across 28 all-black synthetic boards.
+Tight quads rose from 168 to 175 and extras from 11 to 38. On the seven
+archived photos both modes matched 40 full cards at the same cutoff.
+[Results and reproduction command](WIDEST_SLEEVE_SEARCH.md)
