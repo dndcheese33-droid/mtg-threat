@@ -237,16 +237,35 @@
         added.push({quad,score});
         if (added.length >= 14) break;
       }
-      return [...boxes, ...added.map(({quad,score}) => {
+      const result = [...boxes, ...added.map(({quad,score}) => {
         const normalized = quad.map(([x,y]) => [x/width,y/height]);
         const xs = normalized.map(p=>p[0]), ys = normalized.map(p=>p[1]);
         const x = Math.min(...xs), y = Math.min(...ys);
         return Object.assign([x,y,Math.max(...xs)-x,Math.max(...ys)-y], {quad:normalized, branch:'plane', score});
       })];
+      result.tablePlane = plane;
+      return result;
     } finally {
       for (const mat of [gray,smooth,sx,sy,edges,hierarchy,contours,warp,lines,contrasted]) mat.delete();
     }
   }
 
   window.recoverBoardPlane = search;
+  window.boardEdgeEvidence = (cv, frame, inspect) => {
+    const gray = new cv.Mat(), sx = new cv.Mat(), sy = new cv.Mat();
+    try {
+      const source = cv.imread(frame);
+      try { cv.cvtColor(source,gray,cv.COLOR_RGBA2GRAY); }
+      finally { source.delete(); }
+      cv.GaussianBlur(gray,gray,new cv.Size(3,3),.55);
+      cv.Sobel(gray,sx,cv.CV_16S,1,0,3);
+      cv.Sobel(gray,sy,cv.CV_16S,0,1,3);
+      return inspect(quad => edgeScores(quad,frame.width,frame.height,sx.data16S,sy.data16S));
+    } finally { gray.delete(); sx.delete(); sy.delete(); }
+  };
+  window.boardPlaneSizeFit = (plane, quad) => {
+    if (!plane || !quad.every(point => depth(plane,point) > .23 && depth(plane,point) < 2.8)) return null;
+    const {width, ratio} = shape(quad.map(point => project(plane,point)));
+    return Math.exp(-2 * Math.abs(Math.log(width)) - 2 * ratio);
+  };
 })();

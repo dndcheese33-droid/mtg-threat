@@ -1,4 +1,4 @@
-Add opt-in plane-guided board outline recovery
+Add an opt-in geometry-first hybrid card detector
 
-Estimate table perspective from reliable card outlines and check source pixels for missed cards.
-Replay the option against the frozen detector baseline.
+Verify learned board proposals against original photo edges and table perspective.
+Add an outline-only phone preview and a localization replay.

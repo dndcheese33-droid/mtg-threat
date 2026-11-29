@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · vbd6f1385</title>
+  <title>iTyrant · v7b6f64a5</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -228,7 +228,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">vbd6f1385</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v7b6f64a5</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -259,6 +259,8 @@
         <button id="chain-camera" type="button">Chain Scan</button>
       </div>
       <label><input id="plane-recovery" type="checkbox"> Recover missed cards using table perspective</label>
+      <label><input id="hybrid-recovery" type="checkbox"> Hybrid board outlines (experimental)</label>
+      <label><input id="outlines-only" type="checkbox"> Show outlines without reading names</label>
       <button id="record-training-video" type="button">Record training video</button>
       <label>Upload a training video <input id="training-video" type="file" accept="video/*"></label>
     </details>
@@ -426,6 +428,8 @@
   <script src="card-region.js"></script>
   <script src="data/board-box-verifier.js"></script>
   <script src="board-plane.js"></script>
+  <script src="board-quad-proposals.js"></script>
+  <script src="board-hybrid.js"></script>
   <script src="board-boxes.js"></script>
   <script src="board-guide.js"></script>
   <script src="scan-layout.js"></script>
@@ -438,6 +442,11 @@
   <script>
   (() => {
     const $ = id => document.getElementById(id);
+    if (new URLSearchParams(location.search).get('boxes') === 'hybrid') {
+      $('hybrid-recovery').checked = true;
+      $('outlines-only').checked = true;
+      $('scan-tools').open = true;
+    }
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
     const manualCrop = window.createManualCropEditor({
       layer: $('manual-crop'), start: $('add-manual-card'), actions: $('manual-crop-actions'),
@@ -556,7 +565,8 @@
     async function detectPhoto(frame, current, recover = true, allowPlane = true) {
       const closeup = hasCardAspect(frame) && await window.detectCardBoxes(frame, {current}).catch(() => []);
       if (!current() || closeup?.length === 1 && window.boardGuide.area(closeup[0]) >= .25) return closeup || [];
-      const boxes = await window.detectBoardPhotoBoxes(frame, {current, recover, plane: allowPlane && $('plane-recovery').checked})
+      const boxes = await window.detectBoardPhotoBoxes(frame, {current, recover,
+        plane: allowPlane && $('plane-recovery').checked, hybrid: allowPlane && $('hybrid-recovery').checked})
         .catch(() => closeup || window.detectCardBoxes(frame, {current}));
       const interiorArea = boxes.length === 1 ? .25 : .08;
       if (closeup && boxes.length <= 3 && boxes.every(box => window.boardGuide.area(box) < interiorArea)) {
@@ -599,6 +609,12 @@
     }
     async function reviewFrame(input, detections, current, zone) {
       if (!current()) return;
+      if ($('outlines-only').checked) {
+        showFrozen(input);
+        for (const box of detections) drawBox(ctx, box, '', '', false, false);
+        $('status').textContent = detections.length === 1 ? '1 outline found.' : `${detections.length} outlines found.`;
+        return;
+      }
       const {frame, boxes} = window.orientBoardFrame(input, detections);
       if (frame !== input || canvas.style.display !== 'block') showFrozen(frame);
       await showBoardMatches(frame, boxes, current, zone);
@@ -1581,7 +1597,8 @@
       clearCameraOutlines();
       $('camera-status').textContent = 'Reading the full board…';
       try {
-        const detections = await window.detectBoardPhotoBoxes(frame, {current, plane: $('plane-recovery').checked})
+        const detections = await window.detectBoardPhotoBoxes(frame, {current,
+          plane: $('plane-recovery').checked, hybrid: $('hybrid-recovery').checked})
           .catch(() => window.detectCardBoxes(frame, {current}));
         if (!current()) return;
         const oriented = window.orientBoardFrame(frame, detections);

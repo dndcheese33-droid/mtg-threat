@@ -253,7 +253,7 @@
     return {candidates, panels};
   }
 
-  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false} = {}) => {
+  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
@@ -296,10 +296,16 @@
       box.partial = 'visible-rules';
       selected.push(box);
     }
-    if (recover && plane && window.recoverBoardPlane && (!current || current())) {
-      try { return window.recoverBoardPlane(cv, frame, selected, current || (() => true)); }
+    const active = current || (() => true);
+    let boxes = selected;
+    if (recover && (plane || hybrid) && window.recoverBoardPlane && active()) {
+      try { boxes = window.recoverBoardPlane(cv, frame, selected, active); }
       catch (_) { /* Keep the existing boxes if the supplemental pass fails. */ }
     }
-    return selected;
+    if (recover && hybrid && window.recoverBoardHybrid && active()) {
+      try { return await window.recoverBoardHybrid(cv, frame, boxes, active); }
+      catch (_) { /* Keep the geometry pass when model inference is unavailable. */ }
+    }
+    return boxes;
   };
 })();

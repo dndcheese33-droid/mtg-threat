@@ -34,7 +34,8 @@
   function serialize(box, map = point => point) {
     return {bounds: extent(rectangle(box).map(map)), quad: box.quad ? box.quad.map(map) : null,
       partial: box.partial || null, branch: box.branch || null, stackFace: Boolean(box.stackFace),
-      rotated: Boolean(box.rotated), inverted: Boolean(box.inverted)};
+      rotated: Boolean(box.rotated), inverted: Boolean(box.inverted),
+      ...(box.branch === "hybrid" ? {score: box.score} : {})};
   }
   const boxFrom = value => Object.assign(value.bounds.slice(), {
     quad: value.quad || undefined, partial: value.partial || undefined, branch: value.branch,
@@ -166,6 +167,12 @@
     original = boxes;
     return {boxes: boxes.map(box => serialize(box)), ms: performance.now() - start};
   }
+  async function tryHybrid(mode) {
+    const {cv} = await cardVision();
+    const start = performance.now();
+    const boxes = await recoverBoardHybrid(cv, frame, original, () => true, {mode, cutoff:.55, limit:12});
+    return {boxes: boxes.map(box => serialize(box)), ms: performance.now()-start};
+  }
   async function loadModel({variant, meta}) {
     const start = performance.now();
     ort.env.wasm.numThreads = 1;
@@ -223,5 +230,5 @@
       source.width = source.height = 0;
     }
   }
-  window.quadReplay = {prepare, baseline, loadModel, learned, read, register};
+  window.quadReplay = {prepare, baseline, tryHybrid, loadModel, learned, read, register};
 })();
