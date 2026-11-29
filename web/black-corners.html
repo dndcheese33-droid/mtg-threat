@@ -91,11 +91,16 @@
       <label class="mode-control" for="detector-mode">
         Detector
         <select id="detector-mode">
-          <option value="plane-assisted" selected>Planar edge fit</option>
+          <option value="tile-planar" selected>Tiles with planar edge fit</option>
+          <option value="plane-assisted">Planar edge fit</option>
           <option value="refined">Geometry refinement</option>
           <option value="whole">Whole photo</option>
           <option value="large">Higher resolution</option>
           <option value="tiles">Image tiles</option>
+          <option value="dense-tiles">Dense image tiles</option>
+          <option value="tile-refined">Tiles with corner refinement</option>
+          <option value="tile-consensus">Overlapping tile agreement</option>
+          <option value="edge-tiles">Edges only (all cards assumed black)</option>
           <option value="corner-focus">Hidden-corner model</option>
         </select>
       </label>

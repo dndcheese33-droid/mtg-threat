@@ -227,10 +227,10 @@
     return resized;
   }
 
-  function tileProposals(cv, frame, model) {
+  function tileProposals(cv, frame, model, detail = false) {
     const candidates = [], panels = [];
     const span = .66;
-    const scale = Math.min(1.4, 640 / (span * Math.max(frame.width, frame.height)));
+    const scale = Math.min(detail ? 1 : 1.4, (detail ? 1000 : 640) / (span * Math.max(frame.width, frame.height)));
     const tile = document.createElement('canvas');
     tile.width = Math.round(span * frame.width * scale);
     tile.height = Math.round(span * frame.height * scale);
@@ -253,7 +253,7 @@
     return {candidates, panels};
   }
 
-  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false} = {}) => {
+  window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false, sourceTiles = false} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
@@ -261,7 +261,7 @@
     const model = window.MTG_BOARD_BOX_VERIFIER;
     const base = proposals(cv, boardCanvas(frame));
     const candidates = verified(base.candidates, model);
-    const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model) : {candidates: [], panels: []};
+    const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model, sourceTiles) : {candidates: [], panels: []};
     const whole = [...candidates, ...tiles.candidates].map(({box}) => box)
       .filter(box => window.cardRegion?.looksWhole(frame, box));
     // A broad contour can cover two distinct cards and suppress both during selection.

@@ -3,15 +3,15 @@
   const average = values => values.reduce((sum, value) => sum + value, 0)/values.length;
   const center = points => [0,1].map(axis => average(points.map(point => point[axis])));
 
-  function orderVisibility(quad, estimate) {
-    let best = {error:Infinity, visibility:estimate.corner_visibility};
+  function correspondence(quad, estimate) {
+    let best = {error:Infinity};
     for (const direction of [-1,1]) for (let start=0; start<4; start++) {
       const order = quad.map((_,i) => (start+direction*i+4)%4);
       const error = quad.reduce((sum,p,i) => sum + p.reduce((err,value,j) =>
         err + (value-estimate.quad[order[i]][j])**2,0),0);
-      if (error < best.error) best = {error,visibility:order.map(i => estimate.corner_visibility[i])};
+      if (error < best.error) best = {error,order};
     }
-    return best.visibility;
+    return best.order;
   }
 
   function completeCorner(quad, visibility, plane, size) {
@@ -66,8 +66,8 @@
     return chosen;
   }
 
-  async function planeAssisted(frame, learned) {
-    const boxes = await detectBoardPhotoBoxes(frame,{plane:true});
+  async function planeAssisted(frame, learned, sourceTiles = false) {
+    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles});
     const recovered = [...learned];
     const pairs = [];
     for (const box of boxes) {
@@ -86,12 +86,79 @@
       used.add(index);
       usedBoxes.add(box);
       recovered[index] = {quad:truth, bounds:box.slice(0,4), score:Math.min(.999,learned[index].score+.06*overlap),
-        corner_visibility:orderVisibility(truth,learned[index])};
+        corner_visibility:correspondence(truth,learned[index]).map(i => learned[index].corner_visibility[i])};
     }
     return recovered;
   }
 
+  async function denseTiles(frame, asset, proposals) {
+    if (Math.min(frame.width,frame.height) < 280) return;
+    // Half-frame windows give small cards more input pixels. Overlap preserves
+    // cards that are cut at a tile edge.
+    let tile = 0;
+    for (const y of [0,.25,.50]) for (const x of [0,.25,.50]) {
+      tile++;
+      const found = await boardHybridGeometry.tileProposals(frame,[x,y,.50,.50],asset);
+      proposals.push(...found.map(item => ({...item,tile})));
+    }
+  }
+
+  function consensus(proposals) {
+    const groups = [];
+    for (const item of proposals.sort((a,b) => b.score-a.score)) {
+      const group = groups.find(([first]) => boardQuadProposals.iou(item.quad,first.quad) > .69);
+      if (!group) groups.push([item]);
+      else if (!group.some(trial => (trial.tile ?? 0) === (item.tile ?? 0))) group.push(item);
+    }
+    return groups.map(items => {
+      const first = items[0];
+      const paired = items.map(item => ({item, order:correspondence(first.quad,item)}));
+      const quad = first.quad.map((p,i) => {
+        const votes = paired.map(({item,order}) => ({point:item.quad[order[i]],
+          weight:item.score**2 * (.25 + .75*item.corner_visibility[order[i]])}));
+        const weight = votes.reduce((sum,vote) => sum+vote.weight,0);
+        return p.map((value,d) => weight ? .25*value+.75*votes.reduce((sum,vote) => sum+vote.point[d]*vote.weight,0)/weight : value);
+      });
+      return {...first,quad,score:.86*first.score + .14*Math.min(1,(items.length-1)/3)};
+    });
+  }
+
+  function borderTone(quad, sample) {
+    const middle = center(quad);
+    const sides = quad.map((a,i) => {
+      const b = quad[(i+1)%4];
+      const readings = [];
+      for (const inset of [.015,.043,.071,.099]) {
+        const line = [];
+        for (let j=2; j<=10; j++) {
+          const point = a.map((value,k) => (value+(b[k]-value)*j/12)*(1-inset)+middle[k]*inset);
+          line.push(sample(point));
+        }
+        readings.push(line.sort((l,r) => l-r)[6]);
+      }
+      return Math.max(0,Math.min(1,(105-Math.min(...readings))/88));
+    });
+    return average(sides);
+  }
+
+  async function edgeTiles(frame) {
+    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true});
+    if (!boxes.length) return [];
+    const {cv} = await cardVision();
+    const size = [frame.width,frame.height];
+    return boardEdgeEvidence(cv,frame,(edges,sample) => boxes.flatMap(box => {
+      if (!box.quad || box.partial) return [];
+      const pixels = cardOutline(box,...size);
+      const support = [...edges(pixels)].sort((a,b) => a-b);
+      const paper = boardPlaneSizeFit(boxes.tablePlane,pixels) ?? .65;
+      const score = .36*average(support) + .15*support[1] + .35*borderTone(pixels,sample) + .14*paper;
+      return [{quad:pixels.map(p => p.map((v,i) => v/size[i])), score, corner_visibility:[1,1,1,1]}];
+    }));
+  }
+
   window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
+    const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
+    if (mode === "edge-tiles") return distinct(await edgeTiles(frame),threshold,limit);
     const asset = mode === "corner-focus" ? ASSETS.focused : ASSETS.standard;
     const proposals = await boardQuadProposals.propose(frame,mode === "large",asset);
     if (mode === "tiles") {
@@ -99,12 +166,16 @@
         proposals.push(...await boardHybridGeometry.tileProposals(frame,tile,asset));
       }
     }
+    if (["dense-tiles","tile-refined","tile-planar","tile-consensus"].includes(mode)) await denseTiles(frame,asset,proposals);
     let candidates = proposals;
-    if ((mode === "refined" || mode === "corner-focus") && proposals.length) {
+    if (["refined","corner-focus","tile-refined"].includes(mode) && proposals.length) {
       const {cv} = await cardVision();
-      candidates = geometry(cv,frame,proposals);
+      candidates = geometry(cv,frame,mode === "tile-refined" ? distinct(proposals,.04,96) : proposals);
     }
-    if (mode === "plane-assisted" && proposals.length) candidates = await planeAssisted(frame,proposals);
-    return distinct(candidates,cutoff ?? window.blackCornerThresholds?.[mode] ?? .30,limit);
+    if ((mode === "plane-assisted" || mode === "tile-planar") && proposals.length) {
+      candidates = await planeAssisted(frame,mode === "tile-planar" ? distinct(proposals,.04,96) : proposals,mode === "tile-planar");
+    }
+    if (mode === "tile-consensus") candidates = consensus(proposals);
+    return distinct(candidates,threshold,limit);
   };
 })();

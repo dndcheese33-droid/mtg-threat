@@ -1,4 +1,3 @@
-Add a one-photo black-border corner detector preview
+Compare source-resolution corner detectors on one photo
 
-Train shared-camera models and compare four-corner error including hidden vertices.
-Offer six detector modes on the same uploaded image.
+Retain the original Image tiles control and add dense, refined, planar, consensus, and edge-only modes.

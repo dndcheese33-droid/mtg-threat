@@ -5,5 +5,10 @@ window.blackCornerThresholds = {
   whole: .40,
   large: .60,
   tiles: .55,
+  "dense-tiles": .55,
+  "tile-refined": .60,
+  "tile-planar": .60,
+  "tile-consensus": .55,
+  "edge-tiles": .60,
   "corner-focus": .60
 };

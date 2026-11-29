@@ -20,6 +20,7 @@ COUNTS = {"dev": (14, 4, 2), "test": (28, 7, 4)}
 KINDS = ("all_black", "mixed", "nonblack_control")
 EXTRAS_PER_BOARD = 1.0
 NONBLACK_EXTRA_PER_CONTROL = .5
+PHONE_CONTROLS = {"tiles":.55, "plane-assisted":.40}
 RUN = """async ({data, mode}) => {
   const image = new Image();
   image.src = data;
@@ -35,7 +36,7 @@ RUN = """async ({data, mode}) => {
 }"""
 
 
-def build_fixtures(artwork, directory):
+def build_fixtures(artwork, directory, seed_offset=0):
     """Use unseen boards and disjoint artwork, plus separate border controls."""
     sets = training_manifest(artwork, "mixed")
     directory.mkdir(parents=True, exist_ok=True)
@@ -50,7 +51,7 @@ def build_fixtures(artwork, directory):
             for i in range(count):
                 name = f"{split}-{kind}-{i+1:02d}"
                 profile = PROFILES[i % len(PROFILES)]
-                start = SPLIT_SEEDS[split] + 10_000 + KINDS.index(kind)*100
+                start = SPLIT_SEEDS[split] + 10_000 + KINDS.index(kind)*100 + seed_offset
                 for offset in range(16):
                     seed = start + i + offset*1000
                     size = (1200, 900) if i % 3 else (900, 1200)
@@ -67,7 +68,7 @@ def build_fixtures(artwork, directory):
                     "file": file.name, "size": list(size), "sha256": sha(file), "labels": labels,
                 })
     manifest = directory / "fixtures.json"
-    manifest.write_text(json.dumps({"artwork_sha256": sha(artwork), "frames": reports}, indent=2)+"\n",
+    manifest.write_text(json.dumps({"artwork_sha256": sha(artwork), "seed_offset":seed_offset, "frames": reports}, indent=2)+"\n",
                         encoding="utf-8")
     return reports
 
@@ -115,7 +116,12 @@ def calibrate(frames, raw, mode):
         all_count = sum(category["boards"] for category in summary.values())
         extras = sum(category["extras"] for category in summary.values())
         trials.append({"cutoff": cutoff, "summary": summary})
-        if extras > EXTRAS_PER_BOARD * all_count or negative["extras"] > NONBLACK_EXTRA_PER_CONTROL * negative["boards"]:
+        if mode == "edge-tiles":
+            # This comparison is explicitly for a known all-black board.
+            allowed = positive["extras"] <= .5 * positive["boards"]
+        else:
+            allowed = extras <= EXTRAS_PER_BOARD * all_count and negative["extras"] <= NONBLACK_EXTRA_PER_CONTROL * negative["boards"]
+        if not allowed:
             continue
         strict = positive["all"]["passes"]["0.1"]
         covered = positive["occluded"]["passes"]["0.1"]
@@ -138,7 +144,7 @@ def check_preview(browser, url, file, modes):
             page.locator("#detector-mode").select_option(mode)
             page.wait_for_function("""() => {
               const text = document.querySelector('#status').textContent;
-              return text.includes('outlined') || text.startsWith('No black-bordered');
+              return text.includes('outlined') || text.startsWith('No black-bordered') || text.startsWith('No card outlines');
             }""", timeout=30000)
             checked[mode] = page.locator("#status").inner_text()
         canvas = page.locator("#board-view")
@@ -198,6 +204,7 @@ def main():
     parser.add_argument("--modes", nargs="+", default=MODES)
     parser.add_argument("--generate-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--seed-offset", type=int, default=0)
     args = parser.parse_args()
     cv2.setNumThreads(1)
     output = args.out.resolve()
@@ -206,14 +213,14 @@ def main():
     manifest = directory / "fixtures.json"
     if manifest.exists():
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        if sha(args.artwork) != data["artwork_sha256"]:
-            raise ValueError("Fixture artwork manifest differs. Select a new --fixtures location.")
+        if sha(args.artwork) != data["artwork_sha256"] or args.seed_offset != data.get("seed_offset",0):
+            raise ValueError("Artwork manifest or seed offset differs. Select a new --fixtures location.")
         frames = data["frames"]
         for frame in frames:
             if sha(directory / frame["file"]) != frame["sha256"]:
                 raise ValueError(f"Fixture changed: {frame['id']}")
     else:
-        frames = build_fixtures(args.artwork, directory)
+        frames = build_fixtures(args.artwork, directory, args.seed_offset)
     if args.generate_only:
         print(f"Wrote {len(frames)} fixtures to {directory}", flush=True)
         return
@@ -222,14 +229,15 @@ def main():
     dev = [frame for frame in frames if frame["split"] == "dev"]
     test = [frame for frame in frames if frame["split"] == "test"]
     report = {"edge": edge, "preview": preview, "fixtures_sha256": sha(manifest), "budget": {"extras_per_board": EXTRAS_PER_BOARD,
-              "extras_per_nonblack_control": NONBLACK_EXTRA_PER_CONTROL}, "modes": {}}
+              "extras_per_nonblack_control": NONBLACK_EXTRA_PER_CONTROL, "edge_tiles_extras_per_all_black_board": .5}, "modes": {}}
     for mode in args.modes:
         choice = calibrate(dev, raw, mode)
-        summary, boards = measure(test, raw, mode, choice["cutoff"])
-        report["modes"][mode] = {"calibration": choice, "test": summary, "test_boards": boards}
+        cutoff = PHONE_CONTROLS.get(mode,choice["cutoff"])
+        summary, boards = measure(test, raw, mode, cutoff)
+        report["modes"][mode] = {"calibration": choice, "phone_cutoff":cutoff, "test": summary, "test_boards": boards}
         compact = {kind: {key: metric[key] for key in ("all", "occluded", "extras", "nonblack_hits")}
                    for kind, metric in summary.items()}
-        print(mode, choice["cutoff"], json.dumps(compact), flush=True)
+        print(mode, cutoff, json.dumps(compact), flush=True)
     output.write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
 
 

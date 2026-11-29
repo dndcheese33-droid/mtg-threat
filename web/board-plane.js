@@ -260,7 +260,9 @@
       cv.GaussianBlur(gray,gray,new cv.Size(3,3),.55);
       cv.Sobel(gray,sx,cv.CV_16S,1,0,3);
       cv.Sobel(gray,sy,cv.CV_16S,0,1,3);
-      return inspect(quad => edgeScores(quad,frame.width,frame.height,sx.data16S,sy.data16S));
+      const sample = ([x,y]) => gray.data[
+        clamp(Math.round(y),0,frame.height-1)*frame.width+clamp(Math.round(x),0,frame.width-1)];
+      return inspect(quad => edgeScores(quad,frame.width,frame.height,sx.data16S,sy.data16S),sample);
     } finally { gray.delete(); sx.delete(); sy.delete(); }
   };
   window.boardPlaneSizeFit = (plane, quad) => {
