@@ -980,3 +980,7 @@ The combined scan export matched the 640 × 480 archived `EDHBoard.jpg`. It supp
 | Correct automatic names or first suggestions | 6 | 10 |
 
 The scanner identified Uncharted Haven from its full sideways crop and recovered Dreamdew Entrancer by checking the creature gallery. Island and Lilysplash Mentor became first suggestions. Grolnok, Altered Ego, Balamb Garden and both Forests still lacked matching outlines. The detector gained one matched complete outline and one unmatched outline across the six archived photos. The aligned 20-card fixture still reached all 20 regions, including with a simulated broad contour over the cards.
+
+## Shared-camera board detector trial
+
+At base `e1de3de4f7149d99b48142f0f33c8362dafe3af4`, plane-guided recovery improved full-card recall from 86/156 to 105/156 on 14 frozen synthetic boards with 21 extras in each arm. Correct names shown by the production reader rose from 52/175 to 63/175. The shared-camera learned detector reached 138/156 at the same synthetic extra count, ahead of the independent-warp control at 122/156, and generated 39.86 extras per archived board at its development cutoff. The current scanner stays the default. The next comparison should hold out labeled real phone sessions with far rows and paired close-ups. [Results and reproduction commands](BOARD_QUAD_BENCHMARK.md)

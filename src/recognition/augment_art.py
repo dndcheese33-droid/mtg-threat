@@ -21,6 +21,14 @@ RATE_LIMIT = Lock()
 last_request = 0.0
 
 
+def independent_card_quad(rng, width, height, tilt, center):
+    """Place a rectangle with the legacy independent corner jitter."""
+    basis = np.array([[np.cos(tilt), -np.sin(tilt)], [np.sin(tilt), np.cos(tilt)]])
+    base = np.float32([[-width/2, -height/2], [width/2, -height/2],
+                       [width/2, height/2], [-width/2, height/2]])
+    return (base @ basis + center + rng.uniform(-.09, .09, (4, 2)) * width).astype(np.float32)
+
+
 def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=False, content_quads=None):
     """Render a synthetic board and return the camera image and planted card geometry."""
     rng = np.random.default_rng(seed)
@@ -54,11 +62,8 @@ def render_board(cards, seed, level, *, card_width=None, sleeve=None, clutter=Fa
             rgb = sleeve_image
         turns = ((0, 0, 90), (0, 180, 90), (0, 180, 0))[level]
         tilt = np.deg2rad(rng.choice(turns) + rng.uniform(-16, 16))
-        basis = np.array([[np.cos(tilt), -np.sin(tilt)], [np.sin(tilt), np.cos(tilt)]])
         center = [width + i * distance, frame_height * (.49 + rng.uniform(-.10, .10))]
-        base = np.float32([[-width/2, -height/2], [width/2, -height/2],
-                           [width/2, height/2], [-width/2, height/2]])
-        quad = (base @ basis + center + rng.uniform(-.09, .09, (4, 2)) * width).astype(np.float32)
+        quad = independent_card_quad(rng, width, height, tilt, center)
         matrix = cv2.getPerspectiveTransform(square, quad)
         if content_quads is not None:
             content = np.float32([[inset, inset], [159 - inset, inset],
