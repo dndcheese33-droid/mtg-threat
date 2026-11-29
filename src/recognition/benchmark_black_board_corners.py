@@ -116,7 +116,7 @@ def calibrate(frames, raw, mode):
         all_count = sum(category["boards"] for category in summary.values())
         extras = sum(category["extras"] for category in summary.values())
         trials.append({"cutoff": cutoff, "summary": summary})
-        if mode in ("edge-tiles", "sleeve-edges"):
+        if mode in ("edge-tiles", "sleeve-edges", "edge-recovery"):
             # This comparison is explicitly for a known all-black board.
             allowed = positive["extras"] <= .5 * positive["boards"]
         else:

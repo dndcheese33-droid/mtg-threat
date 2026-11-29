@@ -992,3 +992,11 @@ recall from 86/156 to 103/156 on the frozen synthetic boards and from 41/103
 to 49/103 on the archives. The archived extra-box count rose from 13 to 21.
 The next check should compare missed and repeated outlines on high-resolution
 phone captures. [Browser replay and setup](PLANAR_BOARD_DETECTOR.md)
+
+## Wider edge search
+
+Checking smaller tiles and candidates that normally fail early filters raised
+matched cards from 250/350 to 259/350 on the saved all-black synthetic boards
+at 0.60. Corner matches within 10% rose from 163 to 168, and extras rose from
+six to 11. The seven archived real photos had the same 40 full-card matches
+at that cutoff. [Results and reproduction command](EDGE_RECOVERY.md)

@@ -1,5 +1,6 @@
 (() => {
   const families = ['gray-raw', 'gray-close', 'gray-wide', 'dark', 'color', 'line'];
+  const verifierFloor = .42;
 
   function proposals(cv, frame, {useLines = true} = {}) {
     const source = cv.imread(frame), gray = new cv.Mat(), blurred = new cv.Mat();
@@ -199,7 +200,7 @@
     return .58 * quality / trees.length + .42 / (1 + Math.exp(-linear));
   }
 
-  function verified(candidates, model) {
+  function verified(candidates, model, floor = verifierFloor) {
     const votes = candidates.map(() => families.map(() => 0));
     for (let i = 0; i < candidates.length; i++) {
       const a = candidates[i];
@@ -214,7 +215,7 @@
     }
     return candidates.map((candidate, i) => ({
       box: candidate.box, score: confidence(boxFeatures(candidate, votes[i]), model)
-    })).filter(candidate => candidate.score >= .42).sort((a, b) => b.score - a.score);
+    })).filter(candidate => candidate.score >= floor).sort((a, b) => b.score - a.score);
   }
 
   function boardCanvas(frame) {
@@ -227,15 +228,14 @@
     return resized;
   }
 
-  function tileProposals(cv, frame, model, detail = false) {
+  function tileProposals(cv, frame, model, {detail, floor, span = .66, positions = [0, 1 - span]}) {
     const candidates = [], panels = [];
-    const span = .66;
     const scale = Math.min(detail ? 1 : 1.4, (detail ? 1000 : 640) / (span * Math.max(frame.width, frame.height)));
     const tile = document.createElement('canvas');
     tile.width = Math.round(span * frame.width * scale);
     tile.height = Math.round(span * frame.height * scale);
     const context = tile.getContext('2d');
-    for (const top of [0, 1 - span]) for (const left of [0, 1 - span]) {
+    for (const top of positions) for (const left of positions) {
       context.drawImage(frame, left * frame.width, top * frame.height, span * frame.width, span * frame.height,
         0, 0, tile.width, tile.height);
       const local = proposals(cv, tile, {useLines: false});
@@ -246,7 +246,7 @@
         mapped.quad = box.quad.map(([x, y]) => [left + span * x, top + span * y]);
         return [{...item, box: mapped}];
       };
-      candidates.push(...verified(local.candidates, model).flatMap(toBoard));
+      candidates.push(...verified(local.candidates, model, floor).flatMap(toBoard));
       panels.push(...local.panels.flatMap(toBoard));
     }
     tile.width = tile.height = 0;
@@ -254,17 +254,29 @@
   }
 
   window.detectBoardPhotoBoxes = async (frame, {current, recover = true, plane = false, hybrid = false,
-    sourceTiles = false, observeCandidates} = {}) => {
+    sourceTiles = false, observeCandidates, edgeRecovery = false} = {}) => {
     const original = await window.detectCardBoxes(frame, {current, rotated: true});
     if (!window.MTG_BOARD_BOX_VERIFIER || !window.cardVision || (current && !current())) return original;
     const {cv} = await window.cardVision();
     if (current && !current()) return [];
     const model = window.MTG_BOARD_BOX_VERIFIER;
     const base = proposals(cv, boardCanvas(frame));
-    const candidates = verified(base.candidates, model);
-    const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model, sourceTiles) : {candidates: [], panels: []};
-    observeCandidates?.([...candidates,...tiles.candidates]);
-    const whole = [...candidates, ...tiles.candidates].map(({box}) => box)
+    const floor = edgeRecovery ? .26 : verifierFloor;
+    const proposalsWithScores = verified(base.candidates, model, floor);
+    const canTile = recover && window.cardRegion;
+    const tiles = canTile ? tileProposals(cv, frame, model, {detail: sourceTiles, floor}) : {candidates: [], panels: []};
+    if (observeCandidates) {
+      const observed = [...proposalsWithScores,...tiles.candidates];
+      if (edgeRecovery && canTile && Math.min(frame.width,frame.height) >= 320) {
+        const close = tileProposals(cv, frame, model, {detail:true, floor, span:.44, positions:[0,.28,.56]});
+        observed.push(...close.candidates.map(candidate => ({...candidate,closeTile:true})));
+      }
+      observeCandidates(observed);
+    }
+    const trusted = candidate => candidate.score >= verifierFloor;
+    const candidates = edgeRecovery ? proposalsWithScores.filter(trusted) : proposalsWithScores;
+    const tileCandidates = edgeRecovery ? tiles.candidates.filter(trusted) : tiles.candidates;
+    const whole = [...candidates, ...tileCandidates].map(({box}) => box)
       .filter(box => window.cardRegion?.looksWhole(frame, box));
     // A broad contour can cover two distinct cards and suppress both during selection.
     const spansCards = box => {
@@ -283,7 +295,7 @@
       if (selected.length >= 32) break;
     }
     if (!window.cardRegion) return selected;
-    for (const {box} of tiles.candidates.sort((a, b) => b.score - a.score)) {
+    for (const {box} of tileCandidates.sort((a, b) => b.score - a.score)) {
       if (selected.length >= 48) break;
       if (!window.cardRegion.looksWhole(frame, box) || spansCards(box) || selected.some(prior =>
           overlap(box, prior) > .40 || intersection(box, prior) >= .78 * Math.min(area(box), area(prior)))) continue;
@@ -301,7 +313,7 @@
     const active = current || (() => true);
     let boxes = selected;
     if (recover && (plane || hybrid) && window.recoverBoardPlane && active()) {
-      try { boxes = window.recoverBoardPlane(cv, frame, selected, active); }
+      try { boxes = window.recoverBoardPlane(cv, frame, selected, active, {edgeRecovery}); }
       catch (_) { /* Keep the existing boxes if the supplemental pass fails. */ }
     }
     if (recover && hybrid && window.recoverBoardHybrid && active()) {

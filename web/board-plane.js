@@ -1,5 +1,6 @@
 (() => {
   const ASPECT = 88 / 63;
+  const verifiedScore = .98;
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const subtract = (a, b) => [a[0]-b[0], a[1]-b[1]];
   const norm = a => Math.hypot(...a);
@@ -118,7 +119,7 @@
     });
   }
 
-  function search(cv, frame, boxes, current) {
+  function search(cv, frame, boxes, current, {edgeRecovery = false} = {}) {
     if (!current()) return boxes;
     const {width,height} = frame;
     const whole = boxes.filter(box => box.quad && !box.partial)
@@ -154,7 +155,8 @@
         if (!quad.every(p => p[0]>=0 && p[1]>=0 && p[0]<width && p[1]<height && depth(plane,p)>=.23 && depth(plane,p)<=2.8)) return;
         const edges = evidence(quad);
         const score = .54*average(edges)+.27*edges[1]+.19*edges[2]+.055*Number(closed)-.25*Math.abs(Math.log(cardWidth))-.22*ratio;
-        if (score >= .98) candidates.push({quad,score});
+        // A covered or low-contrast side can still leave three usable sides.
+        if (score >= verifiedScore || (edgeRecovery && score >= .82 && edges[1] >= .56)) candidates.push({quad,score});
       };
       function scanContours(image, lower, upper) {
         cv.Canny(image,edges,lower,upper);
@@ -241,7 +243,8 @@
         const normalized = quad.map(([x,y]) => [x/width,y/height]);
         const xs = normalized.map(p=>p[0]), ys = normalized.map(p=>p[1]);
         const x = Math.min(...xs), y = Math.min(...ys);
-        return Object.assign([x,y,Math.max(...xs)-x,Math.max(...ys)-y], {quad:normalized, branch:'plane', score});
+        const branch = score >= verifiedScore ? 'plane' : 'plane-recovery';
+        return Object.assign([x,y,Math.max(...xs)-x,Math.max(...ys)-y], {quad:normalized, branch, score});
       })];
       result.tablePlane = plane;
       return result;

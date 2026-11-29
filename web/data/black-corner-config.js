@@ -11,5 +11,6 @@ window.blackCornerThresholds = {
   "tile-consensus": .55,
   "edge-tiles": .60,
   "sleeve-edges": .60,
+  "edge-recovery": .60,
   "corner-focus": .60
 };

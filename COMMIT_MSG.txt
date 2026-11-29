@@ -1,3 +1,3 @@
-Add a live outline confidence cutoff to the phone preview
+Add a wider edge search to the phone preview
 
-Keep detector proposals cached so the slider and reset can filter the same photo.
+Recheck early contours, smaller tiles, and weaker plane fits for missed cards.

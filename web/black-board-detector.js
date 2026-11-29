@@ -189,15 +189,16 @@
     return {quad:inner,support:average(confident.map(p => p.score)),visibility};
   }
 
-  async function edgeTiles(frame, sleeveAssist = false) {
+  async function edgeTiles(frame, sleeveAssist, edgeRecovery) {
     let extra = [];
-    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,
+    const boxes = await detectBoardPhotoBoxes(frame,{plane:true,sourceTiles:true,edgeRecovery,
       observeCandidates:sleeveAssist ? candidates => { extra = candidates; } : undefined});
-    if (!boxes.length) return [];
+    if (!boxes.length && (!edgeRecovery || !extra.length)) return [];
     const {cv} = await cardVision();
     const size = [frame.width,frame.height];
     return boardEdgeEvidence(cv,frame,(edges,sample) => {
       const candidates = [];
+      const weakPlane = [];
       const normalize = points => points.map(p => p.map((v,i) => v/size[i]));
       const add = (box, verifier) => {
         if (!box.quad || box.partial) return;
@@ -224,16 +225,40 @@
         candidates.push({quad:normalized,score:original.score,
           corner_visibility:verifier === undefined ? [1,1,1,1] : [0,0,0,0]});
       };
-      for (const box of boxes) add(box);
-      for (const item of extra.sort((a,b) => b.score-a.score).slice(0,48)) add(item.box,item.score);
+      for (const box of boxes) {
+        if (edgeRecovery && box.branch === 'plane-recovery') weakPlane.push({box,score:box.score});
+        else add(box);
+      }
+      const contours = extra.filter(item => !item.closeTile);
+      for (const item of contours.sort((a,b) => b.score-a.score).slice(0,48)) {
+        add(item.box,item.score);
+      }
+      if (edgeRecovery) {
+        // Recheck suppressed contours and incomplete outlines against the source
+        // photo. Keep the primary outlines ahead of their weaker alternatives.
+        const expand = (items, source, cost) => items.flatMap(({box,score}) => {
+          const quad = cardOutline(box,...size);
+          const fit = edgeCandidate(quad,boxes.tablePlane,edges,sample);
+          if (fit.paper < .46 || fit.support[1] < .38) return [];
+          const points = normalize(quad);
+          if (candidates.some(prior => boardQuadProposals.iou(points,prior.quad) >= .59)) return [];
+          return [{quad:points, score:.68*fit.score + .32*score - cost, source, corner_visibility:[0,0,0,0]}];
+        });
+        const close = extra.filter(item => item.closeTile);
+        candidates.push(...distinct([
+          ...expand(weakPlane,'plane-recovery',.25),
+          ...expand(contours,'contour-recovery',.10),
+          ...expand(close,'close-tile',.10),
+        ],.04,48));
+      }
       return candidates;
     });
   }
 
   window.blackBoardDetect = async (frame,{mode="plane-assisted",cutoff,limit=64}={}) => {
     const threshold = cutoff ?? window.blackCornerThresholds?.[mode] ?? .30;
-    if (mode === "edge-tiles" || mode === "sleeve-edges") {
-      return distinct(await edgeTiles(frame,mode === "sleeve-edges"),threshold,limit);
+    if (["edge-tiles","sleeve-edges","edge-recovery"].includes(mode)) {
+      return distinct(await edgeTiles(frame,mode !== "edge-tiles",mode === "edge-recovery"),threshold,limit);
     }
     const asset = mode === "corner-focus" ? ASSETS.focused : ASSETS.standard;
     const proposals = await boardQuadProposals.propose(frame,mode === "large",asset);
