@@ -19,8 +19,15 @@ def board_photo():
     photo = Image.new("RGB", (960, 720), "#758d78")
     draw = ImageDraw.Draw(photo)
     draw.rectangle((700, 40, 808, 190), fill="#1a1a1a")
+    draw.rectangle((825, 40, 933, 190), fill="#202020")
+    draw.rectangle((837, 83, 900, 103), fill="#646464")
     draw.rectangle((700, 270, 808, 420), fill="#e9e6d5")
     draw.rectangle((708, 280, 800, 410), fill="#a46844")
+    draw.rectangle((700, 485, 808, 541), fill="#222222")
+    draw.rectangle((704, 485, 804, 537), fill="#d1cfbd")
+    draw.rectangle((825, 270, 933, 420), outline="#222222")
+    for y in range(505, 532, 8):
+        draw.line((710, y, 797, y), fill="#292929", width=2)
     seed = json.loads((ROOT / "src/recognition/art_seed.json").read_bytes())
     for i, name in enumerate(CARDS):
         path = next(path for printing, card, *_ in seed if card == name
@@ -53,7 +60,8 @@ def main():
             expect(page).to_have_title("iTyrant · " + page.locator(".site-version").inner_text())
             assert page.evaluate("detectBlackBorderBoxes === detectBoardPhotoBoxes")
             assert page.evaluate("detectCardBoxes !== detectBlackBorderBoxes")
-            assert "Black border prototype" in page.title()
+            assert "Trained black border" in page.title()
+            assert page.evaluate("BlackBorderModel.tree.length > 1")
             page.locator("#upload").set_input_files({
                 "name": "black-border-board.jpg", "mimeType": "image/jpeg", "buffer": board_photo(),
             })
@@ -61,7 +69,7 @@ def main():
             with page.expect_download() as download:
                 page.locator("#download-scan-summary").click()
             result = json.loads(download.value.path().read_bytes())
-            assert result["selectedSettings"] == {"detector": "black-border", "matcher": "section-galleries"}
+            assert result["selectedSettings"] == {"detector": "black-border-trained", "matcher": "section-galleries"}
             assert sorted(card["name"] or "" for card in result["cards"]) == sorted(CARDS), result
             print(f"{len(result['cards'])} outlines, {sum(card['status'] == 'identified' for card in result['cards'])} automatic names.")
             page.goto(f"{url}/index.html")
