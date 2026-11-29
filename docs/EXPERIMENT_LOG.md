@@ -969,3 +969,14 @@ The aligned board is a synthetic placement of local card renders. Both upload an
 | Graveyard | 32,288 | 0 |
 
 These models use separate eligible artwork and title references and compute text weights from their own Oracle rules passages. All five exclude the 355 catalog names with a battle or planeswalker face. Browser replays rejected the reported off-type guesses for The Reality Chip and Urza, verified scoping after rotation, and kept manually assigned names. Cached Tesseract OCR ranked Counterspell and Demonic Tutor first on simulated graveyard title strips. A labeled 20-card phone replay is still needed for real end-to-end recall and name accuracy.
+
+## Reviewed EDHBoard upload replay
+
+The combined scan export matched the 640 × 480 archived `EDHBoard.jpg`. It supplied 14 confirmed crop annotations and a 15-card reviewed summary, including Froghemoth. The original JPEG went through the normal Edge upload flow with cached OCR. The reviewed names and corners were used to score the output.
+
+| Result against the 15-card summary | Before | v506af6c8 |
+|---|---:|---:|
+| Correct automatic names | 4 | 6 |
+| Correct automatic names or first suggestions | 6 | 10 |
+
+The scanner identified Uncharted Haven from its full sideways crop and recovered Dreamdew Entrancer by checking the creature gallery. Island and Lilysplash Mentor became first suggestions. Grolnok, Altered Ego, Balamb Garden and both Forests still lacked matching outlines. The detector gained one matched complete outline and one unmatched outline across the six archived photos. The aligned 20-card fixture still reached all 20 regions, including with a simulated broad contour over the cards.

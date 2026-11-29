@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v6eb78588</title>
+  <title>iTyrant · v506af6c8</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -228,7 +228,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v6eb78588</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v506af6c8</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -1977,9 +1977,13 @@
         if (!corrected || prior && corrected === section) return null;
         // An inferred row or partial crop can be wrong on an angled, mixed board.
         // The other gallery must agree with the whole-card artwork.
-        const card = await readScanCard(frame, box, undefined, zone, quick, corrected);
-        const choice = cardChoice(card);
-        return choice?.name === lead.name && choice.tokenId === lead.tokenId ? card : null;
+        const result = await recognizeSection(frame, box, catalog, corrected, {quick});
+        const first = result.candidates[0];
+        if (!first || first.name !== lead.name || first.tokenId !== lead.tokenId || first.score < .65 ||
+            result.name && (result.name !== lead.name || result.tokenId !== lead.tokenId)) return null;
+        // A narrower gallery can improve a suggestion before the evidence is strong enough to name it.
+        if (art < .76 && first.score < .80) Object.assign(result, {name: '', tokenId: undefined, tokenTypes: undefined});
+        return scanResult(result, box, undefined, zone, corrected);
       } catch (_) { return null; }
     }
     async function readDetectedCard(frame, box, zone, quick = false, adjacent = [], sectionFor = () => undefined) {

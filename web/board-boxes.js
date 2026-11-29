@@ -264,8 +264,10 @@
     const tiles = recover && window.cardRegion ? tileProposals(cv, frame, model) : {candidates: [], panels: []};
     const whole = [...candidates, ...tiles.candidates].map(({box}) => box)
       .filter(box => window.cardRegion?.looksWhole(frame, box));
+    // A broad contour can cover two distinct cards and suppress both during selection.
     const spansCards = box => {
-      const contained = whole.filter(other => area(other) < .31 * area(box) &&
+      const smallerLimit = .31 * area(box);
+      const contained = whole.filter(other => area(other) < smallerLimit &&
         intersection(box, other) > .55 * area(other));
       return contained.some((other, i) => contained.slice(i + 1).some(next => overlap(other, next) < .25));
     };
@@ -281,7 +283,7 @@
     if (!window.cardRegion) return selected;
     for (const {box} of tiles.candidates.sort((a, b) => b.score - a.score)) {
       if (selected.length >= 48) break;
-      if (spansCards(box) || !window.cardRegion.looksWhole(frame, box) || selected.some(prior =>
+      if (!window.cardRegion.looksWhole(frame, box) || spansCards(box) || selected.some(prior =>
           overlap(box, prior) > .40 || intersection(box, prior) >= .78 * Math.min(area(box), area(prior)))) continue;
       selected.push(box);
     }
