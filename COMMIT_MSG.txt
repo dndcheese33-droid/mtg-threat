@@ -1,4 +1,4 @@
-Approve live board outlines before card identification
+Run Widest Sleeve Search on one board photo
 
-Make the three-detector camera the main Scan board flow.
-Freeze the analyzed frame and send the approved regions to card review.
+Open the native still camera or choose a saved board photo.
+Filter the outlines by confidence and pass the approved corners to card review.

@@ -12,7 +12,7 @@
     return event.key === '+' ? 1 : event.key === '-' ? -1 : 0;
   };
 
-  window.createBoardScanWorker = () => {
+  window.createBoardScanWorker = (timeout = 25_000) => {
     if (!window.Worker || !window.OffscreenCanvas) return null;
     let worker;
     try { worker = new Worker(new URL('black-corners-worker.js',document.baseURI)); }
@@ -26,7 +26,7 @@
       if (error) reject(error);
       else resolve(boxes);
     }
-    const close = (error = new Error('Camera detector stopped')) => {
+    const close = (error = new Error('Outline detector stopped')) => {
       if (closed) return;
       closed = true;
       worker.terminate();
@@ -36,16 +36,16 @@
       if (data.error) close(new Error(data.error));
       else finish(null,data.boxes);
     };
-    worker.onerror = () => close(new Error('Camera worker could not load'));
-    worker.onmessageerror = () => close(new Error('Camera worker response could not be read'));
+    worker.onerror = () => close(new Error('Outline worker could not load'));
+    worker.onmessageerror = () => close(new Error('Outline worker response could not be read'));
     return {
       close,
       detect(canvas,detector) {
-        if (closed) return Promise.reject(new Error('Camera worker unavailable'));
+        if (closed) return Promise.reject(new Error('Outline worker unavailable'));
         const {width,height} = canvas;
         const pixels = canvas.getContext('2d').getImageData(0,0,width,height).data.buffer;
         return new Promise((resolve,reject) => {
-          pending = {resolve,reject,timer:setTimeout(() => close(new Error('Camera scan timed out')),25000)};
+          pending = {resolve,reject,timer:setTimeout(() => close(new Error('Outline scan timed out')),timeout)};
           try { worker.postMessage({pixels,width,height,mode:detector},[pixels]); }
           catch (error) { close(error); }
         });

@@ -1,33 +1,27 @@
-# Live board capture and approval
+# Board photo capture and approval
 
-`experiment/approved-board-capture` starts from `b1189c6`, the live
-detector preview. The main **Scan board** button opens the full-viewport
-camera in iTyrant. The detector picker offers Edges with sleeve assist,
-Widest sleeve search, and Edges with tile overlap recovery.
+`experiment/widest-board-photo` starts from `2bdd3f1`, the deployed live
+board capture. **Scan board** requests a still photo from the rear
+camera through the browser's file picker. On a desktop it opens the
+file picker. **Choose a board photo** runs the same scanner on a saved
+image.
 
-The cutoff and minus and plus buttons control visible outlines while
-the camera runs. Volume keys adjust the cutoff when the browser sends
-keyboard events for them. **Clear outlines** empties the current set
-and starts a new search. An in-flight scan started before Clear cannot
-repopulate the set. Recent outlines can carry forward while the sampled
-view and card appearance agree. When alignment fails, the next result
-starts from its current detections.
+Widest Sleeve Search looks for candidates once at 0.04. The still
+photo keeps up to 3,600 pixels on its long side and 8 megapixels in
+total. The slider starts at 0.60 and filters the outlines on that
+frame. Tap a box to remove it, undo a removal, or retake the photo.
+Cancel discards the photo review and any results still in flight.
 
-**Capture** freezes the last analyzed frame with the visible, unexpired
-outlines. Tap an outline to remove it, undo the last removal, or retake
-the board. **Identify cards** enters iTyrant's card review using those
-quadrilaterals, corner visibility, and the frozen pixels. The approved
-path reads one crop per selected region through the existing reader
-and skips automatic splitting and box refinement. The captured frame
-stays in the current page.
+**Identify cards** passes the selected quadrilaterals and corner
+visibility to iTyrant's reader. The reader applies each quad to the
+same photo and reads one crop per selected region. The frame stays in
+the page. **Automatic photo scan**, under **Other scan tools**, runs
+the older upload pipeline.
 
-The full-screen request uses the same camera surface as iTyrant's other
-camera tools. Browsers that restrict the native Fullscreen API still
-use the full available viewport. The on-screen cutoff buttons are the
-reliable controls on iPhone. Physical camera and hardware controls
-were unavailable for testing.
-[Web keyboard events](https://www.w3.org/TR/uievents-key/#keys-multimedia)
-[Apple's Safari media guide](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html)
+The hosted page uses a worker where supported. The local `file://`
+page runs detection on the page. The replay uses Edge at a phone-sized
+viewport. Physical phone capture was unavailable for testing.
+[HTML capture attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture)
 
 ## Checks
 
@@ -38,8 +32,7 @@ were unavailable for testing.
 ```
 
 The approval test also accepts `--reader-photo` with a one-card board
-image of Sol Ring to exercise the actual detector and reader. The
-release replay used the local Sol Ring reference
+image of Sol Ring to exercise the actual detector and reader over
+HTTP and from `file://`. The release replay used the local Sol Ring reference
 `data/card-images/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg`, scaled to
-180 by 252 pixels on a 900 by 680 pixel simulated board. The reader
-identified it after the live outline was approved.
+180 by 252 pixels on a 900 by 680 pixel simulated board.

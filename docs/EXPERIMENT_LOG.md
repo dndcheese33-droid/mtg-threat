@@ -1034,3 +1034,12 @@ outline review. The approved quadrilaterals enter the existing card
 reader directly. Edge verified that Clear invalidates in-flight results,
 removed and low-scoring boxes stay out of review, and the real reader
 identifies Sol Ring on a simulated board. [Capture workflow and tests](APPROVED_BOARD_CAPTURE.md)
+
+## Still photo board capture
+
+The main scanner takes one still photo and runs Widest Sleeve Search.
+Adjusting confidence changes which saved outlines reach the card
+reader. Edge replay verified that the reader gets the exact approved
+quad and the same pixels, and that a Sol Ring fixture is read
+successfully over local HTTP and `file://`.
+[Capture workflow and tests](APPROVED_BOARD_CAPTURE.md)

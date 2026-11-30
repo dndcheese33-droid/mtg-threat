@@ -7,32 +7,25 @@
     return sides.every(value => value >= 0) || sides.every(value => value <= 0);
   };
 
-  window.createApprovedBoardScan = ({video,overlay,surface,identify,ended}) => {
-    const get = id => surface.querySelector('#'+id);
-    const controls = get('outline-scan-controls');
-    const liveControls = get('outline-live-controls');
-    const reviewControls = get('outline-review-controls');
+  const mode = 'edge-widest';
+
+  window.createApprovedBoardScan = ({view,launch,capture,upload,selectedZone,identify}) => {
+    const get = id => view.querySelector('#'+id);
+    const overlay = get('outline-preview');
+    const confidence = get('outline-confidence');
     const label = get('outline-scan-status');
-    const mode = get('outline-detector');
     const cutoff = get('outline-cutoff');
     const value = get('outline-cutoff-value');
-    const capture = get('outline-capture');
     const accept = get('outline-identify');
     const undo = get('outline-undo');
-    const retry = get('outline-retry');
+    const retake = get('outline-retake');
     const ctx = overlay.getContext('2d');
-    const listeners = new AbortController();
-    const on = (target,event,handler) => target.addEventListener(event,handler,{signal:listeners.signal});
-    let candidates = [], held = null, removed = [], busy = false, hasScan = false, paused = false;
+    let frame, source, zone, worker, candidates, revision = 0;
+    const removed = [];
     const threshold = () => Number(cutoff.value)/100;
-    const visible = () => held ? held.boxes.filter(box => !removed.includes(box)) :
-      candidates.filter(box => box.score >= threshold());
+    const visible = () => (candidates || []).filter(box => box.score >= threshold() && !removed.includes(box));
 
-    function setDefaultCutoff() {
-      cutoff.value = Math.round(100*(window.blackCornerThresholds?.[mode.value] ?? .60));
-    }
-
-    function projection(frame) {
+    function projection() {
       const {width,height,left,top} = overlay.getBoundingClientRect();
       const scale = Math.min(width/frame.width,height/frame.height);
       return {width,height,left,top,w:frame.width*scale,h:frame.height*scale,
@@ -40,19 +33,16 @@
     }
 
     function paint(boxes = visible()) {
-      const frame = held?.frame ?? camera.frame;
-      if (!frame || !overlay.clientWidth) {
-        overlay.width = overlay.height = 0;
-        return;
-      }
-      const {width,height,w,h,x,y} = projection(frame);
+      if (!frame || !view.open) return;
+      const {width,height,w,h,x,y} = projection();
+      if (!width || !height) return;
       const density = Math.min(devicePixelRatio || 1, 2);
       const pixelWidth = Math.round(width*density), pixelHeight = Math.round(height*density);
       if (overlay.width !== pixelWidth) overlay.width = pixelWidth;
       if (overlay.height !== pixelHeight) overlay.height = pixelHeight;
       ctx.setTransform(density,0,0,density,0,0);
       ctx.clearRect(0,0,width,height);
-      if (held) ctx.drawImage(frame,x,y,w,h);
+      ctx.drawImage(frame,x,y,w,h);
       ctx.lineJoin = 'round';
       for (const box of boxes) {
         const color = box.partial ? '#ffd395' : '#9af0b2';
@@ -72,72 +62,101 @@
       ctx.setLineDash([]);
     }
 
-    function render() {
+    function render(message) {
       const boxes = visible();
       const count = boxes.length;
       value.textContent = threshold().toFixed(2);
       cutoff.setAttribute('aria-valuetext',value.textContent);
-      capture.disabled = !count || !camera.active || Boolean(held);
-      accept.disabled = !held || !count;
+      confidence.hidden = !candidates?.length;
+      accept.disabled = !count;
       undo.disabled = !removed.length;
-      retry.hidden = !paused;
       const total = `${count} ${count === 1 ? 'outline' : 'outlines'}`;
-      const text = held ? `${total} selected. Tap an outline to remove it.` :
-        paused ? 'Detection paused. Tap Retry.' :
-        count ? `${total} shown` :
-        !camera.active ? 'Opening camera…' :
-        !hasScan ? 'Finding card outlines…' :
-        candidates.length ? 'Lower the cutoff to see more outlines.' : 'Looking for cards…';
+      const text = message ?? (count ? `${total} selected. Tap an outline to remove it.` :
+        candidates?.length ? 'No outlines selected. Try lowering confidence or undoing a removal.' :
+          'No card outlines found. Try another photo.');
       if (label.textContent !== text) label.textContent = text;
       paint(boxes);
     }
 
-    const camera = window.createBoardCamera({
-      video,size: () => {},detector: () => mode.value,busy: () => busy,setBusy: active => {busy = active;},
-      update(boxes,scanned,isPaused) {
-        candidates = boxes;
-        hasScan = scanned;
-        paused = isPaused;
-        if (!held) render();
-      },
-      failed() { paused = true; render(); },
-      ended,
-    });
-
-    function adjust(delta) {
-      cutoff.value = Math.max(Number(cutoff.min),Math.min(Number(cutoff.max),Number(cutoff.value)+5*delta));
-      camera.show();
+    function reset() {
+      revision++;
+      worker?.close();
+      frame = candidates = worker = null;
+      removed.length = 0;
+      overlay.width = overlay.height = 0;
     }
 
-    on(get('outline-down'),'click',() => adjust(-1));
-    on(get('outline-up'),'click',() => adjust(1));
-    on(cutoff,'input',() => camera.show());
-    on(mode,'change',() => {
-      setDefaultCutoff();
-      camera.resume();
-    });
-    on(window,'keydown',event => {
-      if (held || !camera.active) return;
-      const direction = window.outlineCutoffStep(event,true);
-      if (!direction) return;
+    function close() {
+      reset();
+      if (view.open) view.close();
+    }
+
+    async function openPhoto(file, input) {
+      reset();
+      const selected = revision;
+      source = input;
+      zone = selectedZone();
+      retake.textContent = input === capture ? 'Retake' : 'Choose another photo';
+      cutoff.value = Math.round(100*(window.blackCornerThresholds?.[mode] ?? .60));
+      if (!view.open) view.showModal();
+      render('Opening board photo…');
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (selected !== revision) return;
+        const width = image.naturalWidth, height = image.naturalHeight;
+        // Keep fine card edges while bounding the memory used by a phone photo.
+        const scale = Math.min(1,3600/Math.max(width,height),Math.sqrt(8_000_000/(width*height)));
+        frame = document.createElement('canvas');
+        frame.width = Math.max(1,Math.round(width*scale));
+        frame.height = Math.max(1,Math.round(height*scale));
+        frame.getContext('2d').drawImage(image,0,0,frame.width,frame.height);
+      } catch (_) {
+        if (selected === revision) render('Could not open this photo. Try a JPEG or PNG.');
+        return;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      render('Finding card outlines…');
+      const scanner = location.protocol === 'file:' ? null : window.createBoardScanWorker(60_000);
+      worker = scanner;
+      try {
+        let boxes = await scanner?.detect(frame,mode).catch(() => null);
+        if (selected !== revision) return;
+        if (!boxes) {
+          // Let the browser paint the photo before processing on the main thread.
+          await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve,0)));
+          if (selected !== revision) return;
+          boxes = await window.blackBoardDetect(frame,{mode,cutoff:Number(cutoff.min)/100});
+        }
+        if (selected !== revision) return;
+        candidates = boxes;
+        render();
+      } catch (_) {
+        if (selected === revision) render('Could not find card outlines. Try another photo.');
+      } finally {
+        scanner?.close();
+        if (worker === scanner) worker = null;
+      }
+    }
+
+    launch.onclick = () => capture.click();
+    for (const input of [capture,upload]) input.onchange = () => {
+      const file = input.files[0];
+      input.value = '';
+      if (file) void openPhoto(file,input);
+    };
+    get('outline-cancel').onclick = close;
+    view.oncancel = event => {
       event.preventDefault();
-      adjust(direction);
-    });
-    on(get('outline-clear'),'click',() => camera.resume());
-    on(retry,'click',() => camera.resume());
-    on(capture,'click',() => {
-      held = camera.freeze(threshold());
-      if (!held) return;
-      removed = [];
-      surface.dataset.approving = '';
-      liveControls.hidden = true;
-      reviewControls.hidden = false;
-      render();
-      accept.focus({preventScroll:true});
-    });
-    on(overlay,'click',event => {
-      if (!held) return;
-      const {left,top,x,y,w,h} = projection(held.frame);
+      close();
+    };
+    cutoff.oninput = () => render();
+    overlay.onclick = event => {
+      if (!candidates?.length) return;
+      const {left,top,x,y,w,h} = projection();
       if (!w || !h) return;
       const point = [(event.clientX-left-x)/w,(event.clientY-top-y)/h];
       const box = visible().filter(box => fitsPoint(box.quad,point))
@@ -145,38 +164,17 @@
       if (!box) return;
       removed.push(box);
       render();
-    });
-    on(undo,'click',() => { removed.pop(); render(); });
-    on(get('outline-retake'),'click',() => {
-      held = null;
-      removed = [];
-      delete surface.dataset.approving;
-      reviewControls.hidden = true;
-      liveControls.hidden = false;
-      camera.resume();
-      mode.focus({preventScroll:true});
-    });
-    on(accept,'click',() => {
-      const boxes = visible();
-      if (held && boxes.length) identify(held.frame,boxes);
-    });
-
-    controls.hidden = false;
-    liveControls.hidden = false;
-    reviewControls.hidden = true;
-    setDefaultCutoff();
-    render();
-    return {
-      open(stream,current) { return camera.open(stream,current); },
-      paint,
-      dispose() {
-        listeners.abort();
-        camera.remove();
-        held = null;
-        controls.hidden = true;
-        delete surface.dataset.approving;
-        overlay.width = overlay.height = 0;
-      },
     };
+    undo.onclick = () => { removed.pop(); render(); };
+    retake.onclick = () => { close(); source.click(); };
+    accept.onclick = () => {
+      const boxes = visible();
+      if (!boxes.length) return;
+      const approved = frame;
+      close();
+      void identify(approved,boxes,zone);
+    };
+    new ResizeObserver(() => paint()).observe(overlay);
+    addEventListener('pagehide',close);
   };
 })();
