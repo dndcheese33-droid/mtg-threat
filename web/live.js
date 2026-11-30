@@ -496,8 +496,8 @@
     reviewCrops.set(result, crop);
     return result;
   }
-  window.rotateCardMatch = (crop, catalog, partial, model) =>
-    matchReviewCrop(rotatedCrop(crop, 1), catalog, partial, model);
+  window.rotateCardMatch = (crop, catalog, partial, model, quarterTurns) =>
+    matchReviewCrop(rotatedCrop(crop, quarterTurns), catalog, partial, model);
   window.rotateCardPreview = (card, crop, turns) => reviewCrops.set(card, rotatedCrop(crop, turns));
 
   window.splitVisibleCards = async (frame, box, {boardOrientation = false} = {}) => {

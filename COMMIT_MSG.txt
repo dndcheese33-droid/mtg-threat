@@ -1,1 +1,1 @@
-Add an adjustable board photo scan area
+Rotate captured cards counterclockwise in review

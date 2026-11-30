@@ -47,11 +47,11 @@ def pictures(right=RIGHT):
     return [jpeg(image), jpeg(image.crop(right).resize(image.size))]
 
 
-def page_for(browser):
+def page_for(browser, *, developer=False):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     page.set_default_timeout(9000)
     page.route("https://**", lambda route: route.abort())
-    page.goto((ROOT / "web/index.html").as_uri())
+    page.goto((ROOT / "web/index.html").as_uri() + ("?dev=1" if developer else ""))
     return page
 
 
@@ -324,7 +324,7 @@ def whole_card_first(browser):
 
 
 def video(browser, record=False):
-    page = page_for(browser)
+    page = page_for(browser, developer=True)
     data = page.evaluate("""async record => {
       const canvas = document.createElement('canvas'); canvas.width = 800; canvas.height = 500;
       const ctx = canvas.getContext('2d');
@@ -377,7 +377,7 @@ def video(browser, record=False):
       stream.getTracks().forEach(track => track.stop());
       return Array.from(new Uint8Array(await (await captured).arrayBuffer()));
     }""", record)
-    page.get_by_text("Other scan tools", exact=True).click()
+    page.locator("#scan-tools > summary").click()
     if record:
         page.get_by_role("button", name="Record training video", exact=True).tap()
         camera = page.get_by_role("dialog", name="Live camera", exact=True)
@@ -388,10 +388,16 @@ def video(browser, record=False):
     else:
         page.locator("#training-video").set_input_files({"name": "training.webm", "mimeType": "video/webm", "buffer": bytes(data)})
     heading = page.locator("#suggestions h3")
-    expect(heading).to_have_text("Best guess: Command Tower", timeout=14000)
-    expect(page.locator("#pending-scan-list").get_by_role("button", name="Review Sol Ring", exact=True)).to_have_count(0)
-    page.get_by_role("button", name="Rotate and rematch", exact=True).click()
+    pending_scans = page.locator("#pending-scan-list")
+    pending_scans.get_by_role("button", name="Review Command Tower", exact=True).first.click(timeout=14000)
+    expect(heading).to_have_text("Best guess: Command Tower")
+    page.get_by_role("button", name="Rotate left and rematch", exact=True).click()
+    page.wait_for_function("""() => {
+      const canvas = document.querySelector('.captured-card-preview canvas');
+      return canvas && canvas.width > canvas.height;
+    }""")
     page.get_by_role("button", name="Command Tower", exact=True).click()
+    pending_scans.get_by_role("button", name="Review Island", exact=True).first.click()
     expect(heading).to_have_text("Best guess: Island")
     page.get_by_role("button", name="Not my card", exact=True).click()
     with page.expect_download() as pending:
@@ -400,14 +406,14 @@ def video(browser, record=False):
     report = json.loads(export.read_text(encoding="utf-8"))
     labels = [label for frame in report["frames"] for label in frame["annotations"]]
     assert [(entry["label"], entry["name"], entry["quarterTurns"]) for entry in labels] == [
-        ("not-a-card", None, 0), ("confirmed", "Command Tower", 1)]
+        ("not-a-card", None, 0), ("confirmed", "Command Tower", 3)]
     assert all(entry["initial"]["suggestions"] and len(entry["selection"]["quad"]) == 4 for entry in labels)
     suffix = "recording" if record else "video"
     fixture = ROOT / f".cache/guided-training-{suffix}.json"
     fixture.write_bytes(export.read_bytes())
     manifest = import_export(fixture, ROOT / f".cache/guided-training-{suffix}-import")
     imported = json.loads(manifest.read_text(encoding="utf-8"))
-    assert imported["split"] == "training" and imported["frames"][0]["annotations"][-1]["quarter_turns"] == 1
+    assert imported["split"] == "training" and imported["frames"][0]["annotations"][-1]["quarter_turns"] == 3
     page.close()
 
 

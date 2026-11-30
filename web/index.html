@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v557db519</title>
+  <title>iTyrant · ve2d88901</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -475,7 +475,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v557db519</span></h1>
+        <h1>iTyrant <span class="site-version">ve2d88901</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -3198,22 +3198,24 @@
         const rotate = document.createElement('button');
         rotate.type = 'button';
         rotate.className = 'rotate-card';
-        rotate.setAttribute('aria-label', 'Rotate and rematch');
-        rotate.title = 'Rotate and rematch';
-        rotate.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8.4 8.4 0 1 0-2.8 6.3M21 6v6h-6"/></svg>';
+        rotate.title = 'Rotate left and rematch';
+        rotate.setAttribute('aria-label', rotate.title);
+        rotate.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a8.4 8.4 0 1 1 2.8 6.3M3 6v6h6"/></svg>';
         const tap = document.createElement('button');
         tap.type = 'button';
         tap.className = 'tap-card';
         tap.textContent = `Card is: ${card.tapped ? 'Tapped' : 'Untapped'}`;
         tap.setAttribute('aria-pressed', String(Boolean(card.tapped)));
         rotate.onclick = async () => {
+          const turn = -1;
           rotate.disabled = tap.disabled = true;
           $('status').textContent = 'Rematching this card…';
           try {
             const section = cardZone(card) === 'graveyard' ? 'graveyard' : card.scanSection;
             const model = section && window.scanLayout.gallery(section);
             if (section && !model) throw new Error('Scan section unavailable');
-            const result = applyScanSection(await window.rotateCardMatch(await crop, catalog, cropPartial, model), model);
+            const matched = await window.rotateCardMatch(await crop, catalog, cropPartial, model, turn);
+            const result = applyScanSection(matched, model);
             if (!current() || !panel.contains(rotate)) return;
             if (card.humanReviewed && window.scanLayout.manualOnly(card.name)) {
               Object.assign(result, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
@@ -3224,7 +3226,7 @@
               scanSection: card.scanSection, autoGraveyard: card.autoGraveyard,
               geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup, closeup: card.closeup,
               tapped: card.tapped, tapEdited: card.tapEdited,
-              cropTurns: ((card.cropTurns || 0) + 1) % 4});
+              cropTurns: ((card.cropTurns || 0) + turn + 4) % 4});
             suppressContainedPartials(review, cards[index]);
             syncNames(cards[index]);
             renderReview();

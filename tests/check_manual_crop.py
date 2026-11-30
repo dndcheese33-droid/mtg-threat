@@ -22,10 +22,12 @@ def open_crop_fixture(page, *, developer=False):
     page.evaluate("() => { window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args); }")
 
 
-def photo():
+def photo(*, mark_corner=False):
     image = Image.new("RGB", (800, 500), "#ddd4be")
     draw = ImageDraw.Draw(image)
     draw.rectangle((80, 75, 280, 425), fill="#284ca8")
+    if mark_corner:
+        draw.rectangle((90, 90, 116, 119), fill="#d22629")
     draw.polygon([(x * image.width, y * image.height) for x, y in CORNERS], fill="#b92832")
     data = BytesIO()
     image.save(data, format="PNG")
@@ -423,23 +425,39 @@ def check_rotated_adjust(browser):
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
       window.splitVisibleCards = async (_, box) => [box];
-      window.matchCard = async () => ({
-        name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .98}],
-      });
+      window.cropCornerColors = canvas => {
+        const ctx = canvas.getContext('2d');
+        return [[.1,.1],[.9,.1],[.9,.9],[.1,.9]].map(([x,y]) =>
+          [...ctx.getImageData(x*canvas.width, y*canvas.height, 1, 1).data]);
+      };
+      window.matchCard = async canvas => {
+        window.matchedCorners = window.cropCornerColors(canvas);
+        return {name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .98}]};
+      };
       const recognize = window.recognizeCardBox;
       window.recognizeCardBox = (frame, box, catalog, ocr, ...options) => {
         if (ocr && box.quad) window.adjustedSourceQuad = box.quad;
         return recognize(frame, box, catalog, ocr, ...options);
       };
     }""")
-    page.locator("#upload").set_input_files(photo())
+    page.locator("#upload").set_input_files(photo(mark_corner=True))
     page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
-    page.get_by_role("button", name="Rotate and rematch", exact=True).click()
+    preview = page.locator(".captured-card-preview canvas")
+    corner_colors = "canvas => window.cropCornerColors(canvas)"
+    original = preview.evaluate(corner_colors)
+    assert original[0] != original[1]
+    rotate = page.get_by_role("button", name="Rotate left and rematch", exact=True)
+    assert (rotate.locator("path").get_attribute("d") ==
+            page.locator("#crop-rotate-counterclockwise path").get_attribute("d"))
+    rotate.click()
     landscape_preview = """() => {
       const canvas = document.querySelector('.captured-card canvas');
       return canvas && canvas.width > canvas.height;
     }"""
     page.wait_for_function(landscape_preview)
+    expected = original[1:] + original[:1]
+    assert preview.evaluate(corner_colors) == expected
+    assert page.evaluate("window.matchedCorners") == expected
     adjust = page.get_by_role("button", name="Adjust edges", exact=True)
     adjust.click()
 
@@ -449,7 +467,7 @@ def check_rotated_adjust(browser):
     source = layer.locator("canvas")
     assert source.evaluate("""canvas => {
       const transform = new DOMMatrix(getComputedStyle(canvas).transform);
-      return transform.a === 0 && transform.b === 1 && transform.c === -1 && transform.d === 0;
+      return transform.a === 0 && transform.b === -1 && transform.c === 1 && transform.d === 0;
     }""")
     source_bounds = source.bounding_box()
     assert all(abs(frame[k] - source_bounds[k]) < .1 for k in frame)
@@ -474,7 +492,7 @@ def check_rotated_adjust(browser):
       const canvas = document.querySelector('.captured-card canvas');
       return canvas?.width === 504 && canvas.height === 360;
     }""")
-    assert any(abs(x - .1) < .001 and abs(y - .83) < .001
+    assert any(abs(x - .35) < .001 and abs(y - .17) < .001
                for x, y in page.evaluate("window.adjustedSourceQuad"))
 
     adjust.click()
@@ -523,7 +541,7 @@ def check_rules_submit(browser):
     assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
     actions = page.locator(".captured-card .comparison-actions")
-    for label in ("Adjust edges", "Rotate and rematch", "Card is: Untapped", "Not my card"):
+    for label in ("Adjust edges", "Rotate left and rematch", "Card is: Untapped", "Not my card"):
         assert actions.get_by_role("button", name=label, exact=True).is_visible()
     preview = page.locator(".captured-card-preview")
     assert preview.get_attribute("data-part") == "bottom"

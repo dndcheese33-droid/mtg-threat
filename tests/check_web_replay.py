@@ -450,7 +450,7 @@ with sync_playwright() as p:
 
     assert_scan_label("Best guess: Sol Ring")
     original_crop = crop.evaluate("canvas => canvas.toDataURL()")
-    rotate = guess_page.get_by_role("button", name="Rotate and rematch", exact=True)
+    rotate = guess_page.get_by_role("button", name="Rotate left and rematch", exact=True)
     rotate.click()
     guess_page.get_by_role("heading", name="Best guess: Arcane Signet").wait_for()
     assert crop.get_attribute("width") == "504"
