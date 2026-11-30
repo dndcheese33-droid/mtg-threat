@@ -135,7 +135,8 @@ def guide(browser, mode="auto"):
     assert center and abs(center[0] - .72) < .05 and abs(center[1] - (right[1] + right[3]) / 1200) < .05, center
     expect(page.locator("#scan-matcher")).to_have_count(0)
     expect(page.locator("#scan-detector")).to_have_count(0)
-    page.get_by_role("button", name="Scan board", exact=True).tap()
+    page.locator("#scan-tools").evaluate("details => { details.open = true; }")
+    page.get_by_role("button", name="Guided close-ups", exact=True).tap()
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     camera.get_by_role("button", name="Capture full board", exact=True).tap()
     target = camera.get_by_label("Close-up target", exact=True)

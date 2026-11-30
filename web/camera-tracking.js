@@ -168,6 +168,29 @@
     return error / count;
   }
 
+  window.createOutlineAlignment = () => {
+    const reduced = document.createElement('canvas');
+    let previous = null;
+    return {
+      reset() { previous = null; },
+      advance(frame, tracks) {
+        const current = snapshot(frame, reduced);
+        const reference = previous;
+        previous = current;
+        const shift = tracks.length ? cameraShift(reference, current) : null;
+        if (!shift) return [];
+        return tracks.flatMap(track => {
+          const {box} = track;
+          const original = Object.assign(boardQuadProposals.extent(box.quad), {quad: box.quad, partial: box.partial});
+          const moved = Object.assign(translated(original, shift.x, shift.y), {partial: box.partial});
+          if (moved.quad.some(point => point.some(value => value < -.03 || value > 1.03)) ||
+              appearanceError(appearance(reference, original), appearance(current, moved)) > 22) return [];
+          return [{...track, box: {...box, quad: moved.quad, bounds: [...moved]}}];
+        });
+      },
+    };
+  };
+
   function cardGeometry(box, view) {
     const {width, height} = view;
     const points = window.cardOutline?.(box, width, height) ||

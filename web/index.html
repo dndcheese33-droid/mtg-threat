@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v97311739</title>
+  <title>iTyrant · v1d648575</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -31,7 +31,7 @@
     .scan-actions label { display: grid; gap: .25rem; }
     .scan-actions select { min-width: 0; }
     .live-scan-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-    #guided-camera { grid-column: 1 / -1; }
+    #outline-camera { grid-column: 1 / -1; }
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
@@ -86,9 +86,35 @@
     #camera-view::backdrop { background: #080c0a; }
     #camera-surface { position: absolute; inset: 0; background: #080c0a;
       --shutter-size: 4rem; --camera-bottom: max(.75rem, calc(env(safe-area-inset-bottom) + .35rem)); }
+    #camera-surface [hidden] { display: none; }
     #video { display: block; width: 100%; height: 100%; object-fit: cover; }
     #camera-outlines { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
       margin: 0; border-radius: 0; background: transparent; pointer-events: none; }
+    #camera-surface[data-mode="outlines"] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+    #camera-surface[data-mode="outlines"] :is(#video, #camera-outlines) {
+      grid-area: 1 / 1; position: static; min-height: 0; object-fit: contain;
+    }
+    #camera-surface[data-approving] #video { visibility: hidden; }
+    #camera-surface[data-approving] #camera-outlines { pointer-events: auto; cursor: crosshair; }
+    #outline-scan-controls:not([hidden]) {
+      display: grid; gap: .55rem; padding: .65rem max(.8rem, env(safe-area-inset-right))
+        var(--camera-bottom) max(.8rem, env(safe-area-inset-left)); border-top: 1px solid #30443a; background: #101815;
+    }
+    #outline-scan-status { margin: 0; text-align: center; min-height: 1.45em; }
+    #outline-live-controls:not([hidden]), #outline-review-controls:not([hidden]) { display: grid; gap: .55rem; }
+    #outline-detector { width: 100%; min-height: 2.75rem; font: inherit; color: inherit; background: #17221d;
+      border: 1px solid #496455; border-radius: 9px; padding: .35rem .6rem; }
+    .outline-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+    .outline-slider input { width: 100%; min-height: 2.75rem; padding: 0; accent-color: #9af0b2; }
+    .outline-slider button { min-width: 2.75rem; min-height: 2.75rem; padding: .25rem; }
+    .outline-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .outline-actions button { flex: 1 1 auto; min-height: 2.75rem; padding: .35rem .7rem; }
+    #outline-clear, #outline-undo, #outline-retake { background: #17221d; }
+    .outline-actions button:disabled { cursor: default; opacity: .5; }
+    @media (orientation: landscape) and (min-width: 640px) {
+      #camera-surface[data-mode="outlines"] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 32%); }
+      #outline-scan-controls:not([hidden]) { align-content: end; border-top: 0; border-left: 1px solid #30443a; }
+    }
     #close-camera { position: absolute; top: max(.65rem, calc(env(safe-area-inset-top) + .35rem));
       left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); display: grid; place-items: center;
       padding: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
@@ -228,7 +254,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v97311739</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">v1d648575</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -236,7 +262,7 @@
     <h2 id="scan-title">Card recognition</h2>
     <div class="scan-actions">
       <div class="live-scan-actions">
-        <button id="guided-camera" type="button">Scan board</button>
+        <button id="outline-camera" type="button">Scan board</button>
       </div>
       <label>Upload a photo <input id="upload" type="file" accept="image/*"></label>
       <label>Scan into
@@ -255,6 +281,7 @@
     <details id="scan-tools">
       <summary>Other scan tools</summary>
       <div class="live-scan-actions">
+        <button id="guided-camera" type="button">Guided close-ups</button>
         <button id="camera" type="button">Mass Scan</button>
         <button id="chain-camera" type="button">Chain Scan</button>
       </div>
@@ -286,6 +313,32 @@
           </div>
         </div>
         <button id="shutter" type="button" aria-label="Take photo" disabled></button>
+        <div id="outline-scan-controls" hidden>
+          <p id="outline-scan-status" role="status"></p>
+          <div id="outline-live-controls">
+            <select id="outline-detector" aria-label="Board outline detector">
+              <option value="sleeve-edges">Edges with sleeve assist</option>
+              <option value="edge-widest" selected>Widest sleeve search</option>
+              <option value="edge-overlap">Edges with tile overlap recovery</option>
+            </select>
+            <label for="outline-cutoff">Outline cutoff <output id="outline-cutoff-value" for="outline-cutoff"></output></label>
+            <div class="outline-slider">
+              <button id="outline-down" type="button" aria-label="Lower outline cutoff">−</button>
+              <input id="outline-cutoff" type="range" min="4" max="100" step="1" value="60">
+              <button id="outline-up" type="button" aria-label="Raise outline cutoff">+</button>
+            </div>
+            <div class="outline-actions">
+              <button id="outline-clear" type="button">Clear outlines</button>
+              <button id="outline-capture" type="button" disabled>Capture</button>
+              <button id="outline-retry" type="button" hidden>Retry</button>
+            </div>
+          </div>
+          <div id="outline-review-controls" class="outline-actions" hidden>
+            <button id="outline-retake" type="button">Retake</button>
+            <button id="outline-undo" type="button" disabled>Undo removal</button>
+            <button id="outline-identify" type="button" disabled>Identify cards</button>
+          </div>
+        </div>
       </div>
     </dialog>
     <p id="camera-install" hidden>To open the camera without Safari’s toolbar, add iTyrant to your Home Screen as a web app.</p>
@@ -438,6 +491,12 @@
   <script src="board-orientation.js"></script>
   <script src="manual-crop.js"></script>
   <script src="camera-tracking.js"></script>
+  <script src="board-overlap-fit.js"></script>
+  <script src="data/black-corner-config.js"></script>
+  <script src="outline-quality.js"></script>
+  <script src="black-board-detector.js"></script>
+  <script src="black-corners-live.js"></script>
+  <script src="approved-board-scan.js"></script>
   <script src="table.js"></script>
   <script>
   (() => {
@@ -466,9 +525,9 @@
     const chainMode = $('mode-chain'), autoChainMode = $('mode-auto-chain');
     const modes = [massMode, autoscan, chainMode, autoChainMode];
     const massLauncher = $('camera'), chainLauncher = $('chain-camera'), guideLauncher = $('guided-camera');
-    const trainingLauncher = $('record-training-video');
+    const trainingLauncher = $('record-training-video'), outlineLauncher = $('outline-camera');
     function setCameraLaunchDisabled(disabled) {
-      for (const button of [massLauncher, chainLauncher, guideLauncher, trainingLauncher]) button.disabled = disabled;
+      for (const button of [massLauncher, chainLauncher, guideLauncher, trainingLauncher, outlineLauncher]) button.disabled = disabled;
     }
     const doneChain = $('done-chain'), closeCameraButton = $('close-camera');
     if (window.parent === window && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone &&
@@ -1155,6 +1214,10 @@
       drawCameraOutlines();
     });
     function drawCameraOutlines() {
+      if (cameraSession?.outline) {
+        cameraSession.outline.paint();
+        return;
+      }
       if (!liveOutlines || !liveOutlines.boxes.length && !liveOutlines.captured.length) {
         if (cameraOutlines.width) cameraOutlines.width = cameraOutlines.height = 0;
         return;
@@ -1202,7 +1265,8 @@
       context.fill();
     }
     function scheduleCameraOutlines(delay = (autoscan.checked || autoChainMode.checked) ? 500 : 1150) {
-      if (!cameraSession || cameraSession.kind === 'training' || shutter.disabled || detectingOutlines || outlineTimer !== null) return;
+      if (!cameraSession || cameraSession.outline || cameraSession.kind === 'training' ||
+          shutter.disabled || detectingOutlines || outlineTimer !== null) return;
       if (cameraSession.guide) delay = Math.min(delay, 350);
       outlineTimer = setTimeout(updateCameraOutlines, delay);
     }
@@ -1217,6 +1281,7 @@
       drawCameraOutlines();
     }
     function cameraSourceResized() {
+      if (cameraSession?.outline) return;
       if (cameraSession) cameraSession.target = null;
       clearCameraOutlines();
       scheduleCameraOutlines(0);
@@ -1304,10 +1369,13 @@
       if (!cameraSession) return;
       const recorder = cameraSession.recording?.recorder;
       if (recorder?.state === 'recording') recorder.stop();
+      cameraSession.outline?.dispose();
       cameraSession.guide?.alignment?.dispose();
       stopStream(cameraSession.stream);
       if (cameraSession.motionListener) window.removeEventListener('devicemotion', cameraSession.motionListener);
       cameraSession = null;
+      cameraSurface.querySelector('.camera-controls').hidden = false;
+      shutter.hidden = false;
       $('guide-panel').hidden = true;
       $('guide-skip').disabled = $('guide-target').disabled = false;
       video.srcObject = null;
@@ -1364,6 +1432,7 @@
     massLauncher.onclick = () => openCamera('mass');
     chainLauncher.onclick = () => openCamera('chain');
     guideLauncher.onclick = () => openCamera('guided');
+    outlineLauncher.onclick = () => openCamera('outlines');
     trainingLauncher.onclick = () => {
       if (typeof MediaRecorder === 'function') void openCamera('training');
       else $('status').textContent = 'Recording is unavailable in this browser. Choose a saved training video.';
@@ -1372,9 +1441,12 @@
       if (cameraSession || massLauncher.disabled) return;
       const isChain = kind === 'chain';
       const guided = kind === 'guided';
+      const approved = kind === 'outlines';
       (isChain ? chainMode : massMode).checked = true;
       for (const mode of modes) mode.parentElement.hidden = (mode === chainMode || mode === autoChainMode) !== isChain;
-      cameraSurface.querySelector('.camera-modes').hidden = guided || kind === 'training';
+      cameraSurface.querySelector('.camera-modes').hidden = guided || approved || kind === 'training';
+      cameraSurface.querySelector('.camera-controls').hidden = approved;
+      shutter.hidden = approved;
       const session = {kind, zone, stream: null, captures: [], target: null, autoChainRunning: false, stillAfter: 0,
         tracker: isChain ? window.createCameraTracker() : null};
       cameraSession = session;
@@ -1385,6 +1457,14 @@
       $('camera-status').textContent = 'Opening camera…';
       updateCameraMode();
       try {
+        if (approved) {
+          cameraSurface.dataset.mode = 'outlines';
+          session.outline = window.createApprovedBoardScan({
+            video,overlay:cameraOutlines,surface:cameraSurface,
+            identify: (frame,boxes) => void reviewApprovedCapture(frame,boxes,zone),
+            ended: closeCamera,
+          });
+        }
         cameraView.showModal();
         cameraViewport(true);
         // Request motion in the same gesture as the camera, before fullscreen consumes activation.
@@ -1398,6 +1478,10 @@
         }
         const stream = await cameraAccess;
         if (cameraSession !== session) { stopStream(stream); return; }
+        if (session.outline) {
+          await session.outline.open(stream,() => cameraSession === session);
+          return;
+        }
         session.stream = stream;
         video.srcObject = stream;
         await video.play();
@@ -1810,6 +1894,32 @@
         if (current()) setCameraLaunchDisabled(false);
       }
     }
+    async function reviewApprovedCapture(frame, outlines, zone) {
+      if (!cameraSession?.outline || !outlines.length) return;
+      const version = ++photoVersion;
+      const current = () => version === photoVersion;
+      const boxes = outlines.map(outline => Object.assign(window.boardQuadProposals.extent(outline.quad), {
+        quad: outline.quad,
+        partial: outline.partial,
+        corner_visibility: outline.corner_visibility,
+      }));
+      closeCamera();
+      setCameraLaunchDisabled(true);
+      videoScan?.abort();
+      videoScan = null;
+      $('cancel-video-scan').hidden = true;
+      photo = photoFrame = null;
+      clearReview();
+      showFrozen(frame);
+      $('status').textContent = 'Reading the approved outlines…';
+      try {
+        await showBoardMatches(frame, boxes, current, zone, {approved: true});
+      } catch (_) {
+        if (current()) $('status').textContent = 'Recognition unavailable. Add cards with search.';
+      } finally {
+        if (current()) setCameraLaunchDisabled(false);
+      }
+    }
     function stageChainCard(frame, box) {
       // A crop can be adjusted to any pixels in the original frame. Store the JPEG between reviews.
       const source = new Promise(resolve => frame.toBlob(resolve, 'image/jpeg', .90)).catch(() => null);
@@ -1966,9 +2076,9 @@
         .catch(() => ({name: '', candidates: []}));
       return applyScanSection(result, model);
     }
-    async function readScanCard(frame, box, turns, zone, quick = false, section) {
+    async function readScanCard(frame, box, turns, zone, quick = false, section, {manual = false} = {}) {
       if (zone === 'graveyard') section = 'graveyard';
-      const result = await recognizeSection(frame, box, catalog, section, {quick, turns});
+      const result = await recognizeSection(frame, box, catalog, section, {quick, turns, manual});
       return scanResult(result, box, turns, zone, section);
     }
     function scanResult(result, box, turns, zone, scanSection) {
@@ -2053,12 +2163,17 @@
       const combined = scanResult({...partial}, supported.whole, undefined, zone, partial.scanSection);
       return Object.assign(combined, {initial: partial.initial, fallbackBox: partialBox});
     }
-    async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false} = {}) {
-      const refine = window.cardRegion.lowerCorners(frame);
-      const groups = await Promise.all(detections.map(async box => {
-        const regions = await window.splitVisibleCards(frame, box).catch(() => [box]);
-        return regions.length === 1 ? [refine(regions[0])] : regions;
-      }));
+    async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false, approved = false} = {}) {
+      let groups;
+      if (approved) {
+        groups = detections.map(box => [box]);
+      } else {
+        const refine = window.cardRegion.lowerCorners(frame);
+        groups = await Promise.all(detections.map(async box => {
+          const regions = await window.splitVisibleCards(frame, box).catch(() => [box]);
+          return regions.length === 1 ? [refine(regions[0])] : regions;
+        }));
+      }
       if (!current()) return;
       const sectionFor = window.scanLayout.forBoard(frame, groups);
       const boxes = groups.flat();
@@ -2081,7 +2196,8 @@
         for (const box of group) {
           if (!current()) return;
           if (draw) $('status').textContent = `${boxes.length} card regions found. Reading ${completed + 1} of ${boxes.length}…`;
-          const card = box === frontBox ? front : await readDetectedCard(frame, box, cardZone, quick, detections, sectionFor);
+          const card = approved ? await readScanCard(frame, box, undefined, cardZone, quick, sectionFor(box), {manual: true}) :
+            box === frontBox ? front : await readDetectedCard(frame, box, cardZone, quick, detections, sectionFor);
           completed++;
           if (automaticGraveyard) card.autoGraveyard = group;
           if (pile && (card === pile || samePileTitle(card, landName))) {
@@ -2112,8 +2228,8 @@
       }
       return {frame, cards, regions, zone, sectionFor};
     }
-    async function showBoardMatches(frame, detections, current, zone) {
-      const review = await readBoardMatches(frame, detections, current, zone, {draw: true});
+    async function showBoardMatches(frame, detections, current, zone, {approved = false} = {}) {
+      const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved});
       if (!review || !current()) return;
       reviewFrames.push(review);
       if (review.cards.length) saveNewScan(review.cards, zone);

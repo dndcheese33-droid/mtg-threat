@@ -309,12 +309,8 @@
   get('confidence-decrease').addEventListener('click', () => adjustCutoff(-1));
   get('confidence-increase').addEventListener('click', () => adjustCutoff(1));
   window.addEventListener('keydown', event => {
-    if (confidence.hidden || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
-    const up = event.key === 'AudioVolumeUp' || event.key === 'VolumeUp';
-    const down = event.key === 'AudioVolumeDown' || event.key === 'VolumeDown';
-    const editing = event.target?.closest?.('input,select,textarea,[contenteditable]');
-    const direction = camera?.active && (up || down) ? (up ? 1 : -1) :
-      !editing && event.key === '+' ? 1 : !editing && event.key === '-' ? -1 : 0;
+    if (confidence.hidden) return;
+    const direction = window.outlineCutoffStep(event,camera?.active);
     if (!direction) return;
     event.preventDefault();
     adjustCutoff(direction);

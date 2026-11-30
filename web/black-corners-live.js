@@ -4,6 +4,14 @@
   const MAX_LINGER = 8000;
   const FRAME_SIDE = 1600;
 
+  window.outlineCutoffStep = (event, volumeKeys) => {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return 0;
+    if (volumeKeys && ['AudioVolumeUp','VolumeUp'].includes(event.key)) return 1;
+    if (volumeKeys && ['AudioVolumeDown','VolumeDown'].includes(event.key)) return -1;
+    if (event.target?.closest?.('input,select,textarea,[contenteditable]')) return 0;
+    return event.key === '+' ? 1 : event.key === '-' ? -1 : 0;
+  };
+
   window.createBoardScanWorker = () => {
     if (!window.Worker || !window.OffscreenCanvas) return null;
     let worker;
@@ -65,8 +73,9 @@
   }
 
   window.createBoardCamera = ({video,size,update,busy,setBusy,detector,failed,ended}) => {
-    let generation = 0, timer, expiry, stream, frame, worker;
-    let tracks = [], lastFrame = -1, hasScan = false, paused = false;
+    let generation = 0, timer, expiry, stream, frame, analyzed, worker;
+    let tracks = [], lastFrame = -1, hasScan = false, paused = false, frozen = false;
+    const alignment = window.createOutlineAlignment?.();
 
     function show() {
       const now = performance.now();
@@ -81,6 +90,8 @@
     function reset() {
       generation++;
       tracks = [];
+      analyzed = null;
+      alignment?.reset();
       lastFrame = -1;
       hasScan = false;
       show();
@@ -102,13 +113,13 @@
     }
 
     function schedule(delay) {
-      if (!stream || paused) return;
+      if (!stream || paused || frozen) return;
       clearTimeout(timer);
       timer = setTimeout(() => void scan(),delay);
     }
 
     async function scan() {
-      if (!stream || paused) return;
+      if (!stream || paused || frozen) return;
       if (busy() || video.readyState < 2 || video.currentTime === lastFrame || !resize()) {
         schedule(120);
         return;
@@ -134,7 +145,13 @@
         if (!stream || selection !== generation) return;
         const now = performance.now();
         const linger = Math.max(MIN_LINGER,Math.min(MAX_LINGER,(now-started)*1.8+SCAN_INTERVAL));
-        tracks = updateTracks(tracks,boxes,now,now+linger);
+        const active = tracks.filter(track => track.expiresAt > now);
+        const aligned = alignment ? alignment.advance(pixels,active) : active;
+        tracks = updateTracks(aligned,boxes,now,now+linger);
+        frame = analyzed || document.createElement('canvas');
+        if (frame.width !== pixels.width) frame.width = pixels.width;
+        if (frame.height !== pixels.height) frame.height = pixels.height;
+        analyzed = pixels;
         hasScan = true;
         show();
       } catch (_) {
@@ -149,8 +166,23 @@
 
     const resume = () => {
       paused = false;
+      frozen = false;
       reset();
       schedule(0);
+    };
+    const freeze = cutoff => {
+      if (frozen || !analyzed) return null;
+      const now = performance.now();
+      const boxes = tracks.filter(track => track.expiresAt > now && track.box.score >= cutoff).map(track => track.box);
+      if (!boxes.length) {
+        show();
+        return null;
+      }
+      frozen = true;
+      generation++;
+      clearTimeout(timer);
+      clearTimeout(expiry);
+      return {frame:analyzed,boxes};
     };
     const remove = () => {
       generation++;
@@ -163,11 +195,11 @@
       video.pause();
       video.srcObject = null;
       stream = null;
-      frame = null;
+      frame = analyzed = null;
       tracks = [];
     };
     return {
-      show,resume,remove,
+      show,resume,freeze,remove,
       get active() { return Boolean(stream); },
       get frame() { return frame; },
       async open(selected,isCurrent) {

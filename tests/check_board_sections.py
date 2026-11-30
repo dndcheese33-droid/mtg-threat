@@ -158,7 +158,8 @@ def routing(browser):
         return stream;
       };
     }""")
-    page.get_by_role("button", name="Scan board", exact=True).tap()
+    page.locator("#scan-tools").evaluate("details => { details.open = true; }")
+    page.get_by_role("button", name="Guided close-ups", exact=True).tap()
     camera = page.get_by_role("dialog", name="Live camera")
     camera.get_by_role("button", name="Capture full board", exact=True).tap()
     camera.get_by_label("Close-up target").select_option(label="Counterspell · Graveyard")

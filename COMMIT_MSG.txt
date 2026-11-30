@@ -1,4 +1,4 @@
-Add live board outlines and train Widest proposal scoring
+Approve live board outlines before card identification
 
-Run the three selected detectors over camera frames and let their outlines expire.
-Rank Widest proposals using a scorer trained on labeled development boards.
+Make the three-detector camera the main Scan board flow.
+Freeze the analyzed frame and send the approved regions to card review.

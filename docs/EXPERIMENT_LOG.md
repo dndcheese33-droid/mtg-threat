@@ -1026,3 +1026,11 @@ the trained Widest scorer kept all 189 tight test outlines, including
 while extras dropped from 97 to 65 at that cutoff. The live preview
 draws retained outlines over the camera stream and applies the slider
 to the visible overlay. [Results and reproduction commands](LIVE_BOARD_OUTLINES.md)
+
+## Approved live board capture
+
+The main Scan board button now freezes the analyzed camera frame for
+outline review. The approved quadrilaterals enter the existing card
+reader directly. Edge verified that Clear invalidates in-flight results,
+removed and low-scoring boxes stay out of review, and the real reader
+identifies Sol Ring on a simulated board. [Capture workflow and tests](APPROVED_BOARD_CAPTURE.md)
