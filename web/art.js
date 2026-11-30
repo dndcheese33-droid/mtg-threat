@@ -178,8 +178,8 @@
     return descriptor(sample);
   }
 
-  window.matchWideCardRegions = async (image, model) => {
-    const artwork = scopedEntries(await loadIndex(false), model);
+  window.matchWideCardRegions = async (image, model, {rulesOnly = false} = {}) => {
+    const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
     const rules = rulesRegionEntries(model);
     const top = new Map(), bottom = new Map();
     const add = (group, entries, query, region, penalty = 0) => {
@@ -194,8 +194,10 @@
       add(bottom, rules, query, 'attachment-rules');
     }
     // A crop including the title bar can be matched using just the art below it.
-    add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);
-    add(top, artwork, regionSample(image, .06, .17), 'title-and-art', .015);
+    if (artwork.length) {
+      add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);
+      add(top, artwork, regionSample(image, .06, .17), 'title-and-art', .015);
+    }
     const ranked = group => [...group.values()].sort((a, b) => b.score - a.score);
     return {top: ranked(top), bottom: ranked(bottom)};
   };

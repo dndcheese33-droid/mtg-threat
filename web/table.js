@@ -89,6 +89,7 @@
       const stats = [
         ...(closers ? [plural(closers, 'potential finishing line')] : []),
         `${board.complete.length} assembled`, `stax ${board.stax}/10`, `synergy ${Math.round(board.value)}%`,
+        ...ui.readinessStats(board.readiness),
       ];
       seats.append(ui.seatCard({seat, board, stats, target,
         guidance: guidance(target, board),

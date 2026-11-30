@@ -294,7 +294,10 @@
         pinch = null;
       }
       if (editing === dialog.open) return;
-      if (editing) dialog.showModal();
+      if (editing) {
+        window.getSelection()?.removeAllRanges();
+        dialog.showModal();
+      }
       else dialog.close();
       document.documentElement.classList.toggle('crop-editor-open', editing);
       if (window.parent !== window) window.parent.postMessage({type: 'mtg-board-camera', open: editing}, '*');
@@ -354,8 +357,10 @@
       moveCrop(rotated.map(([x, y]) => [x * scale, y * scale]), ...current.center);
     }
 
+    dialog.oncontextmenu = event => event.preventDefault();
     layer.onpointerdown = event => {
       if (!draft || event.button !== 0 || pointers.size === 2) return;
+      if (event.pointerType === 'touch') event.preventDefault();
       if (!pointers.size) {
         clearTimeout(zoomTimer);
         pointerRect = layer.getBoundingClientRect();

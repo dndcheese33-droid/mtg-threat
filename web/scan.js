@@ -234,11 +234,12 @@
   async function readTitles(photo, catalog, sleeveCrop, region, model) {
     // Full cards use fixed title and rules bands. Exposed strips fill the crop.
     const strip = document.createElement('canvas');
-    const partial = region === 'visible-title' || region === 'visible-rules';
-    const rules = region === 'rules' || region === 'visible-rules';
+    const restrictedRules = region === 'attachment-rules';
+    const partial = restrictedRules || region === 'visible-title' || region === 'visible-rules';
+    const rules = restrictedRules || region === 'rules' || region === 'visible-rules';
     const band = region === 'visible-title' ? visibleTitleBand(photo) : null;
     const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
-      region === 'visible-rules' ? [.055, .02, .89, .92] :
+      partial && rules ? [.055, .02, .89, .92] :
       partial ? [.035, .06, .87, .88] :
       region === 'rules' ? [.055, .515, .89, .425] :
       sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
@@ -273,11 +274,11 @@
     const worker = await loadWorker();
     const {data} = await worker.recognize(strip, {tessedit_pageseg_mode: rules ? '6' : '7'});
     if (rules) {
-      const readsAttachment = partial && (!model || model.section === 'attached');
+      const readsAttachment = restrictedRules || partial && (!model || model.section === 'attached');
       const names = readsAttachment ? model?.names || new Set(catalog.map(card => card.name)) : null;
       const attachments = readsAttachment ? await attachmentCandidates(data.text, data.confidence, names).catch(() => []) : [];
       let oracle = [];
-      if (!attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
+      if (!restrictedRules && !attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
         oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,
           {confidence: data.confidence, partial, model, ...scanTypeLine(data)})).catch(() => []);
       }

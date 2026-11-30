@@ -311,9 +311,18 @@
     const hosts = selected.filter(box => window.cardRegion.looksWhole(frame, box));
     for (const {box} of [...base.panels, ...tiles.panels].sort((a, b) => b.rank - a.rank)) {
       if (selected.length >= 64) break;
-      if (!hosts.some(host => window.cardRegion.belowCard(frame, box, host)) ||
-          selected.some(prior => prior.partial && (intersection(box, prior) >= .78 * area(box) || overlap(box, prior) >= .38)) ||
-          window.cropRegionLayout(frame, box) !== 'visible-rules') continue;
+      if (selected.some(prior => prior.partial && (intersection(box, prior) >= .78 * area(box) || overlap(box, prior) >= .38)))
+        continue;
+      let cropped, nestedIndex = -1;
+      if (!hosts.some(host => window.cardRegion.belowCard(frame, box, host))) {
+        nestedIndex = selected.findIndex(host => Boolean(cropped = window.cardRegion.cropAboveAttachment(frame, host, box)));
+        if (nestedIndex < 0) continue;
+      }
+      if (window.cropRegionLayout(frame, box) !== 'visible-rules') continue;
+      if (cropped) {
+        selected[nestedIndex] = cropped;
+        hosts.push(cropped);
+      }
       box.partial = 'visible-rules';
       const duplicate = selected.findIndex(prior => overlap(box, prior) >= .72 && !window.cardRegion.looksWhole(frame, prior));
       if (duplicate < 0) selected.push(box);

@@ -109,7 +109,11 @@
   }
 
   function belowCard(frame, strip, host) {
-    const [a, b, c, d] = window.cardOutline(host, frame.width, frame.height);
+    const corners = window.cardOutline(host, frame.width, frame.height);
+    const [first, second, third, fourth] = corners;
+    const start = window.boardCardIsTapped(frame, host) ?
+      (first[0] + second[0] > third[0] + fourth[0] ? 3 : 1) : 0;
+    const [a, b, c, d] = corners.slice(start).concat(corners.slice(0, start));
     const u = [c[0] - d[0], c[1] - d[1]];
     const v = [(c[0] + d[0] - a[0] - b[0]) / 2, (c[1] + d[1] - a[1] - b[1]) / 2];
     const determinant = u[0] * v[1] - u[1] * v[0];
@@ -126,6 +130,22 @@
     return width >= .54 && width <= 1.22 && height >= .09 && height <= .53 &&
       shared >= .63 * Math.min(width, 1) && top >= -.52 * height && top <= Math.max(.07, .43 * height) &&
       bottom >= .42 * height;
+  }
+
+  function cropAboveAttachment(frame, host, strip) {
+    if (host.partial || isWide(frame, host) || !mostlyWithin(strip, host)) return null;
+    const {points: [a, b, c, d], across, along} = sideLengths(frame, host);
+    if (across / along >= .64) return null;
+    const u = [b[0] - a[0], b[1] - a[1]], v = [d[0] - a[0], d[1] - a[1]];
+    const det = u[0] * v[1] - u[1] * v[0];
+    if (det < 1) return null;
+    const top = Math.min(...sideLengths(frame, strip).points.map(([x, y]) =>
+      (u[0] * (y - a[1]) - u[1] * (x - a[0])) / det));
+    if (top < .58 || top > .87 || across / (top * along) < .60 || across / (top * along) > .84) return null;
+    const edge = (start, end) => start.map((value, i) => value + top * (end[i] - value));
+    const quad = [a, b, edge(b, c), edge(a, d)].map(([x, y]) => [x / frame.width, y / frame.height]);
+    const full = Object.assign(window.boardQuadProposals.extent(quad), {quad});
+    return belowCard(frame, strip, full) ? full : null;
   }
 
   function expand(frame, strip) {
@@ -231,5 +251,5 @@
       sourcePoint: ([u, v]) => [left + u * width, top + v * height]};
   }
 
-  window.cardRegion = {looksWhole, isWide, mostlyWithin, lowerCorners, panelOf, belowCard, expand, capture};
+  window.cardRegion = {looksWhole, isWide, mostlyWithin, lowerCorners, panelOf, belowCard, cropAboveAttachment, expand, capture};
 })();

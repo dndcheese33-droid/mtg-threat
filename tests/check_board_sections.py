@@ -130,7 +130,7 @@ def routing(browser):
     calls = page.evaluate("sectionCalls")
     assert {group for group, matched, _ in calls if matched} == {"upper", "middle", "lower", "attached", "graveyard"}
     assert all(matched for _, matched, _ in calls), calls
-    assert ["attached", True, "visible-rules"] in calls
+    assert ["attached", True, "attachment-rules"] in calls
     for name in ("The Reality Chip", "Urza, Lord High Artificer"):
         page.get_by_role("button", name=f"Edit {name}", exact=True).tap()
         assert page.locator("#suggestions .choices button").all_text_contents() == [name]

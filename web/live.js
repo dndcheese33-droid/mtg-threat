@@ -161,6 +161,16 @@
     return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
   };
 
+  function boardCardTurns(frame, box) {
+    const [a, b, c, d] = window.cardOutline(box, frame.width, frame.height);
+    const dx = a[0] + b[0] - c[0] - d[0];
+    const dy = a[1] + b[1] - c[1] - d[1];
+    // Prefer cards turned left, whose printed title lies on the left edge.
+    if (Math.abs(dx) <= Math.abs(dy)) return [0];
+    return box.quad ? (dx < 0 ? [0, 2] : [2, 0]) : [1, 3];
+  }
+  window.boardCardIsTapped = (frame, box) => !box.partial && boardCardTurns(frame, box).length > 1;
+
   window.cropRegionLayout = (frame, box) => {
     const quad = window.cardOutline(box, frame.width, frame.height);
     const length = (i, j) => Math.hypot(quad[i][0] - quad[j][0], quad[i][1] - quad[j][1]);
@@ -262,7 +272,8 @@
     const quad = window.cardOutline(bbox, image.width, image.height)
       .map(([px, py]) => [px - left, py - top]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
-    const wideOCR = bbox.partial === 'visible-title' || bbox.partial === 'visible-rules' && highDetail;
+    const wideOCR = bbox.partial === 'visible-title' ||
+      highDetail && ['visible-rules', 'attachment-rules'].includes(bbox.partial);
     const width = wideOCR ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
     const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
@@ -383,8 +394,11 @@
   }
 
   const reviewCrops = new WeakMap();
-  window.cardReviewCrop = async (result, frame, bbox) =>
-    reviewCrops.get(result) || canonicalCrop(frame, bbox, true);
+  window.cardReviewCrop = async (result, frame, bbox) => {
+    if (reviewCrops.has(result)) return reviewCrops.get(result);
+    const crop = await canonicalCrop(frame, bbox, true);
+    return result.cropTurns ? rotatedCrop(crop, result.cropTurns) : crop;
+  };
 
   function rotatedCrop(crop, quarterTurns) {
     const rotated = document.createElement('canvas');
@@ -399,8 +413,9 @@
   }
 
   async function matchPartialCard(crop, catalog, region, ocr = true, model) {
-    const visual = crop.width > crop.height ?
-      window.matchWideCardRegions(crop, model) : Promise.resolve({top: [], bottom: []});
+    const rulesOnly = region === 'attachment-rules';
+    const visual = crop.width > crop.height && region !== 'visible-title' ?
+      window.matchWideCardRegions(crop, model, {rulesOnly}) : Promise.resolve({top: [], bottom: []});
     const tokenMatches = [];
     if (region === 'visible-art' && model) {
       const sample = document.createElement('canvas');
@@ -409,7 +424,8 @@
       sample.getContext('2d').drawImage(crop, 16, 32, 128, 84);
       tokenMatches.push(...window.matchTokenArtwork(sample, undefined, model).filter(item => item.score >= .72));
     }
-    const textRegion = region === 'visible-rules' || region === 'visible-wide' ? 'visible-rules' : 'visible-title';
+    const textRegion = rulesOnly ? region :
+      region === 'visible-rules' || region === 'visible-wide' ? 'visible-rules' : 'visible-title';
     const [hashes, text] = await Promise.all([
       visual,
       ocr ? window.cardTextCandidates(crop, catalog, textRegion, true, model) : [],
@@ -417,7 +433,7 @@
     const [first, second] = text;
     const exactTitle = (lead, next) => lead?.score === 1 && next?.score !== 1 && lead.ocrConfidence >= 75;
     const namedTitle = textRegion === 'visible-title' && exactTitle(first, second);
-    const namedRules = textRegion === 'visible-rules' && first?.rulesConfirmed;
+    const namedRules = (rulesOnly || textRegion === 'visible-rules') && first?.rulesConfirmed;
     const [art, otherArt] = hashes.top;
     const [rules, otherRules] = hashes.bottom;
     const strongArt = art?.score >= .88 && art.score - Math.max(otherArt?.score || 0, rules?.score || 0) >= .06;
@@ -480,9 +496,11 @@
     reviewCrops.set(result, crop);
     return result;
   }
-  window.rotateCardMatch = (crop, catalog, partial, model) => matchReviewCrop(rotatedCrop(crop, 1), catalog, partial, model);
+  window.rotateCardMatch = (crop, catalog, partial, model) =>
+    matchReviewCrop(rotatedCrop(crop, 1), catalog, partial, model);
+  window.rotateCardPreview = (card, crop, turns) => reviewCrops.set(card, rotatedCrop(crop, turns));
 
-  window.splitVisibleCards = async (frame, box) => {
+  window.splitVisibleCards = async (frame, box, {boardOrientation = false} = {}) => {
     if (!box.quad || box.partial) return [box];
     const quad = window.cardOutline(box, frame.width, frame.height);
     const distance = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
@@ -538,6 +556,7 @@
     const bottom = titleSeams(bright.slice().reverse(), dark.slice().reverse());
     const inverted = bottom.length && (!top.length ||
       Math.abs(bottom.at(-1) - exposed) < Math.abs(top.at(-1) - exposed));
+    if (inverted && boardOrientation && !window.boardCardIsTapped(frame, box)) return [box];
     const titles = inverted ? bottom : top;
     let bands = [];
     let checkRules = false;
@@ -604,9 +623,13 @@
       ...result.candidates.filter(item => item !== art)].slice(0, 5)};
   }
 
-  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns, {quick = false, model, manual = false} = {}) => {
+  window.recognizeCardBox = async (frame, bbox, catalog, ocr, expanded = ocr, explicitTurns,
+    {quick = false, model, manual = false, boardOrientation = false} = {}) => {
     catalog = model?.cards || catalog;
     const readText = ocr && !quick;
+    const automaticBoard = boardOrientation && !bbox.partial && !Number.isInteger(explicitTurns);
+    const [firstTurn, otherTurn] = automaticBoard ? boardCardTurns(frame, bbox).map(turn =>
+      (turn + (bbox.quad && bbox.stackInverted ? 2 : 0)) % 4) : [0, 2];
     const withCrop = (result, crop, turns = 0) => {
       if (ocr) {
         reviewCrops.set(result, crop);
@@ -630,22 +653,26 @@
         const result = await matchPartialCard(crop, catalog, bbox.partial, readText, model);
         return withCrop(result, crop);
       }
-      let primary = await window.matchCard(crop, catalog, readText, false, expanded, model);
-      if (primary.name || !ocr) return withCrop(primary, crop);
-
-      let oriented = crop;
-      const inverted = rotatedCrop(crop, 2);
-      const rotated = await window.matchCardArtwork(inverted, false, Boolean(bbox.stackFace), undefined, model);
-      const rotatedToken = window.matchTokenArtwork(inverted, undefined, model)[0];
-      const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
-      if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + .02) {
-        const result = await window.matchCard(inverted, catalog, readText, false, expanded, model);
-        if (result.name) return withCrop(result, inverted, 2);
-        if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
-          primary = result;
-          oriented = inverted;
+      let turns = firstTurn;
+      let oriented = turns ? rotatedCrop(crop, turns) : crop;
+      let primary = await window.matchCard(oriented, catalog, readText, false, expanded, model);
+      if (primary.name || !ocr && !automaticBoard) return withCrop(primary, oriented, turns);
+      if (otherTurn !== undefined) {
+        const otherCrop = otherTurn ? rotatedCrop(crop, otherTurn) : crop;
+        const rotated = await window.matchCardArtwork(otherCrop, false, Boolean(bbox.stackFace), undefined, model);
+        const rotatedToken = window.matchTokenArtwork(otherCrop, undefined, model)[0];
+        const rotatedScore = Math.max(rotated[0]?.score || 0, rotatedToken?.score >= .74 ? rotatedToken.score : 0);
+        if (rotatedScore >= .71 && rotatedScore > (primary.candidates[0]?.score || 0) + (automaticBoard ? .04 : .02)) {
+          const result = await window.matchCard(otherCrop, catalog, readText, false, expanded, model);
+          if (result.name) return withCrop(result, otherCrop, otherTurn);
+          if (result.candidates[0]?.score >= (primary.candidates[0]?.score || 0)) {
+            primary = result;
+            oriented = otherCrop;
+            turns = otherTurn;
+          }
         }
       }
+      if (!ocr) return primary;
 
       const inner = document.createElement('canvas');
       inner.width = crop.width;
@@ -653,7 +680,6 @@
       inner.getContext('2d').drawImage(oriented, crop.width * .035, crop.height * .03,
         crop.width * .93, crop.height * .94, 0, 0, inner.width, inner.height);
       const alternate = await window.matchCard(inner, catalog, readText, true, expanded, model).catch(() => null);
-      const turns = oriented === inverted ? 2 : 0;
       if (alternate?.name) return withCrop(alternate, manual ? oriented : inner, turns);
       const [lead, runnerUp] = primary.candidates;
       const alternatives = alternate?.candidates || [];

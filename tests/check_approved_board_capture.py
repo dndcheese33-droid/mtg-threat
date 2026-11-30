@@ -15,7 +15,7 @@ from benchmark_board_quads import serve
 
 REPLAY = """() => {
   const replay = window.approvalReplay = {
-    calls: [], reads: [], pending: [], streamCalls: 0, staleDetections: 0,
+    calls: [], reads: [], pending: [], streamCalls: 0, staleDetections: 0, splits: 0,
     resolve(boxes) { this.pending.shift()(boxes); },
   };
   if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => {
@@ -32,7 +32,7 @@ REPLAY = """() => {
     return [];
   };
   window.splitVisibleCards = async (_, box) => {
-    replay.staleDetections++;
+    replay.splits++;
     return [box];
   };
   window.recognizeCardBox = async (frame, box, catalog, ocr, expanded, turns, options) => {
@@ -134,7 +134,7 @@ def simulated_approval(browser, url):
         {"quad": OUTLINES[0]["quad"], "size": [640, 480], "manual": True,
          "partial": None, "visibility": [1, 1, 0, 1], "pixel": [*PIXELS, 255]}
     ]
-    assert page.evaluate("approvalReplay.streamCalls === 0 && approvalReplay.staleDetections === 0")
+    assert page.evaluate("approvalReplay.streamCalls === 0 && approvalReplay.staleDetections === 1 && approvalReplay.splits === 1")
     assert not errors, errors
     page.close()
 
@@ -184,7 +184,7 @@ def full_cards_first(browser, url):
         "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nMoonring Mirror\nCommand Tower\nMind Stone"
     )
     assert page.evaluate("regionReads") == [
-        [.11, "", True], [.52, "", True], [.72, "", True], [.74, "", True], [.12, "visible-rules", True],
+        [.11, "", True], [.52, "", True], [.72, "", True], [.74, "", True], [.12, "attachment-rules", True],
         [.54, "visible-art", True], [.13, "visible-wide", True], [.72, "visible-wide", True],
     ]
     page.get_by_role("button", name="Review Memory Jar", exact=True).tap()
@@ -210,6 +210,97 @@ def real_reader(browser, url, photo):
     page.close()
 
 
+def readiness_piles_and_attachments(browser, url):
+    page = phone_page(browser, url)
+    assert page.evaluate("""() => cardRegion.belowCard({width:640,height:480},
+      [.52,.83,.14,.09], [.47,.64,.20,.19])""")
+    page.evaluate(REPLAY)
+    page.evaluate("""() => {
+      const outline = (x, y, w, h, partial) => ({
+        score: .95, quad: [[x,y], [x+w,y], [x+w,y+h], [x,y+h]], partial,
+      });
+      const box = (x, y, w, h, attrs) =>
+        Object.assign([x,y,w,h], {quad: outline(x,y,w,h).quad}, attrs);
+      window.fixtureOutlines = [
+        outline(.20,.12,.18,.46), outline(.205,.46,.17,.12), // Attachment inside an elongated outline.
+        outline(.52,.10,.15,.28), // Upright land.
+        outline(.47,.66,.20,.19), outline(.72,.66,.20,.19), // Tapped land and creature.
+        outline(.75,.08,.13,.39), // Approved pile.
+      ];
+      window.splitVisibleCards = async (_, region) => region[0] < .74 || region[1] > .20 ? [region] : [
+        box(.75,.08,.13,.15,{partial:'visible-title',stackInverted:false}),
+        box(.75,.23,.13,.24,{stackFace:true,stackInverted:false}),
+      ];
+      window.scanLayout.forBoard = () => region => region.partial === 'attachment-rules' ? 'attached' : '';
+      window.fixtureReads = [];
+      window.recognizeCardBox = async (_, region, catalog, ocr, expanded, turns, options) => {
+        fixtureReads.push({partial: region.partial || '', ocr, section: options.model?.section || '',
+          board: options.boardOrientation, height: region[3]});
+        const name = region.partial === 'attachment-rules' ? 'Lightning Greaves' :
+          region[0] < .30 ? 'Grizzly Bears' : region[1] > .6 ? (region[0] < .6 ? 'Forest' : 'Llanowar Elves') :
+          region[0] < .7 ? 'Plains' : 'Mountain';
+        return {name, candidates:[{name,score:1}]};
+      };
+    }""")
+    page.locator("#outline-photo-file").set_input_files(chart_photo())
+    wait_for_scan(page, 1)
+    page.evaluate("approvalReplay.resolve(fixtureOutlines)")
+    page.locator("#outline-identify").tap()
+    expect(page.get_by_role("button", name="Edit Lightning Greaves", exact=True)).to_be_visible()
+    assert set(page.locator("#cards").input_value().splitlines()) == {
+        "Grizzly Bears", "Plains", "Forest", "Llanowar Elves", "2 × Mountain", "Lightning Greaves",
+    }
+    reads = page.evaluate("fixtureReads")
+    assert abs(reads[0]["height"] - .34) < .001 and reads[0]["board"]
+    assert any(read["partial"] == "visible-title" and read["ocr"] for read in reads)
+    assert any(read["partial"] == "attachment-rules" and read["section"] == "attached" and read["ocr"] for read in reads)
+    expect(page.get_by_role("button", name="Edit Llanowar Elves", exact=True)).to_contain_text("Tapped")
+    page.locator("#analyze").tap()
+    expect(page.locator("#results .threat-stats")).to_contain_text("2 estimated land mana")
+    expect(page.locator("#results .threat-stats")).to_contain_text("1 potential blocker")
+    expect(page.locator("#table-results .threat-stats")).to_contain_text("1 potential blocker")
+    page.close()
+
+
+def board_reads_orientation(browser, url):
+    page = phone_page(browser, url)
+    got = page.evaluate("""async () => {
+      const seen = [];
+      const isUpright = crop => {
+        const ctx = crop.getContext('2d');
+        return ctx.getImageData(crop.width / 2, 4, 1, 1).data[0] > 200;
+      };
+      const candidate = {name: 'Sol Ring', score: .96};
+      window.matchCard = async crop => {
+        const upright = isUpright(crop);
+        seen.push(upright);
+        return {name: upright ? candidate.name : '', candidates: upright ? [candidate] : []};
+      };
+      window.matchCardArtwork = async crop => isUpright(crop) ? [candidate] : [];
+      window.matchTokenArtwork = () => [];
+      const cases = [];
+      for (const side of ['top', 'left', 'right', 'bottom']) {
+        const frame = document.createElement('canvas');
+        const horizontal = ['left','right'].includes(side);
+        frame.width = horizontal ? 140 : 100;
+        frame.height = horizontal ? 100 : 140;
+        const ctx = frame.getContext('2d');
+        ctx.fillStyle = 'red';
+        if (horizontal) ctx.fillRect(side === 'left' ? 0 : 120, 0, 20, 100);
+        else ctx.fillRect(0, side === 'top' ? 0 : 120, 100, 20);
+        seen.length = 0;
+        const box = [0,0,1,1];
+        const result = await recognizeCardBox(frame, box, [], false, false, undefined, {boardOrientation:true});
+        cases.push([result.name, boardCardIsTapped(frame, box), [...seen]]);
+      }
+      return cases;
+    }""")
+    assert got == [
+        ["Sol Ring", False, [True]], ["Sol Ring", True, [True]], ["Sol Ring", True, [False, True]], ["", False, [False]],
+    ], got
+    page.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reader-photo", type=Path, help="Board photo with one Sol Ring for a real ID replay")
@@ -219,6 +310,8 @@ def main():
         try:
             simulated_approval(browser, url + "/index.html")
             full_cards_first(browser, url + "/index.html")
+            readiness_piles_and_attachments(browser, url + "/index.html")
+            board_reads_orientation(browser, url + "/index.html")
             print("One-pass photo capture, cutoff, retake, removal and exact-crop handoff verified.", flush=True)
             if args.reader_photo:
                 for page_url in [url + "/index.html", (ROOT / "web/index.html").as_uri()]:

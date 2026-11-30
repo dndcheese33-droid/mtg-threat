@@ -59,7 +59,7 @@ def main():
             capture = page.locator(".captured-card")
             preview = capture.get_by_label("Captured card preview")
             preview.wait_for()
-            discard = capture.get_by_role("button", name="Not a card", exact=True)
+            discard = capture.get_by_role("button", name="Not my card", exact=True)
             adjust = capture.get_by_role("button", name="Adjust edges", exact=True)
             assert preview.bounding_box()["y"] < discard.bounding_box()["y"] < adjust.bounding_box()["y"]
             discard.click()

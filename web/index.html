@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v0a2bff26</title>
+  <title>iTyrant · v3a445235</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -36,7 +36,14 @@
     .site-header { display: flex; align-items: center; gap: .75rem; padding: .25rem 0 .5rem; }
     .site-header h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
     .site-header p { margin: .15rem 0 0; font-size: .95rem; }
-    .site-header .site-quote { margin-top: .35rem; color: var(--muted); font-size: .8rem; font-style: italic; }
+    .site-heading { flex: 1; min-width: 0; }
+    .site-header .site-quote { margin: .25rem 0 0; color: var(--muted); font-size: .68rem;
+      font-style: italic; line-height: 1.2; text-align: right; }
+    .site-quote span { display: block; }
+    @media (min-width: 640px) {
+      .site-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; }
+      .site-header .site-quote { margin: 0; }
+    }
     .site-version { font: 500 .72rem ui-monospace, monospace; color: var(--muted); letter-spacing: 0; }
     .site-mark { flex: none; width: 3rem; height: 3rem; object-fit: contain; padding: .2rem; border-radius: 50%; background: #eadcc0; }
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 1.1rem 0 .6rem; }
@@ -114,6 +121,8 @@
     #manual-crop-dialog { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh;
       max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
       background: var(--bg); color: var(--text); }
+    .crop-editor-open, #manual-crop-dialog, #manual-crop, #manual-crop button {
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     #manual-crop-dialog[open] { display: grid;
       grid-template: "heading" auto "photo" minmax(0, 1fr) "tools" auto / minmax(0, 1fr); }
     .crop-heading, .crop-tools { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
@@ -124,7 +133,8 @@
     .crop-heading h2 { margin: 0; font-size: 1.25rem; }
     #crop-best-guess { margin: .2rem 0 0; color: var(--focus); font-size: .9rem; overflow-wrap: anywhere; }
     .crop-workspace { grid-area: photo; display: grid; place-items: center; min-width: 0; min-height: 0;
-      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); container-type: size; background: #080c0a; }
+      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); container-type: size; background: #080c0a;
+      touch-action: none; }
     #manual-crop-viewport { --frame-aspect: var(--crop-frame-aspect, 1);
       position: relative; width: min(100%, calc(55vh * var(--frame-aspect)));
       width: min(100%, calc(100cqh * var(--frame-aspect))); aspect-ratio: var(--frame-aspect); overflow: hidden; }
@@ -258,9 +268,13 @@
     .captured-card-preview { position: relative; aspect-ratio: var(--card-preview-ratio);
       border-radius: 5px; background: #080c0a; overflow: hidden; }
     .captured-card-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%;
-      margin: 0; max-height: none; object-fit: contain; }
+      margin: 0; max-height: none; object-fit: fill; }
+    .captured-card-preview[data-part] canvas { height: 50%; object-fit: contain; object-position: top; }
+    .captured-card-preview[data-part="bottom"] canvas { top: 50%; object-position: bottom; }
     .comparison-actions { display: grid; gap: .4rem; margin-top: .4rem; }
     #suggestions .comparison-actions button { margin: 0; padding: .35rem .45rem; overflow-wrap: anywhere; }
+    .comparison-actions .rotate-card { display: grid; place-items: center; width: 2.75rem; }
+    .comparison-actions .tap-card[aria-pressed="true"] { border-color: var(--focus); }
     .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--comparison-gap); }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
@@ -445,10 +459,12 @@
 <body>
   <header class="site-header">
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
-    <div>
-      <h1>iTyrant <span class="site-version">v0a2bff26</span></h1>
-      <p>Scan a board to spot combos and decide what to answer.</p>
-      <p class="site-quote">"Evil is in the Eye of the Beholder." <span style="white-space: nowrap">- David Mitchell</span></p>
+    <div class="site-heading">
+      <div>
+        <h1>iTyrant <span class="site-version">v3a445235</span></h1>
+        <p>Scan a board to spot combos and decide what to answer.</p>
+      </div>
+      <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
     </div>
   </header>
   <div class="player-bar">
@@ -935,9 +951,8 @@
         $('status').textContent = detections.length === 1 ? '1 outline found.' : `${detections.length} outlines found.`;
         return;
       }
-      const {frame, boxes} = window.orientBoardFrame(input, detections);
-      if (frame !== input || canvas.style.display !== 'block') showFrozen(frame);
-      await showBoardMatches(frame, boxes, current, zone);
+      if (canvas.style.display !== 'block') showFrozen(input);
+      await showBoardMatches(input, detections, current, zone);
     }
     function sampleCameraFrame(maxSide = 1920) {
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) return null;
@@ -979,12 +994,12 @@
     }
     function scanRowsSnapshot() {
       return ['battlefield', 'graveyard'].flatMap(zone => matchingScanRows(zone)
-        .filter(({row, index}) => index >= 0 && (row.provisional || row.tokenId || row.counters.size))
+        .filter(({row, index}) => index >= 0 && (row.provisional || row.tokenId || row.counters.size || row.tapped !== undefined))
         .map(({row, index}) => ({...row, index, counters: [...row.counters.values()]})));
     }
     function scanRow(card, choice, line, index) {
       return {line, index, zone: cardZone(card), name: choice.name, tokenId: choice.tokenId || '',
-        provisional: !card.name, counters: card.counters};
+        provisional: !card.name, counters: card.counters, tapped: partialSelection(card) ? undefined : card.tapped};
     }
     function writeScanNames(cards, includeGuesses, zone = 'battlefield') {
       resetPreparedScanFile();
@@ -1321,7 +1336,7 @@
       }
       return button;
     }
-    function compareCards(crop, choices, rotate, adjust, skip, linkedCloseup) {
+    function compareCards(crop, choices, actions, linkedCloseup, previewPart) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
@@ -1330,10 +1345,8 @@
       caption.textContent = linkedCloseup ? 'Linked close-up' : 'Captured card';
       const preview = document.createElement('div');
       preview.className = 'captured-card-preview';
+      if (previewPart) preview.dataset.part = previewPart;
       captured.append(caption, preview);
-      const actions = document.createElement('div');
-      actions.className = 'comparison-actions';
-      actions.append(adjust, rotate, skip);
       captured.append(actions);
       const guesses = document.createElement('div');
       guesses.className = 'comparison-guesses';
@@ -1347,7 +1360,8 @@
         preview.append(image);
       }).catch(() => {
         preview.remove();
-        rotate.remove();
+        actions.querySelector('.rotate-card')?.remove();
+        actions.querySelector('.tap-card')?.remove();
         caption.textContent = 'Captured card preview unavailable';
       });
       return comparison;
@@ -2009,8 +2023,7 @@
           plane: $('plane-recovery').checked, hybrid: $('hybrid-recovery').checked})
           .catch(() => window.detectCardBoxes(frame, {current}));
         if (!current()) return;
-        const oriented = window.orientBoardFrame(frame, detections);
-        const review = await readBoardMatches(oriented.frame, oriented.boxes, current, session.zone, {quick: true});
+        const review = await readBoardMatches(frame, detections, current, session.zone, {quick: true});
         if (!review || !current()) return;
         review.guided = true;
         const steps = window.boardGuide.targets(review.cards);
@@ -2043,6 +2056,7 @@
       card.closeup.initial = {...card.initial, selection: window.scanTrainingVideo.boxRecord(card.closeup.box)};
       card.box = box;
       card.linkedCloseup = true;
+      card.tapped = existing?.tapped ?? boardTapState(guide.review.frame, box, cardZone(card));
       if (existing) {
         const index = guide.review.cards.indexOf(existing);
         const region = guide.review.regions.find(item => item.owner === index && item.box === existing.box);
@@ -2086,7 +2100,8 @@
         if (box.partial === 'visible-art') continue;
         const fallback = closeup ? closeup.fallback : card.fallbackBox;
         try {
-          const whole = await recognizeSection(frame, box, textCatalog, section);
+          const whole = await recognizeSection(frame, box, textCatalog, section,
+            {boardOrientation: !closeup && cardZone(card) === 'battlefield'});
           if (!readNext(card) || section !== card.scanSection) continue;
           const strip = !whole.name && fallback ? await recognizeSection(frame, fallback, textCatalog, section) : null;
           if (!readNext(card) || section !== card.scanSection) continue;
@@ -2395,17 +2410,27 @@
       if (result.stackLand && !allowed({name: result.stackLand})) delete result.stackLand;
       return result;
     }
-    async function recognizeSection(frame, box, textCatalog, section, {quick = false, turns, ocr = true, manual = false} = {}) {
+    async function recognizeSection(frame, box, textCatalog, section,
+      {quick = false, turns, ocr = true, manual = false, boardOrientation = false} = {}) {
       const model = section ? window.scanLayout.gallery(section) : undefined;
       if (section && !model) return {name: '', candidates: []};
-      const result = await window.recognizeCardBox(frame, box, textCatalog, ocr, ocr && !quick, turns, {quick, model, manual})
+      const result = await window.recognizeCardBox(frame, box, textCatalog, ocr, ocr && !quick, turns,
+        {quick, model, manual, boardOrientation})
         .catch(() => ({name: '', candidates: []}));
       return applyScanSection(result, model);
     }
-    async function readScanCard(frame, box, turns, zone, quick = false, section, {manual = false} = {}) {
+    function boardTapState(frame, box, zone) {
+      if (zone === 'battlefield' && !box.partial && window.cardRegion.looksWhole(frame, box))
+        return window.boardCardIsTapped(frame, box);
+    }
+    async function readScanCard(frame, box, turns, zone, quick = false, section,
+      {manual = false, boardOrientation = false} = {}) {
       if (zone === 'graveyard') section = 'graveyard';
-      const result = await recognizeSection(frame, box, catalog, section, {quick, turns, manual});
-      return scanResult(result, box, turns, zone, section);
+      if (box.partial === 'attachment-rules' || box.partial === 'visible-title' && 'stackInverted' in box) quick = false;
+      const result = await recognizeSection(frame, box, catalog, section, {quick, turns, manual, boardOrientation});
+      const card = scanResult(result, box, turns, zone, section);
+      if (boardOrientation) card.tapped = boardTapState(frame, box, zone);
+      return card;
     }
     function scanResult(result, box, turns, zone, scanSection) {
       return Object.assign(result, {guess: result.name ? '' : bestGuess(result),
@@ -2421,8 +2446,9 @@
       if (zone !== 'battlefield' || !box.quad || section && !battlefieldSections.includes(section) ||
           prior && (!section || prior.name)) return null;
       try {
-        const crop = await window.cardReviewCrop({}, frame, box);
-        const {candidates: [lead, next]} = await window.matchCard(crop, catalog, false, false, false);
+        const {candidates: [lead, next]} = boardTapState(frame, box, zone) ?
+          await recognizeSection(frame, box, catalog, undefined, {ocr: false, boardOrientation: true}) :
+          await window.matchCard(await window.cardReviewCrop({}, frame, box), catalog, false, false, false);
         const art = lead?.art ?? lead?.score ?? 0;
         const baseline = prior?.candidates[0]?.score || 0;
         const minimumArt = prior ? .74 : .76;
@@ -2436,13 +2462,14 @@
         if (!corrected || prior && corrected === section) return null;
         // An inferred row or partial crop can be wrong on an angled, mixed board.
         // The other gallery must agree with the whole-card artwork.
-        const result = await recognizeSection(frame, box, catalog, corrected, {quick});
+        const result = await readScanCard(frame, box, undefined, zone, quick, corrected, {boardOrientation: true});
         const first = result.candidates[0];
         if (!first || first.name !== lead.name || first.tokenId !== lead.tokenId || first.score < .65 ||
             result.name && (result.name !== lead.name || result.tokenId !== lead.tokenId)) return null;
         // A narrower gallery can improve a suggestion before the evidence is strong enough to name it.
-        if (art < .76 && first.score < .80) Object.assign(result, {name: '', tokenId: undefined, tokenTypes: undefined});
-        return scanResult(result, box, undefined, zone, corrected);
+        if (art < .76 && first.score < .80)
+          Object.assign(result, {name: '', tokenId: undefined, tokenTypes: undefined, guess: bestGuess(result)});
+        return result;
       } catch (_) { return null; }
     }
     function wideScanBox(frame, box, layout = window.cropRegionLayout(frame, box)) {
@@ -2450,7 +2477,8 @@
     }
     async function readFullCard(frame, box, zone, quick, sectionFor, approved = false) {
       const section = sectionFor(box);
-      const scoped = await readScanCard(frame, box, undefined, zone, quick, section, {manual: approved});
+      const scoped = await readScanCard(frame, box, undefined, zone, quick, section,
+        {manual: approved, boardOrientation: zone === 'battlefield'});
       return approved || box.stackFace ? scoped : await readWholeArtwork(frame, box, zone, quick, section, scoped) || scoped;
     }
     function preferWideResult(full, partial) {
@@ -2484,7 +2512,8 @@
       for (const whole of window.cardRegion.expand(frame, partialBox).slice(0, 3)) {
         if (adjacent.some(other => other !== box && window.cardRegion.looksWhole(frame, other) && window.boardGuide.iou(whole, other) > .68)) continue;
         const scanSection = section(whole) || partialSection;
-        const result = await recognizeSection(frame, whole, catalog, scanSection, {ocr: false});
+        const result = await recognizeSection(frame, whole, catalog, scanSection,
+          {ocr: false, boardOrientation: zone === 'battlefield'});
         expanded.push({whole, result, scanSection});
       }
       const strong = expanded.filter(({result}) => result.name && result.candidates[0]?.art >= .83 &&
@@ -2493,7 +2522,9 @@
       const supported = strong || expanded.find(({whole}) => whole.borderScore >= .90);
       if (!supported) return read(partialBox);
       const full = strong || quick ? scanResult(supported.result, supported.whole, undefined, zone, supported.scanSection) :
-        await readScanCard(frame, supported.whole, undefined, zone, false, supported.scanSection);
+        await readScanCard(frame, supported.whole, undefined, zone, false, supported.scanSection,
+          {boardOrientation: zone === 'battlefield'});
+      full.tapped = boardTapState(frame, supported.whole, zone);
       if (full.name || quick) return Object.assign(full, {fallbackBox: partialBox});
       const partial = await read(partialBox);
       if (!partial.name && !partial.guess) return Object.assign(full, {fallbackBox: partialBox});
@@ -2503,7 +2534,8 @@
     const partialSelection = card => card.box.partial || (!card.geometryReviewed && card.initial?.selection?.partial);
     const confirmedFull = card => card.name && !card.skipped && !partialSelection(card);
     const containedBy = (box, zone, card) =>
-      confirmedFull(card) && cardZone(card) === zone && window.cardRegion.mostlyWithin(box, card.box);
+      box.partial !== 'attachment-rules' && confirmedFull(card) && cardZone(card) === zone &&
+      window.cardRegion.mostlyWithin(box, card.box);
     const canSkipPartial = card => !card.skipped && !card.humanReviewed && !card.geometryReviewed && partialSelection(card);
     function skipPartial(card) {
       card.name = card.guess = '';
@@ -2516,18 +2548,62 @@
         if (canSkipPartial(card) && containedBy(card.fallbackBox || card.box, cardZone(card), full)) skipPartial(card);
       }
     }
+    async function recoverApprovedPiles(frame, groups, current, boardOrientation) {
+      const geometry = window.cardRegion;
+      const fronts = groups.filter(group => group.length === 1 && !group[0].partial &&
+        geometry.looksWhole(frame, group[0])).map(([box]) => box);
+      if (!fronts.length) return groups;
+      const area = window.boardGuide.area;
+      const recovered = new Map();
+      // The approved outline can follow the visible front card rather than the
+      // outside edge of its pile. Look for title seams only on contours containing that front.
+      for (const candidate of await window.detectCardBoxes(frame, {current}).catch(() => [])) {
+        if (!current()) break;
+        const options = fronts.filter(front => !recovered.has(front) && area(candidate) > 1.08 * area(front) &&
+          geometry.mostlyWithin(front, candidate));
+        if (!options.length) continue;
+        const pile = await window.splitVisibleCards(frame, candidate, {boardOrientation}).catch(() => []);
+        const front = pile.find(box => box.stackFace);
+        if (!front) continue;
+        const overlap = options.find(box => window.boardGuide.iou(box, front) >= .70);
+        if (overlap) recovered.set(overlap, pile);
+      }
+      return groups.map(group => recovered.get(group[0]) || group);
+    }
     async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false, approved = false} = {}) {
-      let groups;
-      if (approved) {
-        groups = detections.map(box => [box]);
-      } else {
-        const refine = window.cardRegion.lowerCorners(frame);
-        groups = await Promise.all(detections.map(async box => {
-          const regions = await window.splitVisibleCards(frame, box).catch(() => [box]);
-          return regions.length === 1 ? [refine(regions[0])] : regions;
+      const geometry = window.cardRegion;
+      const refine = approved ? null : geometry.lowerCorners(frame);
+      const isStrip = box => geometry.isWide(frame, box) &&
+        (box.partial ? box.partial !== 'visible-title' : !geometry.looksWhole(frame, box));
+      const strips = zone === 'battlefield' ? detections.filter(isStrip) : [];
+      let groups = await Promise.all(detections.map(async box => {
+        if (!box.partial && !geometry.isWide(frame, box)) {
+          for (const strip of strips) {
+            const host = geometry.cropAboveAttachment(frame, box, strip);
+            if (host) return detections.some(other => other !== box && !other.partial &&
+              geometry.looksWhole(frame, other) && window.boardGuide.iou(host, other) >= .68) ? [] : [host];
+          }
+        }
+        const regions = await window.splitVisibleCards(frame, box, {boardOrientation: zone === 'battlefield'})
+          .catch(() => [box]);
+        return refine && regions.length === 1 ? [refine(regions[0])] : regions;
+      }));
+      if (!current()) return;
+      if (approved) groups = await recoverApprovedPiles(frame, groups, current, zone === 'battlefield');
+      if (!current()) return;
+      if (zone === 'battlefield') {
+        const regions = groups.flat();
+        const hosts = regions.filter(box => !box.partial && geometry.looksWhole(frame, box));
+        const attachments = new Set(regions.filter(box => isStrip(box) &&
+          hosts.some(host => geometry.belowCard(frame, box, host))));
+        const kept = [];
+        groups = groups.map(group => group.flatMap(box => {
+          if (!attachments.has(box)) return [box];
+          if (kept.some(other => window.boardGuide.iou(box, other) >= .68)) return [];
+          kept.push(box);
+          return [Object.assign([...box], box, {partial: 'attachment-rules'})];
         }));
       }
-      if (!current()) return;
       const sectionFor = window.scanLayout.forBoard(frame, groups);
       const boxes = groups.flat();
       const cards = [], regions = [];
@@ -2590,7 +2666,7 @@
         }
       }
       if (!current()) return;
-      return {frame, cards, regions, zone, sectionFor};
+      return {frame, cards, regions, zone, sectionFor, boardPhoto: true};
     }
     async function showBoardMatches(frame, detections, current, zone, {approved = false} = {}) {
       const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved});
@@ -2615,8 +2691,7 @@
         const boxes = await detectPhoto(frame, current, frame === sharpest).catch(() => []);
         if (!current()) return true;
         if (!boxes.length) continue;
-        const oriented = window.orientBoardFrame(frame, boxes);
-        const review = await readBoardMatches(oriented.frame, oriented.boxes, current, zone);
+        const review = await readBoardMatches(frame, boxes, current, zone);
         if (review?.cards.length && (!hasTinyCloseupBox(frame, boxes) || review.cards.some(card => card.name))) {
           samples.push(review);
         }
@@ -2669,7 +2744,7 @@
           const index = owners.get(sample.cards[owner]);
           return index === undefined ? [] : [{box, owner: index}];
         });
-        next.push({frame: sample.frame, cards, regions, zone, sectionFor: sample.sectionFor});
+        next.push({...sample, cards, regions});
       }
       const retained = new Set(next.map(review => review.frame));
       for (const frame of frames) {
@@ -2953,7 +3028,7 @@
           remove.onclick = () => dismissCard(itemReview, index);
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = withQuantity(name, card.quantity) + zoneLabel;
+          button.textContent = withQuantity(name, card.quantity) + zoneLabel + (card.tapped ? ' · Tapped' : '');
           button.setAttribute('aria-label', `Edit ${name}${zoneLabel}`);
           button.onclick = () => openEntry(itemReview, index);
           item.append(button, remove);
@@ -3047,7 +3122,8 @@
         };
         const adjustedSection = box => cardZone(card) === 'graveyard' ? 'graveyard' :
           (source === frame ? review.sectionFor?.(box) : '') || card.scanSection;
-        const editorTurns = card.rotationEdited ? (4 + card.cropTurns - canonicalTurns(sourceBox, source)) % 4 : undefined;
+        const editorTurns = Number.isInteger(card.cropTurns) && (card.rotationEdited || card.tapped) ?
+          (4 + card.cropTurns - canonicalTurns(sourceBox, source)) % 4 : undefined;
         // A changed quad can have a different canonical top edge.
         const adjustedTurnsFor = (box, viewTurns) => turnsFor(box, viewTurns ?? editorTurns, source);
         adjust.onclick = () => manualCrop.edit(sourceBox, async updated => {
@@ -3071,7 +3147,10 @@
           if (updated.name) updated.guess = '';
           Object.assign(updated, {quantity: card.quantity, counters: card.counters, pileTitles: card.pileTitles,
             initial: card.initial, humanReviewed: card.humanReviewed && updated.name === card.name,
-            geometryReviewed: true, autoGraveyard: card.autoGraveyard});
+            geometryReviewed: true, autoGraveyard: card.autoGraveyard, tapEdited: card.tapEdited});
+          if (card.tapEdited) updated.tapped = card.tapped;
+          else if (review.boardPhoto && !partialSelection(updated))
+            updated.tapped = boardTapState(frame, updated.box, cardZone(updated));
           const row = scanBoardRows.get(card.box);
           if (row) {
             scanBoardRows.delete(card.box);
@@ -3095,10 +3174,17 @@
         const rotate = document.createElement('button');
         rotate.type = 'button';
         rotate.className = 'rotate-card';
-        rotate.textContent = 'Rotate and rematch';
+        rotate.setAttribute('aria-label', 'Rotate and rematch');
+        rotate.title = 'Rotate and rematch';
+        rotate.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8.4 8.4 0 1 0-2.8 6.3M21 6v6h-6"/></svg>';
+        const tap = document.createElement('button');
+        tap.type = 'button';
+        tap.className = 'tap-card';
+        tap.textContent = `Card is: ${card.tapped ? 'Tapped' : 'Untapped'}`;
+        tap.setAttribute('aria-pressed', String(Boolean(card.tapped)));
         rotate.onclick = async () => {
-          rotate.disabled = true;
-          rotate.textContent = 'Rematching…';
+          rotate.disabled = tap.disabled = true;
+          $('status').textContent = 'Rematching this card…';
           try {
             const section = cardZone(card) === 'graveyard' ? 'graveyard' : card.scanSection;
             const model = section && window.scanLayout.gallery(section);
@@ -3106,13 +3192,14 @@
             const result = applyScanSection(await window.rotateCardMatch(await crop, catalog, cropPartial, model), model);
             if (!current() || !panel.contains(rotate)) return;
             if (card.humanReviewed && window.scanLayout.manualOnly(card.name)) {
-              Object.assign(result, {name: card.name, tokenId: undefined, tokenTypes: undefined});
+              Object.assign(result, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
             }
             cards[index] = Object.assign(result, {guess: result.name ? '' : bestGuess(result),
               quantity: card.quantity, counters: card.counters, box: card.box, zone: card.zone, pileTitles: card.pileTitles,
               initial: card.initial, humanReviewed: card.humanReviewed && result.name === card.name,
               scanSection: card.scanSection, autoGraveyard: card.autoGraveyard,
               geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup, closeup: card.closeup,
+              tapped: card.tapped, tapEdited: card.tapEdited,
               cropTurns: ((card.cropTurns || 0) + 1) % 4});
             suppressContainedPartials(review, cards[index]);
             syncNames(cards[index]);
@@ -3121,17 +3208,32 @@
           } catch (_) {
             if (current() && panel.contains(rotate)) {
               $('status').textContent = 'Could not rematch this card. Try again or enter its name.';
-              rotate.textContent = 'Rotate and rematch';
-              rotate.disabled = false;
+              rotate.disabled = tap.disabled = false;
             }
           }
+        };
+        tap.onclick = async () => {
+          const image = await crop.catch(() => null);
+          if (!image || !current() || !panel.contains(tap)) return;
+          const turn = card.tapped ? -1 : 1;
+          window.rotateCardPreview(card, image, turn);
+          Object.assign(card, {tapped: !card.tapped, tapEdited: true, rotationEdited: true,
+            cropTurns: ((card.cropTurns || 0) + turn + 4) % 4});
+          syncNames(card);
+          renderReview();
+          panel.querySelector('.tap-card')?.focus({preventScroll: true});
         };
         const skip = document.createElement('button');
         skip.type = 'button';
         skip.className = 'discard-crop';
-        skip.textContent = 'Not a card';
+        skip.textContent = 'Not my card';
         skip.onclick = () => dismissCard(review, index, true);
-        panel.append(compareCards(crop, choices, rotate, adjust, skip, card.linkedCloseup));
+        const actions = document.createElement('div');
+        actions.className = 'comparison-actions';
+        actions.append(adjust, rotate, tap, skip);
+        const region = card.candidates[0]?.region || partial;
+        const previewPart = partial && (['visible-rules', 'attachment-rules'].includes(region) ? 'bottom' : 'top');
+        panel.append(compareCards(crop, choices, actions, card.linkedCloseup, previewPart));
         if (card.autoGraveyard) {
           const move = document.createElement('button');
           move.type = 'button';
@@ -3141,7 +3243,8 @@
               const {name, guess} = item;
               item.name = item.guess = '';
               updateScanName(item);
-              Object.assign(item, {name, guess, zone: 'battlefield', scanSection: '', autoGraveyard: null});
+              Object.assign(item, {name, guess, zone: 'battlefield', scanSection: '', autoGraveyard: null,
+                tapped: review.boardPhoto ? boardTapState(frame, item.box, 'battlefield') : undefined});
               syncNames(item);
             }
             openCard(index);
@@ -3198,6 +3301,7 @@
         if (!current()) return;
         card.initial = null;
         card.geometryReviewed = true;
+        if (review.boardPhoto) card.tapped = boardTapState(frame, card.box, cardZone(card));
         const owner = cards.length;
         cards.push(card);
         regions.push({box: card.box, owner});
@@ -3343,7 +3447,7 @@
           if (!source || !active()) return;
           for (const box of tracked.available) tracker.markCaptured(box, frame);
           const {cards, regions} = review;
-          next.push({source, cards, regions, zone, timestamp: sample.timestamp});
+          next.push({source, cards, regions, zone, boardPhoto: true, timestamp: sample.timestamp});
         });
       } catch (_) { failure = !controller.signal.aborted; }
       if (!current()) return;
@@ -3485,6 +3589,17 @@
         if (count) entries.push([tokenForName(name).types, count]);
       }
       return entries;
+    }
+    function boardReadiness(scanRows) {
+      const readiness = {};
+      for (const row of scanRows) {
+        if (row.provisional || row.tapped === undefined) continue;
+        const types = row.tokenId ? tokensById.get(row.tokenId)?.types : window.MTG_VALUE_CARDS?.[row.name]?.[0];
+        // Only the visible card shows its orientation, even when a pile has more copies.
+        if (types?.includes('land')) readiness.untappedLands = (readiness.untappedLands || 0) + Number(!row.tapped);
+        if (types?.includes('creature')) readiness.blockers = (readiness.blockers || 0) + Number(!row.tapped);
+      }
+      return readiness;
     }
     const analyze = async counts => {
       if (!index) return {complete: [], near: [], roles: [], warnings: [], note: 'Precomputed combo index is unavailable.'};
@@ -3776,6 +3891,8 @@
         `${combo.complete.length} assembled`, `${combo.near.length} close`, `stax ${staxScore}/10`,
         `bracket ${bracket.estimate.replace(/ \(visible signals\)$/, '')}`, `${total} card${total === 1 ? '' : 's'}`,
       ];
+      const readiness = boardReadiness(scanRows);
+      stats.push(...ui.readinessStats(readiness));
       $('results').classList.remove('results-empty');
       $('results').replaceChildren(window.iTyrantUI.threatHero(
         {complete: combo.complete, near: combo.near}, {explanation, alerts, stats, commanderLine}));
@@ -3783,7 +3900,7 @@
       const publicCombos = rows => rows.map(({identity, ...combo}) => combo);
       window.publishTableBoard({names, commander, commanderInferred: Boolean(commander && !manual),
         hand, complete: publicCombos(combo.complete), near: publicCombos(combo.near),
-        stax: staxScore, value: value.percent});
+        stax: staxScore, value: value.percent, readiness});
       document.dispatchEvent(new CustomEvent('ityrant:analyzed', {detail: run.snapshot}));
     }
     function suggestNames(value) {

@@ -335,7 +335,7 @@ with sync_playwright() as p:
             if option.count():
                 option.click()
                 break
-            skip = real.get_by_role("button", name="Not a card", exact=True)
+            skip = real.get_by_role("button", name="Not my card", exact=True)
             if not skip.count():
                 break
             skip.click()
@@ -466,7 +466,7 @@ with sync_playwright() as p:
     assert guess_page.evaluate("window.rematched") == [[504, 360, True], [360, 504, True]]
     assert_scan_label("Best guess: Sol Ring")
     assert guess_page.get_by_role("button", name="Use typed name", exact=True).count() == 0
-    assert guess_page.get_by_role("button", name="Not a card", exact=True).is_visible()
+    assert guess_page.get_by_role("button", name="Not my card", exact=True).is_visible()
     manual_name.fill("Arcane Sign")
     search_suggestions = guess_page.get_by_role("listbox", name="Card name suggestions", exact=True)
     assert guess_page.get_by_role("heading", name="Best guess: Sol Ring", exact=True).is_visible()

@@ -273,6 +273,15 @@ def check_adjust(browser):
     assert dialog.is_hidden()
     assert adjust.evaluate("button => document.activeElement === button")
     page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    captured = page.locator(".captured-card-preview canvas")
+    captured.wait_for()
+    width = captured.evaluate("canvas => canvas.width")
+    height = captured.evaluate("canvas => canvas.height")
+    assert captured.evaluate("canvas => getComputedStyle(canvas).objectFit") == "fill"
+    page.get_by_role("button", name="Card is: Untapped", exact=True).tap()
+    page.get_by_role("button", name="Card is: Tapped", exact=True).wait_for()
+    assert captured.evaluate("canvas => [canvas.width, canvas.height]") == [height, width]
+    assert board.input_value() == "2 × Arcane Signet"
     page.close()
 
 
@@ -291,6 +300,9 @@ def check_crop_gestures(browser):
     original_size = original_photo.bounding_box()
     page.get_by_role("button", name="Adjust edges", exact=True).click()
     layer = page.get_by_role("group", name="Card corners")
+    assert layer.evaluate("""element => getComputedStyle(element).userSelect === 'none' &&
+      !element.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true})) &&
+      window.getSelection().isCollapsed""")
     layer.scroll_into_view_if_needed()
     frame = layer.bounding_box()
     handles = layer.get_by_role("button")
@@ -495,9 +507,14 @@ def check_rules_submit(browser):
     assert guess.get_attribute("aria-description") == "Likely matched region: rules text"
     assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
-    assert page.locator(".captured-card .comparison-actions button").all_inner_texts() == [
-        "Adjust edges", "Rotate and rematch", "Not a card",
-    ]
+    actions = page.locator(".captured-card .comparison-actions")
+    for label in ("Adjust edges", "Rotate and rematch", "Card is: Untapped", "Not my card"):
+        assert actions.get_by_role("button", name=label, exact=True).is_visible()
+    preview = page.locator(".captured-card-preview")
+    assert preview.get_attribute("data-part") == "bottom"
+    capture = preview.locator("canvas")
+    capture.wait_for()
+    assert abs(capture.bounding_box()["height"] * 2 - preview.bounding_box()["height"]) < 1
     page.close()
 
 
@@ -718,7 +735,7 @@ def check_pending_upload(browser):
     pending.press("Enter")
     page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-    page.get_by_role("button", name="Not a card", exact=True).tap()
+    page.get_by_role("button", name="Not my card", exact=True).tap()
     pending.wait_for(state="hidden")
     assert page.locator("#cards").input_value() == "Sol Ring"
     undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
@@ -778,7 +795,7 @@ def check_scan_summary(browser):
     page.get_by_role("button", name="Increase quantity").tap()
     unknown = page.get_by_role("button", name="Review unidentified card 2", exact=True)
     unknown.tap()
-    page.get_by_role("button", name="Not a card", exact=True).tap()
+    page.get_by_role("button", name="Not my card", exact=True).tap()
     undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
     assert undo.is_visible()
 

@@ -416,8 +416,16 @@
     return item;
   }
 
+  function readinessStats({untappedLands, blockers} = {}) {
+    const stats = [];
+    if (untappedLands !== undefined) stats.push(`${untappedLands} estimated land mana`);
+    if (blockers !== undefined) stats.push(`${blockers} potential blocker${blockers === 1 ? '' : 's'}`);
+    return stats;
+  }
+
   window.iTyrantUI = {
     imageUrl, cardThumb, viewCard, threatLevel, levelChip, comboGroup, threatHero, seatCard, finishingCombo, boardExplanations,
+    readinessStats,
   };
 
   // ---- Current board ------------------------------------------------------

@@ -393,7 +393,7 @@ def video(browser, record=False):
     page.get_by_role("button", name="Rotate and rematch", exact=True).click()
     page.get_by_role("button", name="Command Tower", exact=True).click()
     expect(heading).to_have_text("Best guess: Island")
-    page.get_by_role("button", name="Not a card", exact=True).click()
+    page.get_by_role("button", name="Not my card", exact=True).click()
     with page.expect_download() as pending:
         page.get_by_role("button", name="Download training data", exact=True).click()
     export = pending.value.path()
