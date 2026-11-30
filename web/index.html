@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v8e590b39</title>
+  <title>iTyrant · v0a2bff26</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -36,6 +36,7 @@
     .site-header { display: flex; align-items: center; gap: .75rem; padding: .25rem 0 .5rem; }
     .site-header h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
     .site-header p { margin: .15rem 0 0; font-size: .95rem; }
+    .site-header .site-quote { margin-top: .35rem; color: var(--muted); font-size: .8rem; font-style: italic; }
     .site-version { font: 500 .72rem ui-monospace, monospace; color: var(--muted); letter-spacing: 0; }
     .site-mark { flex: none; width: 3rem; height: 3rem; object-fit: contain; padding: .2rem; border-radius: 50%; background: #eadcc0; }
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 1.1rem 0 .6rem; }
@@ -130,10 +131,9 @@
     .crop-tools { grid-area: tools; display: grid; gap: .5rem; min-width: 0; padding-top: .55rem;
       padding-bottom: max(.65rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
     .crop-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .85rem; }
-    #manual-crop-zoom, .crop-angle { display: flex; align-items: center; gap: .35rem; }
+    #manual-crop-zoom { display: flex; align-items: center; gap: .35rem; }
     #manual-crop-zoom button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; }
     #manual-crop-zoom button[aria-disabled="true"] { opacity: .5; cursor: default; }
-    .crop-angle button { min-width: 2.75rem; padding: .3rem .5rem; font-variant-numeric: tabular-nums; }
     #manual-crop-help { margin: 0; }
     #manual-crop-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .4rem; }
     #manual-crop-actions button { padding: .35rem .5rem; }
@@ -259,8 +259,8 @@
       border-radius: 5px; background: #080c0a; overflow: hidden; }
     .captured-card-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%;
       margin: 0; max-height: none; object-fit: contain; }
-    .comparison-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; }
-    .comparison-actions button { padding: .35rem .6rem; }
+    .comparison-actions { display: grid; gap: .4rem; margin-top: .4rem; }
+    #suggestions .comparison-actions button { margin: 0; padding: .35rem .45rem; overflow-wrap: anywhere; }
     .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--comparison-gap); }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
@@ -270,6 +270,10 @@
     .card-choice:hover .guess-name { background: #246b55; }
     .choices .card-choice img:hover { filter: brightness(1.12); }
     .choices img { width: 100%; aspect-ratio: var(--card-preview-ratio); object-fit: contain; border-radius: 5px; }
+    .guess-image { position: relative; width: 100%; }
+    .guess-image img { display: block; }
+    .guess-region { position: absolute; pointer-events: none; border: 2px dashed var(--focus);
+      border-radius: 3px; box-shadow: 0 0 0 1px rgb(0 0 0 / .8); }
     @media (max-width: 350px) {
       .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .comparison-guesses { grid-column: auto; }
@@ -441,7 +445,11 @@
 <body>
   <header class="site-header">
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
-    <div><h1>iTyrant <span class="site-version">v8e590b39</span></h1><p>Scan a board to spot combos and decide what to answer.</p></div>
+    <div>
+      <h1>iTyrant <span class="site-version">v0a2bff26</span></h1>
+      <p>Scan a board to spot combos and decide what to answer.</p>
+      <p class="site-quote">"Evil is in the Eye of the Beholder." <span style="white-space: nowrap">- David Mitchell</span></p>
+    </div>
   </header>
   <div class="player-bar">
     <h2 id="player-board-heading">Player 1's Board</h2>
@@ -572,11 +580,6 @@
             <button id="crop-rotate-clockwise" type="button" aria-label="Rotate right"
               title="Rotate the photo 90° right" aria-controls="manual-crop-viewport">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8.4 8.4 0 1 0-2.8 6.3M21 6v6h-6"/></svg></button>
-          </div>
-          <div class="crop-angle" role="group" aria-label="Crop angle">
-            <span class="hint">Crop angle</span>
-            <button id="crop-angle-left" type="button" aria-label="Rotate crop left by half a degree">−0.5°</button>
-            <button id="crop-angle-right" type="button" aria-label="Rotate crop right by half a degree">+0.5°</button>
           </div>
         </div>
         <p id="manual-crop-help" class="hint">Drag a corner or use the arrow keys to refine it. Drag or pinch the selection to move, resize, or rotate it.</p>
@@ -1265,7 +1268,7 @@
         button.disabled = false;
       }
     };
-    function artworkChoice({name, tokenId, printId}, label = entryLabel({name, tokenId})) {
+    function artworkChoice({name, tokenId, printId, region}, label = entryLabel({name, tokenId}), partial) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-choice';
@@ -1280,21 +1283,41 @@
       const side = tokenId?.endsWith(':1') ? 'back' : 'front';
       const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
       if (fallback || printing) {
+        const frame = document.createElement('span');
+        frame.className = 'guess-image';
+        frame.hidden = true;
         const image = document.createElement('img');
         image.alt = '';
-        image.hidden = true;
         image.decoding = 'async';
         image.referrerPolicy = 'no-referrer';
         image.onload = () => {
           title.hidden = true;
-          image.hidden = false;
+          frame.hidden = false;
         };
         image.onerror = () => {
           if (fallback && image.src !== fallback) { image.src = fallback; return; }
-          image.remove();
+          frame.remove();
         };
         image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
-        button.append(image);
+        frame.append(image);
+        const match = partial && {
+          artwork: ['artwork', 10, 14, 80, 38],
+          'visible-art': ['artwork', 10, 14, 80, 38],
+          'title-and-art': ['title and artwork', 8, 4, 84, 48],
+          'visible-title': ['title', 8, 4, 84, 9],
+          'visible-rules': ['rules text', 10, 57, 80, 30],
+          'attachment-rules': ['rules text', 10, 57, 80, 30],
+        }[region || partial];
+        if (match) {
+          const [part, left, top, width, height] = match;
+          const marker = document.createElement('span');
+          marker.className = 'guess-region';
+          marker.setAttribute('aria-hidden', 'true');
+          Object.assign(marker.style, {left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`});
+          frame.append(marker);
+          button.setAttribute('aria-description', `Likely matched region: ${part}`);
+        }
+        button.append(frame);
       }
       return button;
     }
@@ -1311,13 +1334,14 @@
       const actions = document.createElement('div');
       actions.className = 'comparison-actions';
       actions.append(adjust, rotate, skip);
+      captured.append(actions);
       const guesses = document.createElement('div');
       guesses.className = 'comparison-guesses';
       const heading = document.createElement('span');
       heading.className = 'choices-label';
       heading.textContent = 'Guesses';
       guesses.append(heading, choices);
-      comparison.append(actions, captured, guesses);
+      comparison.append(captured, guesses);
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
         preview.append(image);
@@ -2790,7 +2814,7 @@
 
     function showPendingOr(review, selected = -1) {
       const [next] = pendingScanCards();
-      return next ? showScanReview(next.review, next.index) : showScanReview(review, selected);
+      return next ? showScanReview(next.review, next.index, true) : showScanReview(review, selected, true);
     }
 
     async function showScanReview(review, selected = -1, focus = false) {
@@ -2839,6 +2863,12 @@
         updateScanName(card);
         updateStatus();
       };
+      function focusReviewStage() {
+        const target = suggestions.querySelector('h3') || canvas;
+        target.tabIndex = -1;
+        target.focus({preventScroll: true});
+        target.scrollIntoView({block: 'center'});
+      }
       let targets;
       function openCard(index) {
         if (!current() || cards[index].skipped) return;
@@ -2846,7 +2876,7 @@
         suggestions.inert = false;
         selected = index;
         renderReview();
-        $('suggestions').querySelector('h3').focus();
+        focusReviewStage();
       }
       function openEntry(item, index) {
         if (item === review) openCard(index);
@@ -2857,7 +2887,7 @@
         if (next && next.review !== review) { openEntry(next.review, next.index); return; }
         selected = next?.index ?? -1;
         renderReview();
-        ($('suggestions').querySelector('h3') || $('undo-card-dismissal')).focus();
+        focusReviewStage();
       }
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
@@ -2880,7 +2910,7 @@
         if (item === review && selected === index) advanceReview();
         else {
           renderReview();
-          $('undo-card-dismissal').focus();
+          focusReviewStage();
         }
       }
       $('remove-repeat-scans').onclick = () => {
@@ -2892,7 +2922,7 @@
         if (repeats.some(({card}) => card === cards[selected])) advanceReview();
         else renderReview();
         $('status').textContent = `Removed ${repeats.length} duplicate scan ${repeats.length === 1 ? 'entry' : 'entries'}.`;
-        $('undo-card-dismissal').focus();
+        focusReviewStage();
       };
       function renderReviewedCards() {
         const reviewed = $('reviewed-list');
@@ -2993,14 +3023,15 @@
           const label = entryLabel(candidate);
           if (!options.has(label)) options.set(label, candidate);
         }
+        const source = card.closeup?.frame || frame;
+        const sourceBox = card.closeup?.box || card.box;
+        const partial = sourceBox.partial || (!card.closeup && partialSelection(card));
         for (const [label, candidate] of [...options].slice(0, 5)) {
-          const button = artworkChoice(candidate, label);
+          const button = artworkChoice(candidate, label, partial);
           button.onclick = () => finish(candidate);
           choices.append(button);
         }
         const index = selected;
-        const source = card.closeup?.frame || frame;
-        const sourceBox = card.closeup?.box || card.box;
         const crop = window.cardReviewCrop(card, source, sourceBox);
         const cropPartial = sourceBox.partial;
         const adjust = document.createElement('button');
@@ -3052,7 +3083,8 @@
           suppressContainedPartials(review, updated);
           syncNames(updated);
           renderTargets();
-          if (selected === index) openCard(index);
+          if (selected === index && updated.name) advanceReview();
+          else if (selected === index) openCard(index);
           else renderReview();
         }, adjust, {frame: source, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
           read: (box, viewTurns) => {
@@ -3085,7 +3117,7 @@
             suppressContainedPartials(review, cards[index]);
             syncNames(cards[index]);
             renderReview();
-            panel.querySelector('.rotate-card')?.focus();
+            focusReviewStage();
           } catch (_) {
             if (current() && panel.contains(rotate)) {
               $('status').textContent = 'Could not rematch this card. Try again or enter its name.';
@@ -3161,7 +3193,7 @@
           renderOutlines(suggestions.inert);
         }
       };
-      if (focus) $('suggestions').querySelector('h3')?.focus();
+      if (focus) focusReviewStage();
       manualCrop.setFrame(frame, card => {
         if (!current()) return;
         card.initial = null;

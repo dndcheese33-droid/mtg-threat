@@ -433,13 +433,15 @@
     for (const candidate of [
       ...hashes.top.filter(item => item.score >= .73),
       ...hashes.bottom.filter(item => item.score >= .78),
-      ...text.filter(item => item.score >= .72),
-      ...titles.filter(item => item.score >= .72),
-      ...tokenMatches,
+      ...text.filter(item => item.score >= .72).map(item => ({...item, region: textRegion})),
+      ...titles.filter(item => item.score >= .72).map(item => ({...item, region: 'visible-title'})),
+      ...tokenMatches.map(item => ({...item, region: 'artwork'})),
     ]) {
       const key = candidate.tokenId || candidate.name;
       const earlier = combined.get(key);
-      combined.set(key, earlier ? {...earlier, ...candidate, score: Math.max(earlier.score, candidate.score)} : candidate);
+      const evidence = !earlier || candidate.rulesConfirmed || candidate.score > earlier.score ? candidate : earlier;
+      combined.set(key, earlier ? {...earlier, ...candidate, score: Math.max(earlier.score, candidate.score),
+        region: evidence.region} : candidate);
     }
     const candidates = [...combined.values()].sort((a, b) =>
       Number(b.name === name && !b.tokenId) - Number(a.name === name && !a.tokenId) || b.score - a.score).slice(0, 5);
@@ -447,7 +449,7 @@
       const {cv} = await loadDetector();
       const basic = window.matchBasicTitle(cv, crop, catalog);
       if (basic && (!model || model.names.has(basic.name)))
-        return {name: '', candidates: [basic, ...candidates.filter(item => item.name !== basic.name)]};
+        return {name: '', candidates: [{...basic, region: 'visible-title'}, ...candidates.filter(item => item.name !== basic.name)]};
     }
     return {name, candidates};
   }

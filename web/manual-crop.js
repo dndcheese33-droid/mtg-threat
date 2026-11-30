@@ -73,8 +73,6 @@
     const zoomOut = zoomControls.querySelector('#crop-zoom-out');
     const rotateLeft = zoomControls.querySelector('#crop-rotate-counterclockwise');
     const rotateRight = zoomControls.querySelector('#crop-rotate-clockwise');
-    const angleLeft = dialog.querySelector('#crop-angle-left');
-    const angleRight = dialog.querySelector('#crop-angle-right');
     const submitRules = dialog.querySelector('#scan-rules-text');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
@@ -333,19 +331,6 @@
       draft.points = next;
       queuePreview(draw());
     }
-
-    function nudgeAngle(degrees) {
-      if (!draft || pointers.size) return;
-      const points = pixelCorners();
-      const center = centerOf(points);
-      const rotated = rotatedOffsets(points, center, degrees * Math.PI / 180);
-      const [, , width, height] = pointBounds(rotated);
-      const fit = Math.min(1, draft.width / width, draft.height / height);
-      moveCrop(rotated.map(([x, y]) => [x * fit, y * fit]), ...center);
-      settleZoom();
-    }
-    angleLeft.onclick = () => nudgeAngle(-.5);
-    angleRight.onclick = () => nudgeAngle(.5);
 
     function beginPinch() {
       const initial = pinchGeometry([...pointers.values()]);

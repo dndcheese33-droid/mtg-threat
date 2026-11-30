@@ -194,8 +194,8 @@
       add(bottom, rules, query, 'attachment-rules');
     }
     // A crop including the title bar can be matched using just the art below it.
-    add(top, artwork, regionSample(image, 0, .22), 'artwork', .015);
-    add(top, artwork, regionSample(image, .06, .17), 'artwork', .015);
+    add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);
+    add(top, artwork, regionSample(image, .06, .17), 'title-and-art', .015);
     const ranked = group => [...group.values()].sort((a, b) => b.score - a.score);
     return {top: ranked(top), bottom: ranked(bottom)};
   };

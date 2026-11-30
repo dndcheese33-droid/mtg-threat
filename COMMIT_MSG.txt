@@ -1,5 +1,5 @@
-Reset iTyrant to a fresh session on reload
+Center card review and highlight partial matches
 
-Clear entered fields, scan reviews, player boards, and analysis on refresh.
-Keep phone pairing for the current visit and developer mode scoped to the URL.
-Include fullscreen crop editing, full-card-first scanning, and linked card mechanics.
+Move review actions beneath the captured card and return to the next review or board image.
+Remove half-degree crop buttons and mark the matched area on full reference cards.
+Include the Beholder quote in the page header.

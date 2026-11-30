@@ -2,7 +2,7 @@
 import argparse
 import json
 from io import BytesIO
-from math import atan2, cos, degrees, radians, sin
+from math import cos, radians, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -231,17 +231,7 @@ def check_adjust(browser):
     starting_x = first.evaluate(handle_left)
     assert abs(starting_x - 10) < .01
 
-    def top_edge_angle():
-        corners = handles.evaluate_all("""items => items.slice(0, 2).map(handle =>
-          [parseFloat(handle.style.left) * 8, parseFloat(handle.style.top) * 5])""")
-        first_corner, second_corner = corners
-        return degrees(atan2(second_corner[1] - first_corner[1], second_corner[0] - first_corner[0]))
-
-    initial_angle = top_edge_angle()
-    page.get_by_role("button", name="Rotate crop right by half a degree").tap()
-    assert abs(top_edge_angle() - initial_angle - .5) < .001
-    page.get_by_role("button", name="Rotate crop left by half a degree").press("Enter")
-    assert abs(top_edge_angle() - initial_angle) < .001
+    assert dialog.locator("#crop-angle-left, #crop-angle-right").count() == 0
     first.press("ArrowRight")
     assert abs(first.evaluate(handle_left) - starting_x - 100 / 800) < .001
     first.press("Shift+ArrowRight")
@@ -266,10 +256,12 @@ def check_adjust(browser):
     assert reads_before_submit[-1] == {"name": "Arcane Signet", "ocr": True}
     assert board.input_value() == "2 × Sol Ring"
     page.get_by_role("button", name="Scan selected card", exact=True).click()
-    page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
+    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
+    assert page.locator("#suggestions h3").count() == 0
     assert boxes.count() == 1
     assert page.locator("#reviewed-list li").count() == 1
     assert board.input_value() == "2 × Arcane Signet"
+    page.get_by_role("button", name="Open Arcane Signet from scan", exact=True).click()
     assert quantity.input_value() == "2"
     assert page.get_by_label("Energy counter count", exact=True).input_value() == "3"
     assert page.evaluate("window.adjustmentReads") == reads_before_submit
@@ -449,6 +441,8 @@ def check_rotated_adjust(browser):
     first.press("Shift+ArrowRight")
     assert abs(first.evaluate(left) - 17) < .001
     page.get_by_role("button", name="Scan selected card", exact=True).click()
+    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
     page.wait_for_function("""() => {
       const canvas = document.querySelector('.captured-card canvas');
       return canvas?.width === 504 && canvas.height === 360;
@@ -466,14 +460,17 @@ def check_rotated_adjust(browser):
 def check_rules_submit(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     open_crop_fixture(page)
-    page.route("https://cards.scryfall.io/**", lambda route: route.abort())
+    reference = BytesIO()
+    Image.new("RGB", (488, 680), "#284ca8").save(reference, format="PNG")
+    page.route("https://cards.scryfall.io/**", lambda route:
+               route.fulfill(content_type="image/png", body=reference.getvalue()))
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [];
       window.recognizeCardBox = async (_, box, catalog, ocr) => {
         if (!ocr) return {name: '', candidates: []};
         window.rulesMode = box.partial;
         await new Promise(resolve => { window.completeRulesScan = resolve; });
-        return {name: 'Sol Ring', candidates: []};
+        return {name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .92, region: 'attachment-rules'}]};
       };
     }""")
     page.locator("#upload").set_input_files(photo())
@@ -492,6 +489,15 @@ def check_rules_submit(browser):
     assert normal_submit.is_disabled() and rules_submit.is_disabled()
     page.evaluate("window.completeRulesScan()")
     page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
+    guess = page.locator(".comparison-guesses .card-choice").first
+    marker = guess.locator(".guess-region")
+    marker.wait_for()
+    assert guess.get_attribute("aria-description") == "Likely matched region: rules text"
+    assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
+    assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
+    assert page.locator(".captured-card .comparison-actions button").all_inner_texts() == [
+        "Adjust edges", "Rotate and rematch", "Not a card",
+    ]
     page.close()
 
 
@@ -572,8 +578,9 @@ def check_manual_rotation(browser):
     counterclockwise.tap()
     expect_guess("Sol Ring")
     page.get_by_role("button", name="Scan selected card", exact=True).click()
-    page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()
+    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
     assert page.evaluate(last_scan)["turns"] == 0
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
     adjust.click()
     assert layer.evaluate(angle) == "0deg"
     assert_points(positions(), original)
@@ -716,13 +723,21 @@ def check_pending_upload(browser):
     assert page.locator("#cards").input_value() == "Sol Ring"
     undo = page.get_by_role("button", name="Undo card dismissal", exact=True)
     undo.wait_for()
-    assert undo.evaluate("button => document.activeElement === button")
+    assert page.evaluate("document.activeElement === document.querySelector('#frozen')")
     undo.press("Enter")
     pending.wait_for()
     page.get_by_role("heading", name="Choose a card", exact=True).wait_for()
     undo.wait_for(state="hidden")
 
     board = page.locator("#cards")
+    page.get_by_role("button", name="Edit Sol Ring", exact=True).tap()
+    page.get_by_role("button", name="Adjust edges", exact=True).tap()
+    page.get_by_role("button", name="Scan selected card", exact=True).tap()
+    page.wait_for_function("""() => {
+      const heading = document.querySelector('#suggestions h3');
+      return heading?.textContent === 'Choose a card' && document.activeElement === heading &&
+        Math.abs(heading.getBoundingClientRect().top + heading.offsetHeight / 2 - innerHeight / 2) < 8;
+    }""")
     page.get_by_role("button", name="Edit Sol Ring", exact=True).tap()
     page.get_by_role("button", name="Increase quantity").tap()
     page.get_by_label("Counter type", exact=True).fill("Energy")
