@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
-  <title>iTyrant · v55b31f4f</title>
+  <title>iTyrant · vfaf7069e</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #101815; color: #f1f6f3; }
     * { box-sizing: border-box; }
@@ -249,7 +249,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div><h1>iTyrant <span class="site-version">v55b31f4f</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
+    <div><h1>iTyrant <span class="site-version">vfaf7069e</span></h1><p>Scan cards, edit the board, and check Commander combos.</p></div>
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
   </header>
   <h2 id="player-board-heading">Player 1's Board</h2>
@@ -466,6 +466,7 @@
   <script src="data/augmented/manifest.js"></script>
   <script src="data/art_previews.js"></script>
   <script src="data/basic_land_art.js"></script>
+  <script src="data/partial_rules.js"></script>
   <script src="art.js"></script>
   <script src="live.js"></script>
   <script src="card-region.js"></script>
@@ -2099,11 +2100,11 @@
       if (layout === 'portrait') {
         const scoped = await read(box);
         const full = await readWholeArtwork(frame, box, zone, quick, section(box), scoped) || scoped;
-        if (whole || full.name || quick || box[2] * frame.width < 1.2 * box[3] * frame.height) return full;
-        const strip = Object.assign([...box], box, {partial: 'visible-rules'});
-        const partial = await read(strip, false);
+        if (whole || full.name || box[2] * frame.width <= box[3] * frame.height) return full;
+        const strip = Object.assign([...box], box, {partial: 'visible-wide'});
+        const partial = await read(strip);
         const [lead] = partial.candidates, [prior] = full.candidates;
-        return partial.name || (lead?.rulesRead && (!prior?.rulesRead || lead.score > prior.score)) ? partial : full;
+        return partial.name || (lead && (!prior || lead.score > prior.score || lead.rulesRead && !prior.rulesRead)) ? partial : full;
       }
       const partialBox = Object.assign([...box], box, {partial: layout});
       const partialSection = section(partialBox);

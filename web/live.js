@@ -399,22 +399,50 @@
   }
 
   async function matchPartialCard(crop, catalog, region, ocr = true, model) {
-    if (region === 'visible-art') {
+    const visual = crop.width > crop.height ?
+      window.matchWideCardRegions(crop, model) : Promise.resolve({top: [], bottom: []});
+    const tokenMatches = [];
+    if (region === 'visible-art' && model) {
       const sample = document.createElement('canvas');
       sample.width = 160;
       sample.height = 224;
       sample.getContext('2d').drawImage(crop, 16, 32, 128, 84);
-      const artwork = await window.matchCardArtwork(sample, false, false, undefined, model);
-      const tokens = model ? window.matchTokenArtwork(sample, undefined, model).filter(item => item.score >= .72) : [];
-      const candidates = [...artwork, ...tokens].sort((a, b) => b.score - a.score).slice(0, 5);
-      return {name: '', candidates};
+      tokenMatches.push(...window.matchTokenArtwork(sample, undefined, model).filter(item => item.score >= .72));
     }
-    const candidates = ocr ? (await window.cardTextCandidates(crop, catalog, region, true, model))
-      .filter(candidate => candidate.score >= .72) : [];
-    const [first, second] = candidates;
-    const namedTitle = region === 'visible-title' && first?.score === 1 && second?.score !== 1 && first.ocrConfidence >= 75;
-    const namedRules = region === 'visible-rules' && first?.rulesConfirmed;
-    const name = namedTitle || namedRules ? first.name : '';
+    const textRegion = region === 'visible-rules' || region === 'visible-wide' ? 'visible-rules' : 'visible-title';
+    const [hashes, text] = await Promise.all([
+      visual,
+      ocr ? window.cardTextCandidates(crop, catalog, textRegion, true, model) : [],
+    ]);
+    const [first, second] = text;
+    const exactTitle = (lead, next) => lead?.score === 1 && next?.score !== 1 && lead.ocrConfidence >= 75;
+    const namedTitle = textRegion === 'visible-title' && exactTitle(first, second);
+    const namedRules = textRegion === 'visible-rules' && first?.rulesConfirmed;
+    const [art, otherArt] = hashes.top;
+    const [rules, otherRules] = hashes.bottom;
+    const strongArt = art?.score >= .88 && art.score - Math.max(otherArt?.score || 0, rules?.score || 0) >= .06;
+    const strongRules = rules?.score >= .78 && rules.score - Math.max(otherRules?.score || 0, art?.score || 0) >= .025 &&
+      first?.name === rules.name && first.score >= .78;
+    // Read the title of an ambiguous strip when artwork points to a top crop.
+    const titles = region === 'visible-wide' && ocr && !namedRules && !strongArt && art?.score >= .73 ?
+      await window.cardTextCandidates(crop, catalog, 'visible-title', true, model) : [];
+    const matchingTitle = exactTitle(...titles) && art?.name === titles[0].name;
+    const name = namedTitle || namedRules ? first.name : matchingTitle ? titles[0].name :
+      strongArt ? art.name : strongRules ? rules.name : '';
+    const combined = new Map();
+    for (const candidate of [
+      ...hashes.top.filter(item => item.score >= .73),
+      ...hashes.bottom.filter(item => item.score >= .78),
+      ...text.filter(item => item.score >= .72),
+      ...titles.filter(item => item.score >= .72),
+      ...tokenMatches,
+    ]) {
+      const key = candidate.tokenId || candidate.name;
+      const earlier = combined.get(key);
+      combined.set(key, earlier ? {...earlier, ...candidate, score: Math.max(earlier.score, candidate.score)} : candidate);
+    }
+    const candidates = [...combined.values()].sort((a, b) =>
+      Number(b.name === name && !b.tokenId) - Number(a.name === name && !a.tokenId) || b.score - a.score).slice(0, 5);
     if (region === 'visible-title' && !name && (!first || first.score < .88)) {
       const {cv} = await loadDetector();
       const basic = window.matchBasicTitle(cv, crop, catalog);

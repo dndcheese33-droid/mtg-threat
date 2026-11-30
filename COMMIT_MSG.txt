@@ -1,4 +1,4 @@
-Run Widest Sleeve Search on one board photo
+Improve wide partial-card recognition
 
-Open the native still camera or choose a saved board photo.
-Filter the outlines by confidence and pass the approved corners to card review.
+Match artwork and title-plus-art crops against existing artwork hashes.
+Compare rules-box crops with Equipment and Aura references and confirm with OCR.

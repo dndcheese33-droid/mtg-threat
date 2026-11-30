@@ -126,7 +126,7 @@
     return printing && (!model || model.names.has(printing.name)) ?
       [printing, ...ranked.filter(item => item.name !== printing.name)].slice(0, 15) : ranked;
   };
-  function artworkRanks(query, entries, shortlist) {
+  function artworkRanks(query, entries, shortlist, regionOnly = false) {
     if (!entries.length || query.length < 52) return [];
     const queryWords = hashWords(Uint8Array.from(query));
     const names = new Map();
@@ -134,9 +134,10 @@
       if (!words || shortlist && !shortlist.has(name)) continue;
       let art = 0, hist = 0;
       for (let i = 0; i < 8; i++) art += countBits(words[i] ^ queryWords[i]);
-      const whole = countBits(words[8] ^ queryWords[8]) + countBits(words[9] ^ queryWords[9]);
+      const whole = regionOnly ? 0 : countBits(words[8] ^ queryWords[8]) + countBits(words[9] ^ queryWords[9]);
       for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
-      const score = 1 - .62 * art / 256 - .23 * whole / 64 - .15 * hist / 1530 - penalty;
+      const score = 1 - (regionOnly ? .82 : .62) * art / 256 - .23 * whole / 64 -
+        (regionOnly ? .18 : .15) * hist / 1530 - penalty;
       if (score > (names.get(name)?.score || 0)) names.set(name, {name, score, printId});
     }
     const best = [];
@@ -151,6 +152,53 @@
     }
     return best;
   }
+
+  let partialRulesIndex;
+  function rulesRegionEntries(model) {
+    partialRulesIndex ??= (window.MTG_PARTIAL_RULES || []).flatMap(([name, id, face, hashes]) => {
+      if (window.scanLayout?.manualOnly(name)) return [];
+      const mask = window.MTG_SCAN_TYPES?.mixedFaces?.[name]?.[face];
+      // These rows already carry the face index. The standard decoder finds
+      // face masks by hash, which is only available for the whole-card index.
+      return hashes.map(hash => {
+        const entry = decode([name, hash, 0, id]);
+        entry[5] = mask;
+        return entry;
+      });
+    });
+    return scopedEntries(partialRulesIndex, model);
+  }
+
+  function regionSample(image, inset, trimTop = 0) {
+    const sample = document.createElement('canvas');
+    sample.width = 160;
+    sample.height = 224;
+    sample.getContext('2d').drawImage(image, image.width * inset, image.height * (inset + trimTop),
+      image.width * (1 - 2 * inset), image.height * (1 - 2 * inset - trimTop), ...artworkBounds);
+    return descriptor(sample);
+  }
+
+  window.matchWideCardRegions = async (image, model) => {
+    const artwork = scopedEntries(await loadIndex(false), model);
+    const rules = rulesRegionEntries(model);
+    const top = new Map(), bottom = new Map();
+    const add = (group, entries, query, region, penalty = 0) => {
+      for (const item of artworkRanks(query, entries, undefined, true)) {
+        const score = item.score - penalty;
+        if (score > (group.get(item.name)?.score || 0)) group.set(item.name, {...item, score, region});
+      }
+    };
+    for (const inset of [0, .06]) {
+      const query = regionSample(image, inset);
+      add(top, artwork, query, 'artwork');
+      add(bottom, rules, query, 'attachment-rules');
+    }
+    // A crop including the title bar can be matched using just the art below it.
+    add(top, artwork, regionSample(image, 0, .22), 'artwork', .015);
+    add(top, artwork, regionSample(image, .06, .17), 'artwork', .015);
+    const ranked = group => [...group.values()].sort((a, b) => b.score - a.score);
+    return {top: ranked(top), bottom: ranked(bottom)};
+  };
   window.matchArtworkViews = async (views, shortlist, model) => {
     const index = scopedEntries(await loadIndex(false), model);
     const entries = shortlist ? index.filter(([name]) => shortlist.has(name)) : index;
