@@ -55,16 +55,6 @@
     return lines.join(' ');
   }
 
-  function appendList(panel, lines) {
-    const list = document.createElement('ol');
-    for (const line of lines) {
-      const item = document.createElement('li');
-      item.textContent = line;
-      list.append(item);
-    }
-    panel.append(list);
-  }
-
   function render() {
     const panel = document.querySelector('#table-results');
     panel.replaceChildren();
@@ -75,33 +65,32 @@
       return {seat, board, closers, score};
     }).sort((a,b) => b.score - a.score || a.seat - b.seat);
     if (!ranked.length) {
-      panel.textContent = 'Analyze a player board to compare visible threats.';
+      panel.textContent = 'Analyze a board to rank the table by threat.';
       return;
     }
-    appendList(panel, ranked.map(({seat, board, closers}) =>
-      `Player ${seat}${board.commander ? ` · ${board.commander}${board.commanderInferred ? ' (inferred)' : ''}` : ''}. ${closers ? `${closers} potential finishing line(s). ` : ''}${board.complete.length} complete combo(s), stax ${board.stax}/10, synergy ${board.value.toFixed(1)}%.`));
-    const removal = document.createElement('h3');
-    removal.textContent = 'Disrupt each board';
-    panel.append(removal);
-    appendList(panel, ranked.map(({seat, board}) => {
+    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    const seats = document.createElement('ol');
+    seats.className = 'seat-list';
+    for (const {seat, board, closers} of ranked) {
       const target = bestTarget(board);
-      return `Player ${seat} · ${target}. ${guidance(target, board)}`;
-    }));
-    const actions = document.createElement('h3');
-    actions.textContent = 'Action ideas by player';
-    panel.append(actions);
-    appendList(panel, ranked.map(({seat, board}) => {
       const rival = ranked.find(row => row.seat !== seat);
       const plan = board.complete.length
         ? 'Verify the listed prerequisites and protect your combo before committing another piece.'
         : 'Keep interaction available and check which missing pieces are already in your hand.';
       const missing = asList(board.near.flatMap(combo => Object.keys(combo.missing))).filter(name => board.hand.includes(name));
-      const available = missing.length ? ` Entered hand includes missing piece(s): ${missing.slice(0,5).join(', ')}.` : '';
-      return `Player ${seat}. ${plan}${available}${rival ? ` Against Player ${rival.seat}, consider ${bestTarget(rival.board)}. ${guidance(bestTarget(rival.board), rival.board, board.hand)}` : ''}`;
-    }));
+      const available = missing.length ? ` Entered hand includes missing ${missing.length === 1 ? 'piece' : 'pieces'}: ${missing.slice(0,5).join(', ')}.` : '';
+      const stats = [
+        ...(closers ? [plural(closers, 'finishing line')] : []),
+        `${board.complete.length} assembled`, `stax ${board.stax}/10`, `synergy ${Math.round(board.value)}%`,
+      ];
+      seats.append(window.iTyrantUI.seatCard({seat, board, stats, target,
+        guidance: guidance(target, board),
+        plan: `${plan}${available}${rival ? ` Against Player ${rival.seat}, consider ${bestTarget(rival.board)}. ${guidance(bestTarget(rival.board), rival.board, board.hand)}` : ''}`}));
+    }
     const note = document.createElement('p');
+    note.className = 'hint';
     note.textContent = 'Heuristic ranking from analyzed boards and entered hand cards. Verify timing, legal targets, and combo prerequisites.';
-    panel.append(note);
+    panel.append(seats, note);
   }
 
   if (embedded) {
@@ -116,6 +105,26 @@
     observer.observe(document.body);
     resize();
   } else {
+    const tableKey = 'ityrant.table.v1';
+    const removeButton = document.querySelector('#remove-board');
+    const saveSeats = () => {
+      try { localStorage.setItem(tableKey, JSON.stringify({extraSeats: frames.size})); } catch (_) {}
+      removeButton.hidden = !frames.size;
+      if (frames.size) removeButton.textContent = `Remove Player ${frames.size + 1}`;
+    };
+    removeButton.onclick = () => {
+      const last = [...frames].at(-1);
+      if (!last) return;
+      const [win, {seat, frame}] = last;
+      if (!confirm(`Remove Player ${seat}'s board? Its saved cards will be cleared.`)) return;
+      frames.delete(win);
+      frame.remove();
+      states.delete(seat);
+      try { localStorage.removeItem(`ityrant.board.v1.${seat}`); } catch (_) {}
+      document.documentElement.classList.toggle('player-camera-open', Boolean(document.querySelector('iframe.camera-frame')));
+      saveSeats();
+      render();
+    };
     document.querySelector('#add-board').onclick = () => {
       const seat = frames.size + 2;
       const frame = document.createElement('iframe');
@@ -127,7 +136,11 @@
       frame.src = url;
       document.querySelector('#other-boards').append(frame);
       frames.set(frame.contentWindow, {seat, frame});
+      saveSeats();
     };
+    let savedSeats = 0;
+    try { savedSeats = Math.min(7, Number(JSON.parse(localStorage.getItem(tableKey))?.extraSeats) || 0); } catch (_) {}
+    for (let i = 0; i < savedSeats; i++) document.querySelector('#add-board').onclick();
     addEventListener('message', event => {
       const source = frames.get(event.source);
       if (!source || !event.data || typeof event.data !== 'object') return;
@@ -137,6 +150,9 @@
       if (event.data.type === 'mtg-board-camera' && typeof event.data.open === 'boolean') {
         source.frame.classList.toggle('camera-frame', event.data.open);
         document.documentElement.classList.toggle('player-camera-open', Boolean(document.querySelector('iframe.camera-frame')));
+      }
+      if (event.data.type === 'mtg-card-view' && typeof event.data.name === 'string') {
+        window.iTyrantUI?.viewCard(event.data.name);
       }
       if (event.data.type === 'mtg-board-result') {
         states.set(source.seat, event.data.board);

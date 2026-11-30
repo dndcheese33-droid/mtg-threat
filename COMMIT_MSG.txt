@@ -1,4 +1,4 @@
-Improve wide partial-card recognition
+Show each board's threat with real card images
 
-Match artwork and title-plus-art crops against existing artwork hashes.
-Compare rules-box crops with Equipment and Aura references and confirm with OCR.
+Lay each player out as Scan, Board and Threats, lead results with one threat level, and show combos and answers as tappable card images.
+Save boards on the device and restore them, mark stale results, and keep developer and training tools behind ?dev=1.
