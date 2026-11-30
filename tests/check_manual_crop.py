@@ -195,12 +195,14 @@ def check_adjust(browser):
       window.detectCardBoxes = async () => [[.1, .15, .25, .70]];
       window.splitVisibleCards = async (_, box) => [box];
       window.adjustmentReads = [];
+      window.cropKinds = [];
       window.recognizeCardBox = async (_, box, catalog, ocr) => {
         const center = box.quad
           ? box.quad.reduce((sum, point) => sum + point[0], 0) / 4
           : box[0] + box[2] / 2;
         const name = center > .5 ? 'Arcane Signet' : 'Sol Ring';
         window.adjustmentReads.push({name, ocr});
+        window.cropKinds.push(box.partial || 'full');
         return {name: ocr ? name : '', candidates: [{name, score: ocr ? .98 : .85}]};
       };
     }""")
@@ -222,6 +224,15 @@ def check_adjust(browser):
     adjust.click()
     dialog = page.get_by_role("dialog", name="Adjust card", exact=True)
     assert dialog.bounding_box() == {"x": 0, "y": 0, **page.viewport_size}
+    full = dialog.get_by_role("button", name="Full card", exact=True)
+    half = dialog.get_by_role("button", name="Half card", exact=True)
+    assert full.get_attribute("aria-pressed") == "true"
+    half.tap()
+    page.wait_for_function("cropKinds.at(-1) === 'visible-wide'")
+    assert half.get_attribute("aria-pressed") == "true"
+    full.tap()
+    page.wait_for_function("cropKinds.at(-1) === 'full'")
+    assert full.get_attribute("aria-pressed") == "true"
     best_guess = page.locator("#crop-best-guess")
     best_guess.filter(has_text="Current best guess: Sol Ring").wait_for()
     layer = page.get_by_role("group", name="Card corners")

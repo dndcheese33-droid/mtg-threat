@@ -74,6 +74,8 @@
     const rotateLeft = zoomControls.querySelector('#crop-rotate-counterclockwise');
     const rotateRight = zoomControls.querySelector('#crop-rotate-clockwise');
     const submitRules = dialog.querySelector('#scan-rules-text');
+    const fullCard = dialog.querySelector('#crop-full');
+    const halfCard = dialog.querySelector('#crop-half');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
     const bestGuess = dialog.querySelector('#crop-best-guess');
@@ -147,10 +149,25 @@
       return box;
     }
 
-    function sourceBox({points, turns, frame}) {
+    function sourceBox({points, turns, frame, half, partial}) {
       const original = turns ? points.map(point => rotatePoint(point, 4 - turns)) : points;
-      return cropBox(original, frame);
+      const box = cropBox(original, frame);
+      if (box && half) box.partial = partial || 'visible-wide';
+      return box;
     }
+
+    function showCropKind() {
+      fullCard.setAttribute('aria-pressed', String(!draft.half));
+      halfCard.setAttribute('aria-pressed', String(draft.half));
+    }
+    function setCropKind(half) {
+      if (!draft || half === draft.half) return;
+      draft.half = half;
+      showCropKind();
+      queuePreview(draw());
+    }
+    fullCard.onclick = () => setCropKind(false);
+    halfCard.onclick = () => setCropKind(true);
 
     const chosenTurns = crop => crop.orientationChosen ? crop.turns : undefined;
 
@@ -467,9 +484,11 @@
       layer.classList.toggle('rotated-photo', Boolean(turns));
     }
 
-    function openCrop(box, scan, trigger, {guess, read, label = session.label, quarterTurns = 0, frame = session.frame} = {}) {
+    function openCrop(box, scan, trigger, {guess, read, label = session.label, quarterTurns = 0,
+      frame = session.frame, partial = box.partial} = {}) {
       const turns = ((quarterTurns % 4) + 4) % 4;
-      draft = {scan, trigger, read, label, frame};
+      draft = {scan, trigger, read, label, frame, partial, half: Boolean(partial)};
+      showCropKind();
       setOrientation(turns);
       draft.points = boxCorners(box, draft.width, draft.height, turns);
       frame.setAttribute('aria-hidden', 'true');

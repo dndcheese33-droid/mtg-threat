@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v3a445235</title>
+  <title>iTyrant · v901d7f42</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -144,6 +144,9 @@
     #manual-crop-zoom { display: flex; align-items: center; gap: .35rem; }
     #manual-crop-zoom button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; }
     #manual-crop-zoom button[aria-disabled="true"] { opacity: .5; cursor: default; }
+    .crop-kind { display: flex; gap: .35rem; }
+    .crop-kind button { flex: 1; padding: .35rem .5rem; }
+    .crop-kind button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
     #manual-crop-help { margin: 0; }
     #manual-crop-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .4rem; }
     #manual-crop-actions button { padding: .35rem .5rem; }
@@ -461,7 +464,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v3a445235</span></h1>
+        <h1>iTyrant <span class="site-version">v901d7f42</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -600,6 +603,10 @@
         </div>
         <p id="manual-crop-help" class="hint">Drag a corner or use the arrow keys to refine it. Drag or pinch the selection to move, resize, or rotate it.</p>
         <p id="manual-crop-error" class="notice" role="alert" hidden></p>
+        <div class="crop-kind" role="group" aria-label="Crop type">
+          <button id="crop-full" type="button" aria-pressed="true">Full card</button>
+          <button id="crop-half" type="button" aria-pressed="false">Half card</button>
+        </div>
         <div id="manual-crop-actions">
           <button id="scan-selection" type="button" class="primary">Scan selected card</button>
           <button id="scan-rules-text" type="button">Scan rules text</button>
@@ -3113,13 +3120,6 @@
         adjust.type = 'button';
         adjust.className = 'adjust-edges';
         adjust.textContent = 'Adjust edges';
-        const cropMode = box => {
-          if (!box.partial && !window.cardRegion.looksWhole(source, box)) {
-            const layout = window.cropRegionLayout(source, box);
-            box.partial = layout !== 'portrait' ? layout : sourceBox.partial;
-          }
-          return Object.assign(box, {stackFace: sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
-        };
         const adjustedSection = box => cardZone(card) === 'graveyard' ? 'graveyard' :
           (source === frame ? review.sectionFor?.(box) : '') || card.scanSection;
         const editorTurns = Number.isInteger(card.cropTurns) && (card.rotationEdited || card.tapped) ?
@@ -3135,7 +3135,7 @@
               await geometry.transferCrop(updated.box, source, closeup.anchor, frame, closeup.placement).catch(() => null);
             updated.closeup = {...closeup, box: updated.box, fallback: undefined};
             updated.linkedCloseup = true;
-            updated.box = mapped || card.box;
+            updated.box = mapped || Object.assign([...card.box], card.box, {partial: adjustedBox.partial});
           }
           if (!current() || cards[index] !== card || card.skipped) return;
           // An uncertain re-scan can still offer choices for the edited crop.
@@ -3165,11 +3165,11 @@
           if (selected === index && updated.name) advanceReview();
           else if (selected === index) openCard(index);
           else renderReview();
-        }, adjust, {frame: source, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
+        }, adjust, {frame: source, partial, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
           read: (box, viewTurns) => {
-            const adjustedBox = cropMode(box);
-            return readSelection(source, adjustedBox, adjustedTurnsFor(adjustedBox, viewTurns),
-              cardZone(card), adjustedSection(adjustedBox));
+            Object.assign(box, {stackFace: !box.partial && sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
+            return readSelection(source, box, adjustedTurnsFor(box, viewTurns),
+              cardZone(card), adjustedSection(box));
           }, quarterTurns: editorTurns});
         const rotate = document.createElement('button');
         rotate.type = 'button';
@@ -3309,13 +3309,9 @@
         syncNames(card);
         renderTargets();
         openCard(owner);
-      }, {label: labelSelection, read: (box, viewTurns) => {
-        if (!box.partial && !window.cardRegion.looksWhole(frame, box)) {
-          const layout = window.cropRegionLayout(frame, box);
-          if (layout !== 'portrait') box.partial = layout;
-        }
-        return readSelection(frame, box, turnsFor(box, viewTurns), review.zone, review.sectionFor?.(box));
-      }, onEditing: editing => {
+      }, {label: labelSelection, read: (box, viewTurns) =>
+        readSelection(frame, box, turnsFor(box, viewTurns), review.zone, review.sectionFor?.(box)),
+        onEditing: editing => {
         $('suggestions').inert = editing;
         $('reviewed').inert = editing;
         $('pending-scans').inert = editing;

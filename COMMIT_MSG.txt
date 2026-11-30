@@ -1,5 +1,1 @@
-Track card orientation and restore pile title reads
-
-Estimate land mana and possible blockers from visible cards.
-Read attached Equipment and Aura rules from geometry, hashes, and OCR.
-Add tap controls, align captured previews, and protect crop gestures.
+Add full and half card modes to the crop editor
