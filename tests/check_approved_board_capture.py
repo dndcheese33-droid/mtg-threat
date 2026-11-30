@@ -139,6 +139,68 @@ def simulated_approval(browser, url):
     page.close()
 
 
+def adjustable_scan_area(browser, url):
+    page = phone_page(browser, url)
+    page.evaluate(REPLAY)
+    page.locator("#outline-photo-file").set_input_files(chart_photo())
+    wait_for_scan(page, 1)
+    page.evaluate("boxes => approvalReplay.resolve(boxes)", OUTLINES)
+    status = page.locator("#outline-scan-status")
+    expect(status).to_contain_text("2 outlines selected")
+    adjust = page.locator("#outline-area")
+    identify = page.locator("#outline-identify")
+    preview = page.locator("#outline-preview").bounding_box()
+    touch = page.context.new_cdp_session(page)
+
+    def drag(x, y, dx, dy):
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx, "y": y + dy}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    def narrow_scan_area():
+        adjust.press("Enter")
+        expect(adjust).to_have_text("Done adjusting")
+        expect(identify).to_be_disabled()
+        left = page.get_by_role("button", name="Board area top left corner")
+        expect(left).to_be_focused()
+        left_x = left.bounding_box()["x"]
+        left.press("ArrowRight")
+        assert abs(left.bounding_box()["x"] - left_x - 1) < .1
+        width = min(preview["width"], preview["height"] * 640 / 480)
+        for corner in ("top right", "bottom right"):
+            handle = page.get_by_role("button", name=f"Board area {corner} corner").bounding_box()
+            drag(handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2, -.46 * width, 0)
+        left_y = left.bounding_box()["y"]
+        drag(preview["x"] + .28 * preview["width"], preview["y"] + .48 * preview["height"], 0, 5)
+        assert abs(left.bounding_box()["y"] - left_y - 5) < 1
+        adjust.tap()
+        expect(left).to_be_hidden()
+        expect(status).to_contain_text("1 outline selected")
+
+    narrow_scan_area()
+    page.get_by_role("button", name="Use full photo", exact=True).tap()
+    expect(status).to_contain_text("2 outlines selected")
+    narrow_scan_area()
+    page.evaluate("""quad => {
+      window.detectCardBoxes = async () => [[.16,.20,.60,.30]];
+      window.splitVisibleCards = async (_, box) => {
+        approvalReplay.splits++;
+        return box.quad ? [box] : [
+          Object.assign([.16,.20,.17,.30], {quad, stackFace:true, corner_visibility:[1,1,0,1]}),
+          Object.assign([.58,.20,.17,.08], {partial:'visible-title'}),
+        ];
+      };
+    }""", OUTLINES[0]["quad"])
+    identify.tap()
+    expect(page.locator("#cards")).to_have_value("Sol Ring")
+    assert page.evaluate("approvalReplay.splits") == 2
+    assert page.evaluate("approvalReplay.reads") == [
+        {"quad": OUTLINES[0]["quad"], "size": [640, 480], "manual": True,
+         "partial": None, "visibility": [1, 1, 0, 1], "pixel": [*PIXELS, 255]}
+    ]
+    page.close()
+
+
 def full_cards_first(browser, url):
     page = phone_page(browser, url)
     page.evaluate(REPLAY)
@@ -309,10 +371,11 @@ def main():
         browser = driver.chromium.launch(channel="msedge", args=["--disable-gpu", "--renderer-process-limit=1"])
         try:
             simulated_approval(browser, url + "/index.html")
+            adjustable_scan_area(browser, url + "/index.html")
             full_cards_first(browser, url + "/index.html")
             readiness_piles_and_attachments(browser, url + "/index.html")
             board_reads_orientation(browser, url + "/index.html")
-            print("One-pass photo capture, cutoff, retake, removal and exact-crop handoff verified.", flush=True)
+            print("Board capture, scan area, cutoff, retake, removal and exact-crop handoff verified.", flush=True)
             if args.reader_photo:
                 for page_url in [url + "/index.html", (ROOT / "web/index.html").as_uri()]:
                     real_reader(browser, page_url, args.reader_photo)

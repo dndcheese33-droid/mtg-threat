@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v901d7f42</title>
+  <title>iTyrant · v557db519</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -177,10 +177,10 @@
     #manual-crop button { position: absolute; transform: translate(-50%, -50%); width: 3.25rem; height: 3.25rem;
       display: grid; place-items: center; padding: 0; background: transparent; border: 0;
       border-radius: 50%; touch-action: none; pointer-events: auto; cursor: grab; }
-    #manual-crop button::after { content: ''; box-sizing: border-box; width: .75rem; height: .75rem;
-      border: 2px solid #f5c65f; border-radius: inherit; box-shadow: 0 0 0 1px #101815; }
-    #manual-crop button[aria-pressed="true"]::after { width: 5px; height: 5px;
-      border: 0; background: rgb(0 255 0); box-shadow: 0 0 0 1px #101815; }
+    #manual-crop button::after { content: ''; width: 5px; height: 5px;
+      background: var(--focus); border-radius: inherit; box-shadow: 0 0 0 1px #101815; }
+    #manual-crop button[aria-pressed="true"]::after { background: rgb(0 255 0); }
+    #manual-crop button:focus-visible { outline-color: var(--text); }
     #manual-crop button:active { cursor: grabbing; }
     #scan-rules-text { background: #101815; }
     #scan-selection:disabled, #scan-rules-text:disabled { opacity: .55; cursor: default; }
@@ -196,8 +196,18 @@
     #camera-outlines { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
       margin: 0; border-radius: 0; background: transparent; pointer-events: none; }
     #outline-photo-view[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+    #outline-stage { position: relative; display: grid; min-height: 0; min-width: 0; }
+    #outline-stage.area-editing { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .board-area-handle { position: absolute; z-index: 1; width: 2.75rem; height: 2.75rem; padding: 0;
+      border: 0; border-radius: 50%; transform: translate(-50%, -50%); background: transparent; touch-action: none; cursor: grab; }
+    .board-area-handle:not([hidden]) { display: grid; place-items: center; }
+    .board-area-handle:hover { background: transparent; }
+    .board-area-handle:active { transform: translate(-50%, -50%); cursor: grabbing; }
+    .board-area-handle::after { content: ''; width: .55rem; height: .55rem; border-radius: 50%;
+      background: var(--focus); box-shadow: 0 0 0 2px var(--bg); }
     #outline-preview { width: 100%; height: 100%; min-height: 0; max-height: none;
       margin: 0; border-radius: 0; background: transparent; cursor: crosshair; }
+    .area-editing #outline-preview { cursor: move; }
     #outline-scan-controls {
       display: grid; gap: .55rem; padding: .65rem max(.8rem, env(safe-area-inset-right))
         max(.75rem, env(safe-area-inset-bottom)) max(.8rem, env(safe-area-inset-left));
@@ -213,7 +223,8 @@
     .outline-actions button:disabled { cursor: default; opacity: .5; }
     @media (orientation: landscape) and (min-width: 640px) {
       #outline-photo-view[open] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 32%); }
-      #outline-scan-controls { align-content: end; border-top: 0; border-left: 1px solid #30443a; }
+      #outline-scan-controls { align-content: safe end; border-top: 0; border-left: 1px solid #30443a; }
+      .outline-actions button { flex-basis: calc(50% - .25rem); }
     }
     #close-camera { position: absolute; top: max(.65rem, calc(env(safe-area-inset-top) + .35rem));
       left: max(.75rem, calc(env(safe-area-inset-left) + .35rem)); display: grid; place-items: center;
@@ -464,7 +475,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v901d7f42</span></h1>
+        <h1>iTyrant <span class="site-version">v557db519</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -540,7 +551,13 @@
       </div>
     </dialog>
     <dialog id="outline-photo-view" aria-label="Review board photo">
-      <canvas id="outline-preview" width="0" height="0" aria-label="Board photo with card outlines"></canvas>
+      <div id="outline-stage">
+        <canvas id="outline-preview" width="0" height="0" aria-label="Board photo with card outlines"></canvas>
+        <button class="board-area-handle" type="button" aria-label="Board area top left corner" hidden></button>
+        <button class="board-area-handle" type="button" aria-label="Board area top right corner" hidden></button>
+        <button class="board-area-handle" type="button" aria-label="Board area bottom right corner" hidden></button>
+        <button class="board-area-handle" type="button" aria-label="Board area bottom left corner" hidden></button>
+      </div>
       <div id="outline-scan-controls">
         <p id="outline-scan-status" role="status"></p>
         <div id="outline-confidence" hidden>
@@ -549,6 +566,10 @@
             <output id="outline-cutoff-value" for="outline-cutoff"></output>
             <input id="outline-cutoff" type="range" min="4" max="100" step="1" value="60" autocomplete="off">
           </div>
+        </div>
+        <div class="outline-actions">
+          <button id="outline-area" type="button" aria-controls="outline-stage" aria-pressed="false" disabled>Adjust scan area</button>
+          <button id="outline-area-reset" type="button" hidden>Use full photo</button>
         </div>
         <div class="outline-actions">
           <button id="outline-cancel" type="button">Cancel</button>
@@ -2244,7 +2265,7 @@
         if (current()) setCameraLaunchDisabled(false);
       }
     }
-    async function reviewApprovedCapture(frame, outlines, zone) {
+    async function reviewApprovedCapture(frame, outlines, zone, scanArea) {
       const version = ++photoVersion;
       const current = () => version === photoVersion;
       const boxes = outlines.map(outline => Object.assign(window.boardQuadProposals.extent(outline.quad), {
@@ -2261,7 +2282,7 @@
       showFrozen(frame);
       $('status').textContent = 'Reading the approved outlines…';
       try {
-        await showBoardMatches(frame, boxes, current, zone, {approved: true});
+        await showBoardMatches(frame, boxes, current, zone, {approved: true, scanArea});
       } catch (_) {
         if (current()) $('status').textContent = 'Recognition unavailable. Add cards with search.';
       } finally {
@@ -2577,7 +2598,8 @@
       }
       return groups.map(group => recovered.get(group[0]) || group);
     }
-    async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false, approved = false} = {}) {
+    async function readBoardMatches(frame, detections, current, zone,
+      {draw = false, quick = false, approved = false, scanArea} = {}) {
       const geometry = window.cardRegion;
       const refine = approved ? null : geometry.lowerCorners(frame);
       const isStrip = box => geometry.isWide(frame, box) &&
@@ -2598,6 +2620,8 @@
       if (!current()) return;
       if (approved) groups = await recoverApprovedPiles(frame, groups, current, zone === 'battlefield');
       if (!current()) return;
+      if (scanArea) groups = groups.map(group => group.filter(box =>
+        window.boardAreaIncludes(scanArea, box.quad || window.boardQuadProposals.rectangle(box))));
       if (zone === 'battlefield') {
         const regions = groups.flat();
         const hosts = regions.filter(box => !box.partial && geometry.looksWhole(frame, box));
@@ -2675,8 +2699,8 @@
       if (!current()) return;
       return {frame, cards, regions, zone, sectionFor, boardPhoto: true};
     }
-    async function showBoardMatches(frame, detections, current, zone, {approved = false} = {}) {
-      const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved});
+    async function showBoardMatches(frame, detections, current, zone, {approved = false, scanArea} = {}) {
+      const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved, scanArea});
       if (!review || !current()) return;
       reviewFrames.push(review);
       if (review.cards.length) saveNewScan(review.cards, zone);

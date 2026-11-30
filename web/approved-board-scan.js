@@ -8,10 +8,19 @@
   };
 
   const mode = 'edge-widest';
+  window.boardAreaIncludes = (boundary, quad) => {
+    const {area, clip} = window.boardQuadProposals;
+    const size = area(quad);
+    return size > 0 && area(clip(quad, boundary)) >= .5 * size;
+  };
 
   window.createApprovedBoardScan = ({view,launch,capture,upload,selectedZone,identify}) => {
     const get = id => view.querySelector('#'+id);
     const overlay = get('outline-preview');
+    const stage = get('outline-stage');
+    const areaButton = get('outline-area');
+    const resetArea = get('outline-area-reset');
+    const handles = [...stage.querySelectorAll('.board-area-handle')];
     const confidence = get('outline-confidence');
     const label = get('outline-scan-status');
     const cutoff = get('outline-cutoff');
@@ -21,9 +30,11 @@
     const retake = get('outline-retake');
     const ctx = overlay.getContext('2d');
     let frame, source, zone, worker, candidates, revision = 0;
+    let scanArea, editing = false, drag;
     const removed = [];
     const threshold = () => Number(cutoff.value)/100;
-    const visible = () => (candidates || []).filter(box => box.score >= threshold() && !removed.includes(box));
+    const visible = () => (candidates || []).filter(box => box.score >= threshold() && !removed.includes(box) &&
+      (!scanArea || window.boardAreaIncludes(scanArea, box.quad)));
 
     function projection() {
       const {width,height,left,top} = overlay.getBoundingClientRect();
@@ -60,6 +71,47 @@
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      if (scanArea) {
+        const corners = scanArea.map(([u,v]) => [x+u*w,y+v*h]);
+        const trace = points => points.forEach(([px,py], i) => i ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
+        ctx.beginPath();
+        ctx.rect(x,y,w,h);
+        trace(corners);
+        ctx.closePath();
+        ctx.fillStyle = 'rgb(8 12 10 / .55)';
+        ctx.fill('evenodd');
+        ctx.beginPath();
+        trace(corners);
+        ctx.closePath();
+        ctx.strokeStyle = '#f5c65f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        const [a,b,c,d] = corners;
+        const between = (start, end, t) => start.map((n,i) => n+(end[i]-n)*t);
+        ctx.setLineDash([5,4]);
+        for (const t of [1/3, 2/3]) {
+          ctx.beginPath();
+          trace([between(a,d,t),between(b,c,t)]);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ['Upper', 'Middle', 'Lower'].forEach((name,i) => {
+          const t = (i+.5)/3;
+          const [px,py] = between(between(a,d,t),between(b,c,t),.5);
+          ctx.strokeStyle = '#101815';
+          ctx.lineWidth = 3;
+          ctx.strokeText(name,px,py);
+          ctx.fillStyle = '#f5c65f';
+          ctx.fillText(name,px,py);
+        });
+        corners.forEach(([px,py], i) => {
+          handles[i].style.left = `${px}px`;
+          handles[i].style.top = `${py}px`;
+        });
+      }
     }
 
     function render(message) {
@@ -68,11 +120,20 @@
       value.textContent = threshold().toFixed(2);
       cutoff.setAttribute('aria-valuetext',value.textContent);
       confidence.hidden = !candidates?.length;
-      accept.disabled = !count;
+      accept.disabled = !count || editing;
       undo.disabled = !removed.length;
+      areaButton.disabled = !frame;
+      areaButton.textContent = editing ? 'Done adjusting' : 'Adjust scan area';
+      areaButton.setAttribute('aria-pressed', String(editing));
+      resetArea.hidden = !scanArea;
+      stage.classList.toggle('area-editing', editing);
+      handles.forEach(handle => { handle.hidden = !editing; });
       const total = `${count} ${count === 1 ? 'outline' : 'outlines'}`;
-      const text = message ?? (count ? `${total} selected. Tap an outline to remove it.` :
-        candidates?.length ? 'No outlines selected. Try lowering confidence or undoing a removal.' :
+      const text = message ?? (editing ? 'Drag the corners or the yellow area.' :
+        !candidates ? 'Finding card outlines…' :
+        count ? `${total} selected. Tap an outline to remove it.` :
+        candidates.length ? (scanArea ? 'No outlines selected. Adjust the scan area or lower confidence.' :
+          'No outlines selected. Try lowering confidence or undoing a removal.') :
           'No card outlines found. Try another photo.');
       if (label.textContent !== text) label.textContent = text;
       paint(boxes);
@@ -82,6 +143,8 @@
       revision++;
       worker?.close();
       frame = candidates = worker = null;
+      scanArea = drag = null;
+      editing = false;
       removed.length = 0;
       overlay.width = overlay.height = 0;
     }
@@ -135,7 +198,10 @@
         candidates = boxes;
         render();
       } catch (_) {
-        if (selected === revision) render('Could not find card outlines. Try another photo.');
+        if (selected === revision) {
+          candidates = [];
+          render('Could not find card outlines. Try another photo.');
+        }
       } finally {
         scanner?.close();
         if (worker === scanner) worker = null;
@@ -155,7 +221,7 @@
     };
     cutoff.oninput = () => render();
     overlay.onclick = event => {
-      if (!candidates?.length) return;
+      if (editing || !candidates?.length) return;
       const {left,top,x,y,w,h} = projection();
       if (!w || !h) return;
       const point = [(event.clientX-left-x)/w,(event.clientY-top-y)/h];
@@ -165,14 +231,79 @@
       removed.push(box);
       render();
     };
+    areaButton.onclick = event => {
+      if (!frame) return;
+      editing = !editing;
+      if (editing && !scanArea) scanArea = window.boardQuadProposals.rectangle([.025,.025,.95,.95]);
+      drag = null;
+      render();
+      if (editing && event.detail === 0) handles[0].focus({preventScroll: true});
+    };
+    resetArea.onclick = () => {
+      scanArea = drag = null;
+      editing = false;
+      render();
+      areaButton.focus({preventScroll: true});
+    };
+    const clamp = n => Math.min(1, Math.max(0,n));
+    function moveCorner(index, dx, dy) {
+      const next = scanArea.map(([x,y],i) => i === index ? [clamp(x+dx),clamp(y+dy)] : [x,y]);
+      if (next.every(([x,y],i) => {
+        const [a,b] = next[(i+1)%4], [c,d] = next[(i+2)%4];
+        return (a-x)*(d-y)-(b-y)*(c-x) > .0005;
+      })) scanArea = next;
+      render();
+    }
+    function imagePoint(event, {left,top,x,y,w,h}) {
+      return [(event.clientX-left-x)/w,(event.clientY-top-y)/h];
+    }
+    stage.oncontextmenu = event => {
+      if (editing) event.preventDefault();
+    };
+    stage.onpointerdown = event => {
+      if (!editing || drag || event.button !== 0) return;
+      const bounds = projection();
+      const point = imagePoint(event,bounds);
+      const index = handles.indexOf(event.target);
+      if (index < 0 && !fitsPoint(scanArea,point)) return;
+      event.preventDefault();
+      stage.setPointerCapture(event.pointerId);
+      drag = {id: event.pointerId, point, index, bounds};
+    };
+    stage.onpointermove = event => {
+      if (drag?.id !== event.pointerId) return;
+      const point = imagePoint(event,drag.bounds);
+      const [dx,dy] = point.map((n,i) => n-drag.point[i]);
+      drag.point = point;
+      if (drag.index >= 0) {
+        moveCorner(drag.index,dx,dy);
+      } else {
+        const [x,y,w,h] = window.boardQuadProposals.extent(scanArea);
+        const mx = Math.max(-x,Math.min(1-x-w,dx));
+        const my = Math.max(-y,Math.min(1-y-h,dy));
+        scanArea = scanArea.map(([u,v]) => [u+mx,v+my]);
+        render();
+      }
+    };
+    stage.onlostpointercapture = () => { drag = null; };
+    handles.forEach((handle,index) => {
+      handle.onkeydown = event => {
+        const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+        if (!editing || !delta) return;
+        event.preventDefault();
+        const {w,h} = projection();
+        const step = event.shiftKey ? 10 : 1;
+        moveCorner(index,delta[0]*step/w,delta[1]*step/h);
+      };
+    });
     undo.onclick = () => { removed.pop(); render(); };
     retake.onclick = () => { close(); source.click(); };
     accept.onclick = () => {
       const boxes = visible();
-      if (!boxes.length) return;
-      const approved = frame;
+      if (!boxes.length || editing) return;
+      const approved = frame, boundary = scanArea;
       close();
-      void identify(approved,boxes,zone);
+      void identify(approved,boxes,zone,boundary);
     };
     new ResizeObserver(() => paint()).observe(overlay);
     addEventListener('pagehide',close);

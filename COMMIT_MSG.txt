@@ -1,1 +1,1 @@
-Add full and half card modes to the crop editor
+Add an adjustable board photo scan area

@@ -241,6 +241,10 @@ def check_adjust(browser):
     handle_left = "handle => parseFloat(handle.style.left)"
     starting_x = first.evaluate(handle_left)
     assert abs(starting_x - 10) < .01
+    assert first.evaluate("""handle => {
+      const dot = getComputedStyle(handle, '::after');
+      return [dot.backgroundColor, dot.borderTopWidth];
+    }""") == ["rgb(245, 198, 95)", "0px"]
 
     assert dialog.locator("#crop-angle-left, #crop-angle-right").count() == 0
     first.press("ArrowRight")
