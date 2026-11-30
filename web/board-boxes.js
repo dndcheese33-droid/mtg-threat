@@ -312,10 +312,12 @@
     for (const {box} of [...base.panels, ...tiles.panels].sort((a, b) => b.rank - a.rank)) {
       if (selected.length >= 64) break;
       if (!hosts.some(host => window.cardRegion.belowCard(frame, box, host)) ||
-          selected.some(prior => intersection(box, prior) >= .78 * area(box) || prior.partial && overlap(box, prior) >= .38) ||
+          selected.some(prior => prior.partial && (intersection(box, prior) >= .78 * area(box) || overlap(box, prior) >= .38)) ||
           window.cropRegionLayout(frame, box) !== 'visible-rules') continue;
       box.partial = 'visible-rules';
-      selected.push(box);
+      const duplicate = selected.findIndex(prior => overlap(box, prior) >= .72 && !window.cardRegion.looksWhole(frame, prior));
+      if (duplicate < 0) selected.push(box);
+      else selected[duplicate] = box;
     }
     const active = current || (() => true);
     let boxes = selected;

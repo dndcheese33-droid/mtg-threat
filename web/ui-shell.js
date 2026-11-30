@@ -1,5 +1,5 @@
 // Presentation layer for the board page: card images, threat levels, combo rows,
-// autosave/restore, and the "results are out of date" cue. Loaded after the main
+// and the "results are out of date" cue. Loaded after the main
 // page script so every control it wires already has its handlers.
 (() => {
   'use strict';
@@ -27,11 +27,15 @@
     return svg;
   }
 
-  function cardThumb(name, {missing = false, quantity = 1} = {}) {
+  function cardThumb(name, {missing = 0, quantity = 1} = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'card-thumb' + (missing ? ' missing' : '');
-    button.setAttribute('aria-label', `${missing ? 'Missing piece: ' : ''}${name}${quantity > 1 ? `, ${quantity} copies` : ''}. Show card`);
+    const copies = count => count === 1 ? '1 copy' : `${count} copies`;
+    const present = quantity - missing;
+    const countLabel = missing ? `, ${present} of ${quantity} present, needs ${copies(missing)}` :
+      quantity > 1 ? `, ${copies(quantity)}` : '';
+    button.setAttribute('aria-label', `${name}${countLabel}. Show card`);
     const frame = document.createElement('span');
     frame.className = 'thumb-frame';
     const fallback = document.createElement('span');
@@ -55,7 +59,7 @@
     if (missing) {
       const tag = document.createElement('span');
       tag.className = 'thumb-tag';
-      tag.textContent = 'Needs';
+      tag.textContent = quantity > 1 ? `Needs ${missing}${present ? ' more' : ''}` : 'Needs';
       frame.append(tag);
     } else if (quantity > 1) {
       const tag = document.createElement('span');
@@ -87,16 +91,106 @@
     }
     $('card-viewer-name').textContent = name;
     $('card-viewer-link').href = scryfallUrl(name);
+    const tags = $('card-viewer-tags');
+    tags.replaceChildren();
+    void loadMechanics().then(index => {
+      if (index && viewer.open && $('card-viewer-name').textContent === name) {
+        const links = mechanicLinks(name, index);
+        if (links) tags.replaceChildren(links);
+      }
+    });
     if (!viewer.open) viewer.showModal();
   }
   viewer?.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
 
+  let mechanicsRequest;
+  function loadMechanics() {
+    if (!mechanicsRequest) mechanicsRequest = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'data/card_mechanics.js';
+      script.onload = () => resolve(window.MTG_CARD_MECHANICS || null);
+      script.onerror = () => {
+        mechanicsRequest = null;
+        script.remove();
+        resolve(null);
+      };
+      document.head.append(script);
+    });
+    return mechanicsRequest;
+  }
+
+  function mechanicLinks(name, index) {
+    if (!Object.hasOwn(index.cards, name)) return null;
+    const tags = document.createElement('ul');
+    tags.className = 'mechanic-tags';
+    tags.setAttribute('aria-label', `Mechanics for ${name}`);
+    for (const slug of index.cards[name]) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = `https://scryfall.com/search?q=${encodeURIComponent(`otag:${slug}`)}`;
+      link.textContent = index.labels[slug];
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.append(link);
+      tags.append(item);
+    }
+    return tags;
+  }
+
+  function boardExplanations(explanations, names) {
+    const output = document.createDocumentFragment();
+    if (explanations.length) {
+      const heading = document.createElement('h4');
+      heading.textContent = 'Possible card interactions';
+      const list = document.createElement('ul');
+      list.className = 'interaction-list';
+      for (const explanation of explanations) {
+        const item = document.createElement('li');
+        item.textContent = explanation;
+        list.append(item);
+      }
+      output.append(heading, list);
+    }
+    if (names.length) {
+      const mechanics = document.createElement('details');
+      mechanics.className = 'board-mechanics';
+      const heading = document.createElement('summary');
+      heading.textContent = 'Card mechanics';
+      const content = document.createElement('div');
+      mechanics.append(heading, content);
+      mechanics.addEventListener('toggle', async () => {
+        if (!mechanics.open || content.dataset.loaded) return;
+        content.textContent = 'Loading mechanics…';
+        const index = await loadMechanics();
+        if (!index) {
+          content.textContent = 'Could not load card mechanics. Reopen to retry.';
+          return;
+        }
+        const list = document.createElement('ul');
+        for (const name of names) {
+          const links = mechanicLinks(name, index);
+          if (!links) continue;
+          const item = document.createElement('li');
+          const label = document.createElement('strong');
+          label.textContent = name;
+          item.append(label, links);
+          list.append(item);
+        }
+        content.replaceChildren(list.childNodes.length ? list : 'No indexed mechanics for these cards.');
+        content.dataset.loaded = 'true';
+      });
+      output.append(mechanics);
+    }
+    return output;
+  }
+
   // ---- Threat levels ------------------------------------------------------
-  const winning = combo => /\bwin the game\b|infinite (?:combat )?damage|infinite life loss|opponents? lose the game/i
-    .test((combo.results || []).map(result => result.name).join(' '));
+  const finishingCombo = combo => (combo.results || []).some(({name}) =>
+    /^win the game\b|^(?:(?:each|target) (?:opponent|player)(?: with .+?)?|up to .+? opponents) loses? the game\b/i.test(name) ||
+    /^infinite (?:(?:combat )?damage|life\s*loss)(?:$| (?:to|for) .*\b(?:opponents?|players?)\b)/i.test(name));
   const missingCount = combo => Object.values(combo.missing || {}).reduce((sum, qty) => sum + qty, 0);
   const LEVELS = {
-    lethal: {label: 'Can win now', icon: [['path', {d: 'M12 3.5 2.8 19.5h18.4z'}], ['path', {d: 'M12 9.5v4.5M12 16.8v.2'}]]},
+    lethal: {label: 'Potential finishing combo', icon: [['path', {d: 'M12 3.5 2.8 19.5h18.4z'}], ['path', {d: 'M12 9.5v4.5M12 16.8v.2'}]]},
     assembled: {label: 'Combo assembled', icon: [['circle', {cx: 9, cy: 12, r: 5}], ['circle', {cx: 15, cy: 12, r: 5}]]},
     close: {label: 'One card away', icon: [['circle', {cx: 12, cy: 12, r: 8}], ['path', {d: 'M12 4a8 8 0 0 1 0 16z', class: 'fill'}]]},
     building: {label: 'Two cards away', icon: [['circle', {cx: 12, cy: 12, r: 8, 'stroke-dasharray': '3 3.3'}]]},
@@ -104,7 +198,7 @@
   };
   function threatLevel(board) {
     const complete = board.complete || [], near = board.near || [];
-    if (complete.some(winning)) return 'lethal';
+    if (complete.some(finishingCombo)) return 'lethal';
     if (complete.length) return 'assembled';
     if (near.some(combo => missingCount(combo) === 1)) return 'close';
     if (near.length) return 'building';
@@ -124,14 +218,49 @@
     if (!results.length) return '';
     return results.slice(0, 3).join(' · ') + (results.length > 3 ? ` · +${results.length - 3} more` : '');
   };
+  function comboExplanation(combo) {
+    const requirements = [...new Set([combo.prerequisites, combo.notablePrerequisites].filter(Boolean))];
+    if (!requirements.length && !combo.manaNeeded && !combo.steps?.length) return null;
+    const details = document.createElement('details');
+    details.className = 'combo-explanation';
+    const heading = document.createElement('summary');
+    heading.textContent = 'How this combo works';
+    details.append(heading);
+    if (requirements.length) {
+      const list = document.createElement('ul');
+      list.setAttribute('aria-label', 'Prerequisites');
+      for (const requirement of requirements) {
+        const item = document.createElement('li');
+        item.textContent = requirement;
+        list.append(item);
+      }
+      details.append(list);
+    }
+    if (combo.manaNeeded) {
+      const mana = document.createElement('p');
+      mana.textContent = `Mana needed ${combo.manaNeeded}`;
+      details.append(mana);
+    }
+    if (combo.steps?.length) {
+      const steps = document.createElement('ol');
+      steps.setAttribute('aria-label', 'Steps');
+      for (const step of combo.steps) {
+        const item = document.createElement('li');
+        item.textContent = step;
+        steps.append(item);
+      }
+      details.append(steps);
+    }
+    return details;
+  }
   function comboRow(combo) {
     const item = document.createElement('li');
     item.className = 'combo';
-    if (winning(combo)) item.classList.add('wins');
+    if (finishingCombo(combo)) item.classList.add('wins');
     const cards = document.createElement('div');
     cards.className = 'combo-cards';
     for (const [name, quantity] of Object.entries(combo.cards || {})) {
-      cards.append(cardThumb(name, {missing: Boolean(combo.missing && name in combo.missing), quantity}));
+      cards.append(cardThumb(name, {missing: combo.missing?.[name] || 0, quantity}));
     }
     item.append(cards);
     const result = comboResultText(combo);
@@ -143,13 +272,15 @@
       link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(combo.id)}/`;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Steps';
+      link.textContent = 'Commander Spellbook';
       line.append(link);
     }
     if (line.childNodes.length) item.append(line);
+    const explanation = comboExplanation(combo);
+    if (explanation) item.append(explanation);
     return item;
   }
-  function comboGroup(title, rows, have, {note = '', collapsed = false, limit = 4} = {}) {
+  function comboGroup(title, rows, {note = '', collapsed = false, limit = 4} = {}) {
     const group = document.createElement(collapsed ? 'details' : 'div');
     group.className = 'combo-group';
     const heading = document.createElement(collapsed ? 'summary' : 'h4');
@@ -260,7 +391,6 @@
       answer.append(cardThumb(target), body);
       item.append(answer);
     }
-    const have = new Map((board.names || []).map(name => [name, 1]));
     const combos = [...(board.complete || []), ...(board.near || [])];
     if (combos.length) {
       const details = document.createElement('details');
@@ -268,9 +398,9 @@
       const summary = document.createElement('summary');
       summary.textContent = `Combos on this board (${combos.length})`;
       details.append(summary);
-      if (board.complete?.length) details.append(comboGroup('Assembled', board.complete, have));
+      if (board.complete?.length) details.append(comboGroup('Assembled', board.complete));
       if (board.near?.length) details.append(comboGroup('Close to assembling',
-        [...board.near].sort((a, b) => missingCount(a) - missingCount(b)), have));
+        [...board.near].sort((a, b) => missingCount(a) - missingCount(b))));
       item.append(details);
     }
     if (plan) {
@@ -286,51 +416,25 @@
     return item;
   }
 
-  window.iTyrantUI = {imageUrl, cardThumb, viewCard, threatLevel, levelChip, comboGroup, threatHero, seatCard};
-
-  // ---- Autosave and restore ----------------------------------------------
-  const fieldIds = ['cards', 'graveyard', 'life', 'hand', 'tokens', 'counters', 'known-hand', 'commander'];
-  const storageKey = `ityrant.board.v1.${player}`;
-  const readFields = () => Object.fromEntries(fieldIds.map(id => [id, $(id)?.value || '']));
-  const snapshot = () => JSON.stringify(readFields());
-  let lastSaved = '';
-  function save() {
-    const fields = readFields();
-    const json = JSON.stringify(fields);
-    if (json === lastSaved) return;
-    lastSaved = json;
-    try {
-      if (Object.values(fields).every(value => !value.trim())) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, JSON.stringify({fields, savedAt: Date.now()}));
-    } catch (_) { /* Storage can be full or blocked; the board still works for this visit. */ }
-    markStale();
-  }
-
-  const restoreNote = $('board-restore');
-  const ago = time => {
-    const minutes = Math.round((Date.now() - time) / 60000);
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes} min ago`;
-    const hours = Math.round(minutes / 60);
-    if (hours < 24) return `${hours} h ago`;
-    return new Date(time).toLocaleDateString();
+  window.iTyrantUI = {
+    imageUrl, cardThumb, viewCard, threatLevel, levelChip, comboGroup, threatHero, seatCard, finishingCombo, boardExplanations,
   };
-  function restore() {
-    let saved;
-    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch (_) { return; }
-    if (!saved?.fields) return;
-    for (const id of fieldIds) if ($(id) && typeof saved.fields[id] === 'string') $(id).value = saved.fields[id];
-    lastSaved = snapshot();
-    if (saved.fields.graveyard || saved.fields['known-hand'] || saved.fields.life || saved.fields.hand ||
-        saved.fields.tokens || saved.fields.counters) $('board-more').open = true;
-    $('commander').dispatchEvent(new Event('input'));
-    restoreNote.textContent = `Restored this board from ${ago(saved.savedAt)}.`;
-    restoreNote.hidden = false;
-    if (saved.fields.cards.trim()) $('analyze').click();
+
+  // ---- Current board ------------------------------------------------------
+  const fieldIds = ['cards', 'graveyard', 'life', 'hand', 'tokens', 'counters', 'known-hand', 'commander'];
+  const readFields = () => Object.fromEntries(fieldIds.map(id => [id, $(id)?.value || '']));
+  const scan = window.iTyrantBoard;
+  const snapshot = () => JSON.stringify({fields: readFields(), scanRows: scan.scanRowsSnapshot()});
+  window.iTyrantUI.boardSnapshot = snapshot;
+  function updateAnalysisState() {
+    const current = snapshot();
+    scan.cancelAnalysis(current);
+    markStale(current);
   }
 
   // ---- Out-of-date results -------------------------------------------------
   let analyzedSnapshot = null;
+  let stale = false;
   const resultsStep = $('results-step');
   const staleNote = document.createElement('p');
   staleNote.className = 'notice stale-note';
@@ -338,14 +442,18 @@
   staleNote.textContent = 'The board changed since this read. Analyze again to update it.';
   staleNote.hidden = true;
   $('results').before(staleNote);
-  function markStale() {
-    const stale = analyzedSnapshot !== null && snapshot() !== analyzedSnapshot;
+  function markStale(nextSnapshot) {
+    if (!stale && analyzedSnapshot !== null && nextSnapshot !== analyzedSnapshot) {
+      stale = true;
+      window.invalidateTableBoard(true);
+    }
     staleNote.hidden = !stale;
     resultsStep.toggleAttribute('data-stale', stale);
   }
-  document.addEventListener('ityrant:analyzed', () => {
-    analyzedSnapshot = snapshot();
-    markStale();
+  document.addEventListener('ityrant:analyzed', event => {
+    analyzedSnapshot = event.detail;
+    stale = false;
+    markStale(analyzedSnapshot);
     // Bring the answer into view on phones, where the results sit below the fold.
     const hero = $('results');
     const box = hero.getBoundingClientRect();
@@ -357,8 +465,10 @@
 
   // ---- Clear board --------------------------------------------------------
   $('clear-board').onclick = () => {
-    if (Object.values(readFields()).every(value => !value.trim()) && analyzedSnapshot === null) return;
+    if (Object.values(readFields()).every(value => !value.trim()) && analyzedSnapshot === null && !scan.hasScan()) return;
     if (!confirm(`Clear Player ${player}'s board? Cards, commander and notes will be removed.`)) return;
+    scan.cancelAnalysis();
+    scan.clearScan();
     for (const id of fieldIds) if ($(id)) $(id).value = '';
     $('commander').dispatchEvent(new Event('input'));
     $('results').replaceChildren('Scan or type the board, then analyze it to see combos and what to answer.');
@@ -368,17 +478,12 @@
     $('score-breakdown').replaceChildren();
     $('score-details').hidden = true;
     analyzedSnapshot = null;
-    restoreNote.hidden = true;
-    save();
-    markStale();
-    window.publishTableBoard?.({names: [], complete: [], near: [], hand: [], stax: 0, value: 0});
+    stale = false;
+    markStale(snapshot());
+    window.invalidateTableBoard();
   };
 
-  document.addEventListener('input', save);
-  document.addEventListener('change', save);
-  // Scans fill the text boxes from code, which fires no input event, so poll lightly as well.
-  setInterval(save, 2000);
-  addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  restore();
+  document.addEventListener('input', updateAnalysisState);
+  document.addEventListener('change', updateAnalysisState);
+  document.addEventListener('ityrant:board-changed', updateAnalysisState);
 })();

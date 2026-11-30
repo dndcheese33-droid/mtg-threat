@@ -49,7 +49,7 @@ def main():
                 assert not page.evaluate("location.hash")
                 page.get_by_text("Computer connection", exact=True).tap()
                 expect(page.locator("#scan-pair-command")).to_contain_text("--host auto --site 'https://ityrant.test/index.html'")
-                expect(page.get_by_text("Pairing link saved for this browser.", exact=True)).to_be_visible()
+                expect(page.get_by_text("Pairing link ready for this visit.", exact=True)).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
                 page.evaluate("""() => {
                   window.detectCardBoxes = async () => [[.15,.15,.7,.7]];
@@ -92,6 +92,10 @@ def main():
                 page.get_by_role("button", name="Remove Sol Ring", exact=True).tap()
                 assert page.locator("#prepared-scan-file").evaluate("section => section.hidden")
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+                page.reload()
+                expect(page.locator("#scan-pair")).to_have_value("")
+                expect(page.locator("#reviewed")).to_be_hidden()
+                expect(send).to_be_hidden()
             finally:
                 browser.close()
                 receiver.should_exit = True

@@ -1,5 +1,4 @@
 (() => {
-  const pairingKey = 'ityrant-scan-receiver';
   const encoder = new TextEncoder();
   const aad = encoder.encode('ityrant-reviewed-scan-v1');
   const receiptAad = encoder.encode('ityrant-scan-receipt-v1');
@@ -18,19 +17,9 @@
     const paired = new URLSearchParams(location.hash.slice(1)).get('scan-receiver');
     if (paired) {
       history.replaceState(history.state, '', location.pathname + location.search);
-      try { readPairing(paired); return paired; } catch (_) { /* Keep the saved link. */ }
+      try { readPairing(paired); return paired; } catch (_) { return ''; }
     }
-    try {
-      const saved = localStorage.getItem(pairingKey) || '';
-      if (saved) readPairing(saved);
-      return saved;
-    } catch (_) { return ''; }
-  }
-
-  function savePairing(value) {
-    if (value) readPairing(value);
-    try { localStorage.setItem(pairingKey, value); }
-    catch (_) { /* The pairing still works in this tab. */ }
+    return '';
   }
 
   function send(value, makeExport) {
@@ -87,5 +76,5 @@
     return new File([content], 'ityrant-reviewed-scan.txt', {type: 'text/plain'});
   }
 
-  window.scanShare = {pairingLink, savePairing, send, shareableFile};
+  window.scanShare = {pairingLink, validatePairing: readPairing, send, shareableFile};
 })();

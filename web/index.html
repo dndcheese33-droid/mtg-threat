@@ -8,15 +8,11 @@
   <meta name="apple-mobile-web-app-title" content="iTyrant">
   <link rel="manifest" href="ityrant.webmanifest">
   <script>
-    // ?dev=1 shows developer and training tools on this device until ?dev=0.
-    try {
-      const dev = new URLSearchParams(location.search).get('dev');
-      if (dev === '1') localStorage.setItem('ityrant.dev', '1');
-      if (dev === '0') localStorage.removeItem('ityrant.dev');
-      if (localStorage.getItem('ityrant.dev') === '1') document.documentElement.classList.add('dev');
-    } catch (_) {}
+    if (new URLSearchParams(location.search).get('dev') === '1') document.documentElement.classList.add('dev');
+    history.scrollRestoration = 'manual';
+    addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · vae5666e6</title>
+  <title>iTyrant · v8e590b39</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -108,23 +104,48 @@
     canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin: .75rem auto; background: #080c0a; border-radius: 10px; }
     #frozen { display: none; }
     .frozen-view { position: relative; display: grid; }
-    #frozen-boxes, #manual-crop-viewport { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    #frozen-boxes { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: min(100%, calc(60vh * var(--frame-aspect, 1))); aspect-ratio: var(--frame-aspect, 1);
-      pointer-events: none; }
-    #frozen-boxes { overflow: hidden; }
+      overflow: hidden; pointer-events: none; }
     #frozen-boxes button { position: absolute; border: 0; border-radius: 0; padding: 0;
       background: transparent; pointer-events: auto; }
     #frozen-boxes button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); }
-    #manual-crop-viewport { --frame-aspect: var(--crop-frame-aspect, 1); z-index: 1; overflow: hidden; border-radius: 10px; }
-    .frozen-view.crop-editing { grid-template-columns: minmax(0, 1fr) auto; column-gap: .4rem; }
-    .frozen-view.crop-editing #frozen { display: none !important; }
-    #crop-best-guess { grid-area: 1 / 1; width: min(100%, calc(60vh * var(--crop-frame-aspect, 1)));
-      min-height: 2.9em; margin: .75rem auto .25rem; color: #f5c65f; }
-    #manual-crop-viewport:not([hidden]) { position: relative; grid-area: 2 / 1; align-self: center;
-      inset: auto; transform: none; margin: 0 auto .75rem; }
-    #manual-crop-zoom:not([hidden]) { display: grid; grid-area: 2 / 2; align-self: center; gap: .35rem; }
-    #manual-crop-zoom button { width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.3rem; }
+    #manual-crop-dialog { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh;
+      max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+      background: var(--bg); color: var(--text); }
+    #manual-crop-dialog[open] { display: grid;
+      grid-template: "heading" auto "photo" minmax(0, 1fr) "tools" auto / minmax(0, 1fr); }
+    .crop-heading, .crop-tools { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+      background: var(--surface); }
+    .crop-heading { grid-area: heading; display: flex; align-items: start; justify-content: space-between; gap: .5rem;
+      min-width: 0; padding-top: max(.55rem, env(safe-area-inset-top)); padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
+    .crop-heading > div { min-width: 0; }
+    .crop-heading h2 { margin: 0; font-size: 1.25rem; }
+    #crop-best-guess { margin: .2rem 0 0; color: var(--focus); font-size: .9rem; overflow-wrap: anywhere; }
+    .crop-workspace { grid-area: photo; display: grid; place-items: center; min-width: 0; min-height: 0;
+      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); container-type: size; background: #080c0a; }
+    #manual-crop-viewport { --frame-aspect: var(--crop-frame-aspect, 1);
+      position: relative; width: min(100%, calc(55vh * var(--frame-aspect)));
+      width: min(100%, calc(100cqh * var(--frame-aspect))); aspect-ratio: var(--frame-aspect); overflow: hidden; }
+    .crop-tools { grid-area: tools; display: grid; gap: .5rem; min-width: 0; padding-top: .55rem;
+      padding-bottom: max(.65rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+    .crop-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .85rem; }
+    #manual-crop-zoom, .crop-angle { display: flex; align-items: center; gap: .35rem; }
+    #manual-crop-zoom button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; }
     #manual-crop-zoom button[aria-disabled="true"] { opacity: .5; cursor: default; }
+    .crop-angle button { min-width: 2.75rem; padding: .3rem .5rem; font-variant-numeric: tabular-nums; }
+    #manual-crop-help { margin: 0; }
+    #manual-crop-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .4rem; }
+    #manual-crop-actions button { padding: .35rem .5rem; }
+    .crop-tools .notice { margin: 0; }
+    @media (orientation: landscape) and (min-width: 520px) {
+      #manual-crop-dialog[open] {
+        grid-template: "heading heading" auto "photo tools" minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 29%);
+      }
+      .crop-tools { align-content: center; padding: .8rem max(.75rem, env(safe-area-inset-right)) .8rem .75rem;
+        border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; }
+      #manual-crop-actions { grid-template-columns: minmax(0, 1fr); }
+    }
     #manual-crop { position: absolute; top: var(--crop-top, 0%); left: var(--crop-left, 0%);
       width: calc(100% * var(--crop-zoom, 1)); height: calc(100% * var(--crop-zoom, 1));
       pointer-events: auto; touch-action: none; }
@@ -148,11 +169,9 @@
     #manual-crop button[aria-pressed="true"]::after { width: 5px; height: 5px;
       border: 0; background: rgb(0 255 0); box-shadow: 0 0 0 1px #101815; }
     #manual-crop button:active { cursor: grabbing; }
-    #manual-crop-actions { margin-bottom: .65rem; }
-    #manual-crop-actions p { margin: .35rem 0; }
     #scan-rules-text { background: #101815; }
     #scan-selection:disabled, #scan-rules-text:disabled { opacity: .55; cursor: default; }
-    .camera-open, .player-camera-open { overflow: hidden; }
+    .camera-open, .player-camera-open, .crop-editor-open { overflow: hidden; }
     :is(#camera-view, #outline-photo-view) { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh;
       height: var(--camera-height, 100dvh);
       max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #080c0a; overflow: hidden; }
@@ -231,20 +250,31 @@
     #camera-surface[data-auto-running] #shutter { display: grid; place-items: center; background-color: rgb(0 0 0 / .55); }
     #camera-surface[data-auto-running] #shutter::after { content: ''; width: 1.35rem; height: 1.35rem;
       background: #ef877d; border-radius: .22rem; }
-    .comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; align-items: start; }
+    .comparison { --card-preview-ratio: 488 / 680; --comparison-gap: .65rem; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--comparison-gap); align-items: start; }
     .captured-card { margin: 0; min-width: 0; }
+    .comparison-guesses { grid-column: span 2; min-width: 0; }
     .captured-card figcaption, .choices-label { display: block; color: #bdccc4; font-size: .85rem; margin-bottom: .35rem; }
-    .captured-card canvas { width: 100%; height: auto; margin: 0; max-height: none; }
-    .rotate-card, .adjust-edges, .discard-crop { width: 100%; margin-top: .35rem; }
-    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: .4rem; }
+    .captured-card-preview { position: relative; aspect-ratio: var(--card-preview-ratio);
+      border-radius: 5px; background: #080c0a; overflow: hidden; }
+    .captured-card-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+      margin: 0; max-height: none; object-fit: contain; }
+    .comparison-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; }
+    .comparison-actions button { padding: .35rem .6rem; }
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--comparison-gap); }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
     .choices .card-choice { padding: 0; border: 0; background: transparent; }
     .card-choice .guess-name:not([hidden]) { display: grid; place-items: center; text-align: center;
-      width: 100%; aspect-ratio: 5 / 7; min-height: 2.75rem; padding: .5rem;
+      width: 100%; aspect-ratio: var(--card-preview-ratio); min-height: 2.75rem; padding: .5rem;
       border: 1px solid #50947a; border-radius: 9px; background: #1c5948; color: #f1f6f3; }
     .card-choice:hover .guess-name { background: #246b55; }
     .choices .card-choice img:hover { filter: brightness(1.12); }
-    .choices img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 5px; }
+    .choices img { width: 100%; aspect-ratio: var(--card-preview-ratio); object-fit: contain; border-radius: 5px; }
+    @media (max-width: 350px) {
+      .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .comparison-guesses { grid-column: auto; }
+      .choices { grid-template-columns: minmax(0, 1fr); }
+    }
     #reviewed-list, #pending-scan-list { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
     #reviewed-list li { display: flex; }
     .score-grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.35rem; margin: .5rem 0 1rem; }
@@ -341,6 +371,17 @@
     .combo-result { margin: .45rem 0 0; font-size: .9rem; color: var(--text-2); }
     .combo.wins .combo-result { color: var(--lethal); }
     .combo-result a { white-space: nowrap; font-weight: 600; }
+    .combo-explanation { margin-top: .25rem; font-size: .9rem; color: var(--text-2); }
+    .combo-explanation :is(ul, ol), .interaction-list { margin: .25rem 0 .65rem; padding-inline-start: 1.25rem; }
+    .combo-explanation li { margin: .3rem 0; white-space: pre-line; }
+    .interaction-list li { margin: .35rem 0; }
+    .board-mechanics { margin-top: .85rem; }
+    .board-mechanics div > ul { display: grid; gap: .75rem; }
+    .board-mechanics div > ul, .mechanic-tags { list-style: none; margin: .25rem 0 .5rem; padding: 0; }
+    .mechanic-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .mechanic-tags a { display: inline-flex; align-items: center; min-height: 2rem; padding: .2rem .55rem; border:
+      1px solid var(--line-strong); border-radius: .5rem; background: var(--surface-2); font-size: .85rem; }
+    .mechanic-tags a:hover { border-color: var(--link); }
     .show-more { margin-top: .25rem; color: var(--link); }
     .card-thumb { display: grid; gap: .3rem; width: 5.3rem; min-height: 0; padding: 0; border: 0; background: none; text-align: left; font-weight: 500; }
     .card-thumb:hover { background: none; }
@@ -380,13 +421,17 @@
     .table-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .85rem 0; }
     .table-actions #add-board { flex: 1 1 auto; }
     /* Full-size card viewer. */
-    #card-viewer { width: min(92vw, 25rem); max-height: 92dvh; padding: 0; border: 0; background: transparent; color: var(--text); overflow: visible; }
+    #card-viewer { width: min(92vw, 25rem); max-height: 92dvh; padding: .65rem; border: 1px solid var(--line);
+      border-radius: 14px; background: var(--surface); color: var(--text); overflow: auto; }
     #card-viewer::backdrop { background: rgb(5 8 7 / .82); backdrop-filter: blur(4px); }
     #card-viewer[open] { display: grid; gap: .6rem; justify-items: center; animation: threat-in .3s cubic-bezier(.16, 1, .3, 1) both; }
-    #card-viewer img { width: 100%; height: auto; max-height: 78dvh; object-fit: contain; border-radius: 4.75% / 3.5%; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / .6); }
+    #card-viewer img { width: auto; max-width: 100%; height: auto; max-height: 69dvh; object-fit: contain;
+      border-radius: 4.75% / 3.5%; box-shadow: 0 .35rem 1rem rgb(0 0 0 / .45); }
     #card-viewer img[hidden] { display: none; }
     #card-viewer p { margin: 0; text-align: center; color: var(--text); }
     #card-viewer form { justify-self: end; }
+    #card-viewer-tags:empty { display: none; }
+    #card-viewer-tags .mechanic-tags { justify-content: center; }
     .viewer-close { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / .55); border: 0; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -396,13 +441,12 @@
 <body>
   <header class="site-header">
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
-    <div><h1>iTyrant <span class="site-version">vae5666e6</span></h1><p>Scan a board, see who can win, know what to answer.</p></div>
+    <div><h1>iTyrant <span class="site-version">v8e590b39</span></h1><p>Scan a board to spot combos and decide what to answer.</p></div>
   </header>
   <div class="player-bar">
     <h2 id="player-board-heading">Player 1's Board</h2>
     <button id="clear-board" type="button" class="quiet">Clear board</button>
   </div>
-  <p id="board-restore" class="notice" role="status" hidden></p>
   <section id="scan-step" aria-labelledby="scan-title">
     <h3 id="scan-title">Scan</h3>
     <div class="scan-primary">
@@ -416,7 +460,7 @@
         <input id="outline-photo-file" type="file" accept="image/*"></label>
     </div>
     <label class="zone-field">Cards go to
-      <select id="scan-zone" aria-describedby="scan-zone-help">
+      <select id="scan-zone" aria-describedby="scan-zone-help" autocomplete="off">
         <option value="battlefield">Battlefield</option>
         <option value="graveyard">Graveyard</option>
       </select>
@@ -438,9 +482,9 @@
       </div>
       <div class="dev-only dev-tools">
         <p class="dev-label">Developer</p>
-        <label class="check"><input id="plane-recovery" type="checkbox"> Recover missed cards using table perspective</label>
-        <label class="check"><input id="hybrid-recovery" type="checkbox"> Hybrid board outlines (experimental)</label>
-        <label class="check"><input id="outlines-only" type="checkbox"> Show outlines without reading names</label>
+        <label class="check"><input id="plane-recovery" type="checkbox" autocomplete="off"> Recover missed cards using table perspective</label>
+        <label class="check"><input id="hybrid-recovery" type="checkbox" autocomplete="off"> Hybrid board outlines (experimental)</label>
+        <label class="check"><input id="outlines-only" type="checkbox" autocomplete="off"> Show outlines without reading names</label>
         <button id="record-training-video" type="button">Record training video</button>
         <label class="file-button">Upload a training video<input id="training-video" type="file" accept="video/*"></label>
       </div>
@@ -453,16 +497,16 @@
         <button id="done-chain" type="button" class="primary" disabled>Done</button>
         <div id="guide-panel" hidden>
           <canvas id="guide-overview" aria-label="Full board with the next scan area highlighted"></canvas>
-          <select id="guide-target" aria-label="Close-up target"></select>
+          <select id="guide-target" aria-label="Close-up target" autocomplete="off"></select>
           <div><button id="guide-skip" type="button">Skip card</button><button id="guide-done" type="button" class="primary">Review scans</button></div>
         </div>
         <div class="camera-controls">
           <p id="camera-status" role="status"></p>
           <div class="camera-modes" role="group" aria-label="Camera mode">
-            <label><input type="radio" name="camera-mode" id="mode-photo" checked><span>Mass Scan</span></label>
-            <label><input type="radio" name="camera-mode" id="mode-autoscan"><span>Auto Mass Scan</span></label>
-            <label hidden><input type="radio" name="camera-mode" id="mode-chain"><span>Chain Scan</span></label>
-            <label hidden><input type="radio" name="camera-mode" id="mode-auto-chain"><span>Auto Chain Scan</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-photo" checked autocomplete="off"><span>Mass Scan</span></label>
+            <label><input type="radio" name="camera-mode" id="mode-autoscan" autocomplete="off"><span>Auto Mass Scan</span></label>
+            <label hidden><input type="radio" name="camera-mode" id="mode-chain" autocomplete="off"><span>Chain Scan</span></label>
+            <label hidden><input type="radio" name="camera-mode" id="mode-auto-chain" autocomplete="off"><span>Auto Chain Scan</span></label>
           </div>
         </div>
         <button id="shutter" type="button" aria-label="Take photo" disabled></button>
@@ -476,7 +520,7 @@
           <div class="outline-slider">
             <label for="outline-cutoff">Outline confidence</label>
             <output id="outline-cutoff-value" for="outline-cutoff"></output>
-            <input id="outline-cutoff" type="range" min="4" max="100" step="1" value="60">
+            <input id="outline-cutoff" type="range" min="4" max="100" step="1" value="60" autocomplete="off">
           </div>
         </div>
         <div class="outline-actions">
@@ -491,35 +535,58 @@
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
     <button id="continue-chain" type="button" class="primary" hidden>Continue Chain Scan</button>
-    <div id="manual-crop-actions" hidden>
-      <p id="manual-crop-help">Drag inside the yellow area to move the crop. Pinch with two fingers to resize or rotate it. For finer adjustments, tap a corner and drag outside the yellow area or use the arrow keys.</p>
-      <button id="scan-selection" type="button" class="primary">Scan selected card</button>
-      <button id="scan-rules-text" type="button">Scan rules text</button>
-      <button id="cancel-selection" type="button">Cancel</button>
-    </div>
     <div class="frozen-view">
       <canvas id="frozen" aria-label="Annotated scan frame"></canvas>
       <div id="frozen-boxes" role="group" aria-label="Cards in the captured image" hidden></div>
-      <p id="crop-best-guess" role="status" hidden></p>
-      <div id="manual-crop-viewport" hidden>
-        <div id="manual-crop" role="group" aria-label="Card corners" aria-describedby="manual-crop-help">
-          <div class="manual-crop-outline" aria-hidden="true"></div>
-          <button type="button" aria-label="Top left corner"></button>
-          <button type="button" aria-label="Top right corner"></button>
-          <button type="button" aria-label="Bottom right corner"></button>
-          <button type="button" aria-label="Bottom left corner"></button>
-        </div>
-        <div id="crop-corner-loupe" aria-hidden="true" hidden><canvas></canvas></div>
-      </div>
-      <div id="manual-crop-zoom" role="group" aria-label="Crop view controls" hidden>
-        <button id="crop-zoom-in" type="button" aria-label="Zoom in" aria-controls="manual-crop-viewport">+</button>
-        <button id="crop-zoom-out" type="button" aria-label="Zoom out" aria-controls="manual-crop-viewport">−</button>
-        <button id="crop-rotate-counterclockwise" type="button" aria-label="Rotate left"
-          title="Rotate 90° counterclockwise" aria-controls="manual-crop-viewport">↺</button>
-        <button id="crop-rotate-clockwise" type="button" aria-label="Rotate right"
-          title="Rotate 90° clockwise" aria-controls="manual-crop-viewport">↻</button>
-      </div>
     </div>
+    <dialog id="manual-crop-dialog" aria-labelledby="manual-crop-title">
+      <div class="crop-heading">
+        <div>
+          <h2 id="manual-crop-title">Adjust card</h2>
+          <p id="crop-best-guess" role="status"></p>
+        </div>
+        <button id="cancel-selection" type="button" class="quiet">Cancel</button>
+      </div>
+      <div class="crop-workspace">
+        <div id="manual-crop-viewport">
+          <div id="manual-crop" role="group" aria-label="Card corners" aria-describedby="manual-crop-help">
+            <div class="manual-crop-outline" aria-hidden="true"></div>
+            <button type="button" aria-label="Top left corner"></button>
+            <button type="button" aria-label="Top right corner"></button>
+            <button type="button" aria-label="Bottom right corner"></button>
+            <button type="button" aria-label="Bottom left corner"></button>
+          </div>
+          <div id="crop-corner-loupe" aria-hidden="true" hidden><canvas></canvas></div>
+        </div>
+      </div>
+      <div class="crop-tools">
+        <div class="crop-controls">
+          <div id="manual-crop-zoom" role="group" aria-label="Crop view controls">
+            <button id="crop-zoom-out" type="button" aria-label="Zoom out" title="Zoom out" aria-controls="manual-crop-viewport">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button id="crop-zoom-in" type="button" aria-label="Zoom in" title="Zoom in" aria-controls="manual-crop-viewport">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+            <button id="crop-rotate-counterclockwise" type="button" aria-label="Rotate left"
+              title="Rotate the photo 90° left" aria-controls="manual-crop-viewport">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a8.4 8.4 0 1 1 2.8 6.3M3 6v6h6"/></svg></button>
+            <button id="crop-rotate-clockwise" type="button" aria-label="Rotate right"
+              title="Rotate the photo 90° right" aria-controls="manual-crop-viewport">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8.4 8.4 0 1 0-2.8 6.3M21 6v6h-6"/></svg></button>
+          </div>
+          <div class="crop-angle" role="group" aria-label="Crop angle">
+            <span class="hint">Crop angle</span>
+            <button id="crop-angle-left" type="button" aria-label="Rotate crop left by half a degree">−0.5°</button>
+            <button id="crop-angle-right" type="button" aria-label="Rotate crop right by half a degree">+0.5°</button>
+          </div>
+        </div>
+        <p id="manual-crop-help" class="hint">Drag a corner or use the arrow keys to refine it. Drag or pinch the selection to move, resize, or rotate it.</p>
+        <p id="manual-crop-error" class="notice" role="alert" hidden></p>
+        <div id="manual-crop-actions">
+          <button id="scan-selection" type="button" class="primary">Scan selected card</button>
+          <button id="scan-rules-text" type="button">Scan rules text</button>
+        </div>
+      </div>
+    </dialog>
     <p id="status" role="status">Take or choose a board photo.</p>
     <button id="undo-card-dismissal" type="button" hidden>Undo card dismissal</button>
     <div id="pending-scans" hidden><h4>Cards to review</h4><ul id="pending-scan-list"></ul></div>
@@ -529,7 +596,7 @@
     </div>
     <button id="download-scan-summary" class="dev-only" type="button" hidden>Download scan summary</button>
     <button id="download-training" class="dev-only" type="button" title="Includes the reviewed frames and their corrections" hidden>Download training data</button>
-    <details id="scan-connection" class="dev-only">
+    <details id="scan-connection">
       <summary>Computer connection</summary>
       <ol>
         <li>Connect the phone and computer to the same private Wi-Fi network.</li>
@@ -542,10 +609,10 @@
         <li>Review the scan and choose <strong>Send reviewed scans</strong>. The receiver saves the file in <code>.cache\scan-exports\received</code>.</li>
       </ol>
       <label>Computer pairing link <input id="scan-pair" type="password" autocomplete="off"></label>
-      <p id="scan-pair-state" hidden>Pairing link saved for this browser.</p>
+      <p id="scan-pair-state" hidden>Pairing link ready for this visit.</p>
       <p>Sending includes the scan list and any photo frames you labeled or corrected.</p>
     </details>
-    <div id="send-reviewed-scans" class="dev-only" hidden>
+    <div id="send-reviewed-scans" hidden>
       <button id="send-scan" type="button" class="primary">Send reviewed scans</button>
       <button id="prepare-scan-file" type="button">Share or save scan file</button>
       <div id="prepared-scan-file" hidden>
@@ -560,7 +627,7 @@
     <h3 id="board-title">Board</h3>
     <div class="field">
       <label for="cards">Cards and tokens in play, one per line</label>
-      <textarea id="cards" rows="5" placeholder="Sol Ring&#10;3 Mountain" spellcheck="false"></textarea>
+      <textarea id="cards" rows="5" placeholder="Sol Ring&#10;3 Mountain" spellcheck="false" autocomplete="off"></textarea>
     </div>
     <div class="field">
       <label for="lookup">Add a card by name</label>
@@ -588,23 +655,23 @@
       <summary>Graveyard, hand, life and counters</summary>
       <div class="field">
         <label for="graveyard">Cards in graveyard, one per line</label>
-        <textarea id="graveyard" rows="3" spellcheck="false"></textarea>
+        <textarea id="graveyard" rows="3" spellcheck="false" autocomplete="off"></textarea>
       </div>
       <div class="field">
         <label for="known-hand">Known cards in hand, one per line</label>
-        <textarea id="known-hand" rows="3" spellcheck="false" placeholder="Checks which answers you hold"></textarea>
+        <textarea id="known-hand" rows="3" spellcheck="false" placeholder="Checks which answers you hold" autocomplete="off"></textarea>
       </div>
       <div class="fields">
-        <label>Life totals, by seat<input id="life" inputmode="numeric" placeholder="40, 40, 40, 40"></label>
-        <label>Hand sizes, by seat<input id="hand" inputmode="numeric" placeholder="7, 6, 5, 7"></label>
-        <label>Tokens<input id="tokens" placeholder="Treasure 2; Soldier 3"></label>
-        <label>Counters<input id="counters" placeholder="+1/+1 counters 4"></label>
+        <label>Life totals, by seat<input id="life" inputmode="numeric" placeholder="40, 40, 40, 40" autocomplete="off"></label>
+        <label>Hand sizes, by seat<input id="hand" inputmode="numeric" placeholder="7, 6, 5, 7" autocomplete="off"></label>
+        <label>Tokens<input id="tokens" placeholder="Treasure 2; Soldier 3" autocomplete="off"></label>
+        <label>Counters<input id="counters" placeholder="+1/+1 counters 4" autocomplete="off"></label>
       </div>
     </details>
     <div class="dev-only dev-tools">
       <p class="dev-label">Developer</p>
       <div class="field"><label for="api-base">API base</label>
-        <input id="api-base" autocomplete="url" placeholder="Optional local service address"></div>
+        <input id="api-base" autocomplete="off" placeholder="Optional local service address"></div>
       <div class="field"><label for="api-key">API key</label>
         <input id="api-key" type="password" autocomplete="off" placeholder="Sent only to the API base above"></div>
     </div>
@@ -636,6 +703,7 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
     <img id="card-viewer-image" alt="" referrerpolicy="no-referrer" decoding="async" hidden>
     <p><strong id="card-viewer-name"></strong> <a id="card-viewer-link" target="_blank" rel="noopener noreferrer">Open on Scryfall</a></p>
+    <div id="card-viewer-tags"></div>
   </dialog>
   <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card data and images: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No prices are included.</p></footer>
   <script src="data/board_index.js"></script>
@@ -691,7 +759,7 @@
     }
     const video = $('video'), canvas = $('frozen'), ctx = canvas.getContext('2d');
     const manualCrop = window.createManualCropEditor({
-      layer: $('manual-crop'), start: $('add-manual-card'), actions: $('manual-crop-actions'),
+      dialog: $('manual-crop-dialog'), layer: $('manual-crop'), start: $('add-manual-card'),
       submit: $('scan-selection'), cancel: $('cancel-selection'), status: $('status'), targets: $('frozen-boxes'),
     });
     const scanBoardRows = new Map();
@@ -731,7 +799,6 @@
     let preparedScanFile = null;
     let scanFileRevision = 0;
     pairingInput.value = window.scanShare.pairingLink();
-    window.scanShare.savePairing(pairingInput.value);
     $('scan-pair-state').hidden = !pairingInput.value;
     if (location.protocol === 'https:') {
       const command = $('scan-pair-command');
@@ -741,7 +808,7 @@
     pairingInput.onchange = () => {
       try {
         const value = pairingInput.value.trim();
-        window.scanShare.savePairing(value);
+        if (value) window.scanShare.validatePairing(value);
         $('scan-pair-state').hidden = !value;
         $('scan-send-status').textContent = '';
       } catch (error) {
@@ -757,7 +824,6 @@
     $('continue-chain').onclick = () => openCamera('chain', activeReview?.zone);
     const index = window.MTG_BOARD_INDEX || null;
     const catalog = window.MTG_CARD_CATALOG || [];
-    $('api-base').value = window.API_BASE || '';
     const nameIds = new Map((index?.names || []).map((name, id) => [name, id]));
     const roleIndex = window.MTG_CARD_ROLES || {};
     const rolesFor = name => Object.hasOwn(roleIndex, name) ? roleIndex[name] : [];
@@ -791,6 +857,7 @@
     const addCard = name => {
       $('cards').value = [$('cards').value.trim(), name].filter(Boolean).join('\n');
       renderCommanderSuggestions();
+      boardChanged();
     };
     const loadShard = bucket => {
       if (!shardLoads.has(bucket)) {
@@ -887,13 +954,34 @@
       const choice = cardChoice(card, includeGuesses);
       return choice ? withQuantity(entryLabel(choice), card.quantity) : '';
     }
-    function scanLineIndex(lines, row) {
+    const boardChanged = () => document.dispatchEvent(new Event('ityrant:board-changed'));
+    function scanLineIndex(lines, row, used) {
       let closest = -1;
       lines.forEach((line, index) => {
-        if (line.trim() === row.line &&
+        if (line.trim() === row.line && !used?.has(index) &&
             (closest < 0 || Math.abs(index - row.index) < Math.abs(closest - row.index))) closest = index;
       });
       return closest;
+    }
+    function matchingScanRows(zone) {
+      const lines = scanField(zone).value.split('\n');
+      const used = new Set();
+      const rows = [...scanBoardRows].filter(([, row]) => row.zone === zone && !row.detached)
+        .sort(([, a], [, b]) => a.index - b.index);
+      return rows.map(([key, row]) => {
+        const index = scanLineIndex(lines, row, used);
+        if (index >= 0) used.add(index);
+        return {key, row, index};
+      });
+    }
+    function scanRowsSnapshot() {
+      return ['battlefield', 'graveyard'].flatMap(zone => matchingScanRows(zone)
+        .filter(({row, index}) => index >= 0 && (row.provisional || row.tokenId || row.counters.size))
+        .map(({row, index}) => ({...row, index, counters: [...row.counters.values()]})));
+    }
+    function scanRow(card, choice, line, index) {
+      return {line, index, zone: cardZone(card), name: choice.name, tokenId: choice.tokenId || '',
+        provisional: !card.name, counters: card.counters};
     }
     function writeScanNames(cards, includeGuesses, zone = 'battlefield') {
       resetPreparedScanFile();
@@ -902,26 +990,33 @@
       for (const card of cards) {
         const line = scanEntry(card, includeGuesses);
         if (!line) continue;
-        scanBoardRows.set(card.box, {line, index: lines.length, zone, provisional: !card.name});
+        scanBoardRows.set(card.box, scanRow(card, cardChoice(card, includeGuesses), line, lines.length));
         lines.push(line);
       }
       scanField(zone).value = lines.join('\n');
+      boardChanged();
     }
     function updateScanName(card, includeGuesses = true) {
       resetPreparedScanFile();
       const zone = cardZone(card);
       const board = scanField(zone);
       const previous = scanBoardRows.get(card.box);
+      if (previous?.detached) return;
       const line = scanEntry(card, includeGuesses);
+      const choice = cardChoice(card, includeGuesses);
       if (line === (previous?.line || '')) {
-        if (previous) previous.provisional = !card.name;
+        if (previous) {
+          scanBoardRows.set(card.box, scanRow(card, choice, line, previous.index));
+          boardChanged();
+        }
         return;
       }
       const lines = board.value.split('\n');
       if (!previous) {
         const endsWithLineBreak = lines.at(-1) === '';
-        scanBoardRows.set(card.box, {line, index: lines.length - Number(endsWithLineBreak), zone, provisional: !card.name});
+        scanBoardRows.set(card.box, scanRow(card, choice, line, lines.length - Number(endsWithLineBreak)));
         board.value += (endsWithLineBreak ? '' : '\n') + line;
+        boardChanged();
         return;
       }
       // Keep edits to other rows and leave a row alone when its scan entry was overwritten.
@@ -929,7 +1024,7 @@
       if (match < 0) return;
       if (line) {
         lines[match] = lines[match].replace(previous.line, () => line);
-        scanBoardRows.set(card.box, {line, index: match, zone, provisional: !card.name});
+        scanBoardRows.set(card.box, scanRow(card, choice, line, match));
       } else {
         lines.splice(match, 1);
         scanBoardRows.delete(card.box);
@@ -938,6 +1033,7 @@
         }
       }
       board.value = lines.join('\n');
+      boardChanged();
     }
     function saveNewScan(cards, zone) {
       if (zone === 'battlefield') writeScanNames(cards.filter(card => cardZone(card) === zone), true, zone);
@@ -983,6 +1079,12 @@
       $('remove-repeat-scans').hidden = !repeatScans().length;
     }
     $('cards').addEventListener('input', updateRepeatScansButton);
+    for (const zone of ['battlefield', 'graveyard']) scanField(zone).addEventListener('input', () => {
+      for (const {key, row, index} of matchingScanRows(zone)) {
+        if (index < 0) row.detached = true;
+        else row.index = index;
+      }
+    });
     for (const id of ['cards', 'graveyard', 'known-hand']) $(id).addEventListener('input', renderCommanderSuggestions);
     function clearReview() {
       reviewFrames.length = 0;
@@ -1006,6 +1108,23 @@
       resetPreparedScanFile();
       $('scan-send-status').textContent = '';
       $('continue-chain').hidden = true;
+    }
+    function clearBoardScan() {
+      photoVersion++;
+      videoScan?.abort();
+      videoScan = null;
+      closeCamera();
+      if ($('outline-photo-view').open) $('outline-cancel').click();
+      photo = photoFrame = null;
+      scanBoardRows.clear();
+      clearReview();
+      canvas.style.display = 'none';
+      canvas.width = canvas.height = 0;
+      $('upload').value = '';
+      $('cancel-video-scan').hidden = true;
+      $('remove-repeat-scans').hidden = true;
+      setCameraLaunchDisabled(false);
+      $('status').textContent = 'Take or choose a board photo.';
     }
     $('undo-card-dismissal').onclick = () => {
       if (!lastDismissal) return;
@@ -1076,7 +1195,6 @@
       button.disabled = true;
       status.textContent = 'Sending reviewed scans…';
       try {
-        window.scanShare.savePairing(pair);
         const receipt = await window.scanShare.send(pair, () => reviewedScanExport(summary, reviews));
         if (version === photoVersion) status.textContent = `Saved on your computer. Receipt ${receipt.id}.`;
       } catch (error) {
@@ -1187,17 +1305,24 @@
       captured.className = 'captured-card';
       const caption = document.createElement('figcaption');
       caption.textContent = linkedCloseup ? 'Linked close-up' : 'Captured card';
-      captured.append(caption, skip, adjust, rotate);
+      const preview = document.createElement('div');
+      preview.className = 'captured-card-preview';
+      captured.append(caption, preview);
+      const actions = document.createElement('div');
+      actions.className = 'comparison-actions';
+      actions.append(adjust, rotate, skip);
       const guesses = document.createElement('div');
+      guesses.className = 'comparison-guesses';
       const heading = document.createElement('span');
       heading.className = 'choices-label';
       heading.textContent = 'Guesses';
       guesses.append(heading, choices);
-      comparison.append(captured, guesses);
+      comparison.append(actions, captured, guesses);
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
-        captured.insertBefore(image, skip);
+        preview.append(image);
       }).catch(() => {
+        preview.remove();
         rotate.remove();
         caption.textContent = 'Captured card preview unavailable';
       });
@@ -1286,10 +1411,14 @@
         estimate.textContent = `Estimated ${1 + card.pileTitles} copies from the exposed titles in this pile.`;
         editor.append(estimate);
       }
+      editor.append(counterEditor(card.counters, 'Counters on this card'));
+      return editor;
+    }
 
+    function counterEditor(cardCounters, label) {
       const counters = document.createElement('fieldset');
       const legend = document.createElement('legend');
-      legend.textContent = 'Counters on this card';
+      legend.textContent = label;
       const list = document.createElement('div');
       const form = document.createElement('form');
       form.className = 'counter-add';
@@ -1306,19 +1435,23 @@
       form.append(typeField, amount.field, add);
 
       function renderCounters() {
-        list.replaceChildren(...[...card.counters].map(([key, counter]) => {
+        list.replaceChildren(...[...cardCounters].map(([key, counter]) => {
           const row = document.createElement('div');
           row.className = 'counter-row';
           const count = countField(counter.name, counter.count);
           count.input.setAttribute('aria-label', `${counter.name} counter count`);
-          trackCount(count.input, value => { counter.count = value; });
+          trackCount(count.input, value => {
+            counter.count = value;
+            boardChanged();
+          });
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.textContent = '×';
           remove.setAttribute('aria-label', `Remove ${counter.name} counter`);
           remove.onclick = () => {
-            card.counters.delete(key);
+            cardCounters.delete(key);
             renderCounters();
+            boardChanged();
             type.focus();
           };
           row.append(count.field, remove);
@@ -1338,22 +1471,22 @@
           return;
         }
         const key = name.toLowerCase();
-        const existing = card.counters.get(key);
+        const existing = cardCounters.get(key);
         const count = amount.input.valueAsNumber + (existing?.count || 0);
         if (!Number.isSafeInteger(count)) {
           amount.input.setCustomValidity('Enter a smaller count.');
           amount.input.reportValidity();
           return;
         }
-        card.counters.set(key, {name: existing?.name || name, count});
+        cardCounters.set(key, {name: existing?.name || name, count});
         form.reset();
         renderCounters();
+        boardChanged();
         type.focus();
       };
       renderCounters();
       counters.append(legend, list, form);
-      editor.append(counters);
-      return editor;
+      return counters;
     }
     const bestGuess = result => result.candidates[0]?.score >= .65 ? result.candidates[0].name : '';
     const countStatus = (cards, regionCount) => {
@@ -1913,9 +2046,15 @@
       const textCatalog = [...catalog, ...[...tokensByName.values()].filter(({name}) => !cardNames.has(name.toLowerCase()))];
       const readNext = card => version === photoVersion && !cameraSession && !card.humanReviewed && !card.geometryReviewed &&
         !card.skipped && review.cards.includes(card);
-      const cards = review.cards.filter(card => !card.tokenId && (!card.name || (card.candidates[0]?.score || 0) < .91));
+      const cards = review.cards.filter(card => !card.tokenId && (!card.name || (card.candidates[0]?.score || 0) < .91))
+        .sort((a, b) => Number(Boolean(partialSelection(a))) - Number(Boolean(partialSelection(b))));
       for (const card of cards) {
         if (!readNext(card)) continue;
+        if (canSkipPartial(card) && review.cards.some(full => containedBy(card.fallbackBox || card.box, cardZone(card), full))) {
+          skipPartial(card);
+          refreshScanReview?.(card);
+          continue;
+        }
         const section = card.scanSection;
         const closeup = card.closeup;
         const frame = closeup?.frame || review.frame;
@@ -1941,6 +2080,7 @@
           if (confirmed && (!card.name || card.name === confirmed.name || exact)) {
             Object.assign(card, {name: confirmed.name, tokenId: confirmed.tokenId, tokenTypes: confirmed.types, guess: ''});
           } else if (!card.name) card.guess = bestGuess(card);
+          suppressContainedPartials(review, card);
           updateScanName(card);
           refreshScanReview?.(card);
         } catch (_) { /* An unreadable crop stays available for review. */ }
@@ -2281,24 +2421,35 @@
         return scanResult(result, box, undefined, zone, corrected);
       } catch (_) { return null; }
     }
-    async function readDetectedCard(frame, box, zone, quick = false, adjacent = [], sectionFor = () => undefined) {
+    function wideScanBox(frame, box, layout = window.cropRegionLayout(frame, box)) {
+      return Object.assign([...box], box, {partial: layout === 'portrait' ? 'visible-wide' : layout});
+    }
+    async function readFullCard(frame, box, zone, quick, sectionFor, approved = false) {
+      const section = sectionFor(box);
+      const scoped = await readScanCard(frame, box, undefined, zone, quick, section, {manual: approved});
+      return approved || box.stackFace ? scoped : await readWholeArtwork(frame, box, zone, quick, section, scoped) || scoped;
+    }
+    function preferWideResult(full, partial) {
+      const [lead] = partial.candidates, [prior] = full.candidates;
+      return partial.name || (lead && (!prior || lead.score > prior.score || lead.rulesRead && !prior.rulesRead)) ? partial : full;
+    }
+    function readApprovedCard(frame, box, zone, quick, sectionFor) {
+      const wide = !box.partial && window.cardRegion.isWide(frame, box);
+      const region = wide || box.partial === 'visible-region' ? wideScanBox(frame, box) : box;
+      return readScanCard(frame, region, undefined, zone, quick, sectionFor(region), {manual: true});
+    }
+    async function readDetectedCard(frame, box, zone, quick = false, adjacent = [], sectionFor = () => undefined, measuredLayout) {
       const section = region => zone === 'graveyard' ? 'graveyard' : sectionFor(region);
       const read = (region, fast = quick) => readScanCard(frame, region, undefined, zone, fast, section(region));
-      if (box.stackFace || box.partial) {
-        return read(box);
-      }
-      const whole = window.cardRegion.looksWhole(frame, box);
-      const layout = whole ? 'portrait' : window.cropRegionLayout(frame, box);
+      if (box.stackFace || box.partial) return read(box.partial === 'visible-region' ? wideScanBox(frame, box) : box);
+      const layout = measuredLayout ?? (window.cardRegion.looksWhole(frame, box) ? 'portrait' : window.cropRegionLayout(frame, box));
       if (layout === 'portrait') {
-        const scoped = await read(box);
-        const full = await readWholeArtwork(frame, box, zone, quick, section(box), scoped) || scoped;
-        if (whole || full.name || box[2] * frame.width <= box[3] * frame.height) return full;
-        const strip = Object.assign([...box], box, {partial: 'visible-wide'});
-        const partial = await read(strip);
-        const [lead] = partial.candidates, [prior] = full.candidates;
-        return partial.name || (lead && (!prior || lead.score > prior.score || lead.rulesRead && !prior.rulesRead)) ? partial : full;
+        const full = await readFullCard(frame, box, zone, quick, section);
+        if (full.name || !window.cardRegion.isWide(frame, box)) return full;
+        const strip = wideScanBox(frame, box, layout);
+        return preferWideResult(full, await read(strip));
       }
-      const partialBox = Object.assign([...box], box, {partial: layout});
+      const partialBox = wideScanBox(frame, box, layout);
       const partialSection = section(partialBox);
       if (partialSection === 'attached') return read(partialBox);
       if (window.cardRegion.looksWhole(frame, box, .48)) {
@@ -2325,6 +2476,22 @@
       const combined = scanResult({...partial}, supported.whole, undefined, zone, partial.scanSection);
       return Object.assign(combined, {initial: partial.initial, fallbackBox: partialBox});
     }
+    const partialSelection = card => card.box.partial || (!card.geometryReviewed && card.initial?.selection?.partial);
+    const confirmedFull = card => card.name && !card.skipped && !partialSelection(card);
+    const containedBy = (box, zone, card) =>
+      confirmedFull(card) && cardZone(card) === zone && window.cardRegion.mostlyWithin(box, card.box);
+    const canSkipPartial = card => !card.skipped && !card.humanReviewed && !card.geometryReviewed && partialSelection(card);
+    function skipPartial(card) {
+      card.name = card.guess = '';
+      card.skipped = true;
+      updateScanName(card);
+    }
+    function suppressContainedPartials(review, full) {
+      if (!confirmedFull(full)) return;
+      for (const card of review.cards) {
+        if (canSkipPartial(card) && containedBy(card.fallbackBox || card.box, cardZone(card), full)) skipPartial(card);
+      }
+    }
     async function readBoardMatches(frame, detections, current, zone, {draw = false, quick = false, approved = false} = {}) {
       let groups;
       if (approved) {
@@ -2343,51 +2510,62 @@
       if (draw && boxes.length) {
         for (const bbox of boxes) drawBox(ctx, bbox, '', '', false, false);
       }
-      let completed = 0;
-      for (const group of groups) {
-        if (!current()) return;
-        if (!group.length) continue;
+      const jobs = groups.flatMap(group => {
+        if (!group.length) return [];
         const frontBox = group.find(box => box.stackFace);
         const automaticGraveyard = zone === 'battlefield' && sectionFor(frontBox || group[0]) === 'graveyard';
-        const cardZone = automaticGraveyard ? 'graveyard' : zone;
-        const front = frontBox ? await readScanCard(frame, frontBox, undefined, cardZone, quick, sectionFor(frontBox)) : null;
-        const landName = front?.name || front?.stackLand;
-        const pile = cardZone === 'battlefield' && isBasicLand(landName) && !front.tokenId ? front : null;
-        const pileIndex = cards.length;
-        if (pile) cards.push(pile);
-        for (const box of group) {
-          if (!current()) return;
-          if (draw) $('status').textContent = `${boxes.length} card regions found. Reading ${completed + 1} of ${boxes.length}…`;
-          const card = approved ? await readScanCard(frame, box, undefined, cardZone, quick, sectionFor(box), {manual: true}) :
-            box === frontBox ? front : await readDetectedCard(frame, box, cardZone, quick, detections, sectionFor);
+        const scanZone = automaticGraveyard ? 'graveyard' : zone;
+        const stack = {front: null, pileIndex: -1};
+        return group.map(box => {
+          const whole = !box.partial && window.cardRegion.looksWhole(frame, box);
+          const layout = approved || box.partial || box.stackFace || whole ? 'portrait' : window.cropRegionLayout(frame, box);
+          const wide = window.cardRegion.isWide(frame, box);
+          // Keep plausible sideways full cards ahead of the clear strips.
+          const pass = box.stackFace || (!wide && !box.partial && layout === 'portrait') ? 0 : whole ? 1 : 2;
+          return {box, layout, pass, group, scanZone, automaticGraveyard, stack};
+        });
+      });
+      const area = window.boardGuide.area;
+      jobs.sort((a, b) => a.pass - b.pass || (a.pass === 1 ? area(b.box) - area(a.box) : 0));
+      let completed = 0;
+      for (const job of jobs) {
+        const {box, layout, pass, group, scanZone, automaticGraveyard, stack, full} = job;
+        if (!current()) return;
+        if (draw) $('status').textContent = `${boxes.length} card regions found. Reading ${completed + 1} of ${boxes.length}…`;
+        if (pass && cards.some(card => containedBy(box, scanZone, card))) {
           completed++;
-          if (automaticGraveyard) card.autoGraveyard = group;
-          if (pile && (card === pile || samePileTitle(card, landName))) {
-            if (card !== pile) {
-              pile.quantity++;
-              pile.pileTitles++;
-            }
-            regions.push({box, owner: pileIndex});
-          } else {
-            if (quick && front && cardZone === 'battlefield' && box.partial === 'visible-title') card.stackParent = front;
-            regions.push({box: card.box, owner: cards.length});
-            cards.push(card);
+          continue;
+        }
+        let card;
+        if (pass < 2) {
+          card = await readFullCard(frame, box, scanZone, quick, sectionFor, approved);
+          if (pass === 1 && !card.name) {
+            jobs.push({...job, pass: 2, full: card});
+            continue;
           }
+        } else {
+          const region = full ? wideScanBox(frame, box) : box;
+          card = approved ? await readApprovedCard(frame, region, scanZone, quick, sectionFor) :
+            await readDetectedCard(frame, region, scanZone, quick, detections, sectionFor, layout);
+          if (full) card = preferWideResult(full, card);
+        }
+        completed++;
+        if (automaticGraveyard) card.autoGraveyard = group;
+        if (box.stackFace) {
+          stack.front = card;
+          if (scanZone === 'battlefield' && isBasicLand(card.name || card.stackLand) && !card.tokenId) stack.pileIndex = cards.length;
+        }
+        if (!box.stackFace && stack.pileIndex >= 0 && samePileTitle(card, stack.front.name || stack.front.stackLand)) {
+          stack.front.quantity++;
+          stack.front.pileTitles++;
+          regions.push({box, owner: stack.pileIndex});
+        } else {
+          if (quick && stack.front && !box.stackFace && scanZone === 'battlefield' && box.partial === 'visible-title') card.stackParent = stack.front;
+          regions.push({box: card.box, owner: cards.length});
+          cards.push(card);
         }
       }
       if (!current()) return;
-      if (quick) {
-        // A rules panel can have a separate outline inside the same named card.
-        const kept = new Map();
-        const distinct = cards.filter((card, i) => {
-          if (card.name && card.box.partial && !card.tokenId && cards.some(other => !other.tokenId &&
-            other.zone === card.zone && other.name === card.name && window.cardRegion.panelOf(frame, card.box, other.box))) return false;
-          kept.set(i, kept.size);
-          return true;
-        });
-        return {frame, cards: distinct, sectionFor, regions: regions.filter(item => kept.has(item.owner))
-          .map(item => ({...item, owner: kept.get(item.owner)})), zone};
-      }
       return {frame, cards, regions, zone, sectionFor};
     }
     async function showBoardMatches(frame, detections, current, zone, {approved = false} = {}) {
@@ -2805,6 +2983,7 @@
           Object.assign(card, {name, tokenId, tokenTypes, humanReviewed: Boolean(name)});
           card.guess = '';
           card.skipped = !name;
+          suppressContainedPartials(review, card);
           syncNames(card);
           advanceReview();
         };
@@ -2870,6 +3049,7 @@
           const region = regions.find(region => region.box === card.box);
           if (region) region.box = updated.box;
           cards[index] = updated;
+          suppressContainedPartials(review, updated);
           syncNames(updated);
           renderTargets();
           if (selected === index) openCard(index);
@@ -2902,6 +3082,7 @@
               scanSection: card.scanSection, autoGraveyard: card.autoGraveyard,
               geometryReviewed: true, rotationEdited: true, linkedCloseup: card.linkedCloseup, closeup: card.closeup,
               cropTurns: ((card.cropTurns || 0) + 1) % 4});
+            suppressContainedPartials(review, cards[index]);
             syncNames(cards[index]);
             renderReview();
             panel.querySelector('.rotate-card')?.focus();
@@ -2966,7 +3147,7 @@
       refreshScanReview = card => {
         if (!current()) return;
         updateStatus();
-        if (cards[selected] === card && card.skipped && !suggestions.inert) {
+        if (cards[selected]?.skipped && !suggestions.inert) {
           advanceReview();
           return;
         }
@@ -2988,6 +3169,7 @@
         const owner = cards.length;
         cards.push(card);
         regions.push({box: card.box, owner});
+        suppressContainedPartials(review, card);
         syncNames(card);
         renderTargets();
         openCard(owner);
@@ -3208,11 +3390,7 @@
     }
     function confirmedScanNames(zone) {
       const lines = scanField(zone).value.split(/\r?\n/);
-      for (const row of scanBoardRows.values()) {
-        if (row.zone !== zone || !row.provisional) continue;
-        const index = scanLineIndex(lines, row);
-        if (index >= 0) lines[index] = '';
-      }
+      for (const {row, index} of matchingScanRows(zone)) if (row.provisional && index >= 0) lines[index] = '';
       return [...boardCounts(lines.join('\n')).counts.keys()];
     }
     function commanderPrediction() {
@@ -3243,6 +3421,7 @@
         button.onclick = () => {
           $('commander').value = option.name;
           $('commander').dispatchEvent(new Event('input'));
+          boardChanged();
           $('commander').focus();
           $('analyze').click();
         };
@@ -3259,16 +3438,16 @@
       }
       if (list.children.length) panel.append(label, list);
     }
-    function tokenBoardTypes(tokenCounts) {
+    function tokenBoardTypes(tokenCounts, scanRows) {
       const remaining = new Map(tokenCounts), entries = [];
-      for (const card of scanCards()) {
-        const choice = cardChoice(card);
-        if (cardZone(card) !== 'battlefield' || !choice?.tokenId) continue;
-        const count = Math.min(card.quantity, remaining.get(choice.name) || 0);
+      for (const row of scanRows) {
+        const token = tokensById.get(row.tokenId);
+        if (!token) continue;
+        const quantity = boardCounts(row.line).tokens.get(token.name) || 0;
+        const count = Math.min(quantity, remaining.get(token.name) || 0);
         if (!count) continue;
-        const types = choice.tokenTypes || tokensById.get(choice.tokenId)?.types || [];
-        entries.push([types, count]);
-        remaining.set(choice.name, remaining.get(choice.name) - count);
+        entries.push([token.types, count]);
+        remaining.set(token.name, remaining.get(token.name) - count);
       }
       for (const [name, count] of remaining) {
         if (count) entries.push([tokenForName(name).types, count]);
@@ -3283,9 +3462,9 @@
       await Promise.all([...buckets].map(loadShard));
       const complete = [], near = [];
       ids.forEach(id => {
-        const [spellbookId, pieces, steps, results, , , , identity] =
+        const [spellbookId, pieces, steps, results, prerequisites, notablePrerequisites, manaNeeded, identity] =
           window.MTG_COMBO_SHARDS[id % index.shard_count][Math.floor(id / index.shard_count)];
-        const combo = {id: spellbookId, steps, results, identity,
+        const combo = {id: spellbookId, steps, results, prerequisites, notablePrerequisites, manaNeeded, identity,
           cards: Object.fromEntries(pieces.map(([name, quantity]) => [index.names[name], quantity]))};
         const missing = {}; let total = 0;
         Object.entries(combo.cards).forEach(([name, quantity]) => {
@@ -3299,19 +3478,40 @@
         warnings.push('Life gain or lifelink can trigger an opponent life-loss payoff on this board.');
       return {complete, near, roles, warnings};
     };
+    let activeAnalysis = null;
+    const analysisPending = 'Analyzing board…';
+    function finishAnalysis(run) {
+      if (activeAnalysis !== run) return;
+      activeAnalysis = null;
+      $('analyze').disabled = false;
+      $('analyze').textContent = 'Analyze board';
+    }
+    function cancelBoardAnalysis(snapshot) {
+      const run = activeAnalysis;
+      if (!run || run.snapshot === snapshot) return;
+      finishAnalysis(run);
+      run.controller.abort();
+      if ($('results').textContent === analysisPending) $('results').textContent = 'The board changed. Analyze again to update threats.';
+    }
     $('analyze').onclick = async () => {
       const button = $('analyze');
       if (button.disabled) return;
+      const snapshot = window.iTyrantUI.boardSnapshot;
+      const run = activeAnalysis = {
+        snapshot: snapshot(),
+        controller: new AbortController(),
+        isCurrent: () => activeAnalysis === run && run.snapshot === snapshot(),
+      };
       button.disabled = true;
       button.textContent = 'Analyzing…';
-      $('results').textContent = 'Analyzing board…';
+      if (!$('results').querySelector('.threat-hero')) $('results').textContent = analysisPending;
       try {
-        await analyzeBoard();
+        await analyzeBoard(run);
       } catch (error) {
-        $('results').textContent = error.message;
+        if (run.isCurrent()) $('results').textContent = error.message;
       } finally {
-        button.disabled = false;
-        button.textContent = 'Analyze board';
+        if (activeAnalysis === run && !run.isCurrent()) cancelBoardAnalysis();
+        else finishAnalysis(run);
       }
     };
     const sourceLink = (url, text) => {
@@ -3331,7 +3531,6 @@
       return sourceLink(slug ? `https://edhrec.com/commanders/${slug}` :
         route ? `https://edhrec.com/${route}` : `https://scryfall.com/search?q=${encodeURIComponent('!"' + name + '"')}`, text);
     };
-    const comboLink = (id, text) => sourceLink(`https://commanderspellbook.com/combo/${encodeURIComponent(id)}/`, text);
     function boardBracket(names, commander, complete) {
       const seen = [...new Set([...names, ...(commander ? [commander] : [])])];
       const identity = commander ? commanders.get(commander) : null;
@@ -3352,26 +3551,70 @@
       return {estimate: lower ? `${lower} to 5 (visible signals)` : 'Insufficient evidence', signals};
     }
 
-    async function analyzeBoard() {
-      const entries = $('cards').value;
-      const graveyardEntries = $('graveyard').value;
-      const {counts: countsInGraveyard, total: graveyardTotal} = boardCounts(graveyardEntries);
-      const {counts: countsOnBoard, tokens, tokenTotal, total} = boardCounts(entries);
-      const names = [...countsOnBoard.keys()];
-      const counterNotes = scanCards().flatMap(card => {
-        const choice = cardChoice(card);
-        if (cardZone(card) !== 'battlefield' || !choice ||
-            !(choice.tokenId ? tokens : countsOnBoard).has(choice.name) || !card.counters.size) return [];
-        const counts = [...card.counters.values()].map(counter => `${counter.name} ${counter.count}`);
-        return [`Counters on ${entryLabel(choice)} · ${counts.join(', ')}`];
-      });
+    async function identifyAnalysisPhoto(run) {
+      const source = photo;
+      const base = $('api-base').value.trim();
+      if (!source || !base) return '';
+      const target = scanField(photoZone);
+      const original = target.value;
+      const known = boardCounts(original).counts;
+      try {
+        const endpoint = new URL(base);
+        const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+        if (endpoint.protocol !== 'https:' && !loopback) throw new Error('Use HTTPS for a non-local API.');
+        const headers = {'Content-Type': source.type || 'image/jpeg'};
+        if ($('api-key').value) headers['X-API-Key'] = $('api-key').value;
+        endpoint.pathname = endpoint.pathname.replace(/\/$/, '') + '/identify';
+        const response = await fetch(endpoint.toString(), {method: 'POST', headers, body: source, signal: run.controller.signal});
+        if (!response.ok) throw new Error(`API returned ${response.status}`);
+        const found = await response.json();
+        if (!run.isCurrent() || photo !== source) return '';
+        const detected = (found.cards || [{name: found.name}]).map(card => card.name)
+          .filter(name => name && !window.scanLayout.manualOnly(name));
+        for (const card of found.cards || []) {
+          if (!card.box_detected) continue;
+          const [x, y, width, height] = card.bbox;
+          const left = x * canvas.width, top = y * canvas.height;
+          ctx.strokeStyle = '#00e58a'; ctx.lineWidth = Math.max(3, canvas.width / 250);
+          ctx.strokeRect(left, top, width * canvas.width, height * canvas.height);
+          ctx.fillStyle = '#101815'; ctx.fillRect(left, top, Math.min(300, width * canvas.width), 30);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(window.scanLayout.manualOnly(card.name) ? 'Card' : card.name || 'Card', left + 6, top + 21);
+        }
+        const added = [...new Set(detected)].filter(name => !known.has(name));
+        if (added.length) {
+          target.value = [original.trim(), ...added].filter(Boolean).join('\n');
+          run.snapshot = window.iTyrantUI.boardSnapshot();
+          renderCommanderSuggestions();
+          boardChanged();
+        }
+        return `Recognized: ${detected.join(', ')}`;
+      } catch (error) {
+        return `Identification unavailable: ${error.message}`;
+      }
+    }
+    async function analyzeBoard(run) {
       const typed = $('commander').value.trim();
       const manual = commanderNames.get(typed.toLowerCase());
       if (typed && !manual) throw new Error('Choose an eligible commander from the autocomplete list.');
+      const photoNote = await identifyAnalysisPhoto(run);
+      if (!run.isCurrent()) return;
+      const entries = $('cards').value;
+      const graveyardEntries = $('graveyard').value;
+      const {total: graveyardTotal} = boardCounts(graveyardEntries);
+      const {counts: countsOnBoard, tokens, tokenTotal, total} = boardCounts(entries);
+      const names = [...countsOnBoard.keys()];
+      const scanRows = matchingScanRows('battlefield').filter(({index}) => index >= 0).map(({row}) => row);
+      const counterNotes = scanRows.flatMap(row => {
+        if (!(row.tokenId ? tokens : countsOnBoard).has(row.name) || !row.counters.size) return [];
+        const counts = [...row.counters.values()].map(counter => `${counter.name} ${counter.count}`);
+        return [`Counters on ${entryLabel(row)} · ${counts.join(', ')}`];
+      });
       const prediction = commanderPrediction();
       const commander = manual || prediction.preferred;
       const boardColors = prediction.colors;
       const combo = await analyze(countsOnBoard);
+      if (!run.isCurrent()) return;
       const fits = (cards, identity) => [...cards].every(color => color === 'C' || identity.includes(color));
       const lockResult = /\b(?:soft |hard )?lock(?:out)?\b|\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b/i;
       const locks = combo.complete.filter(item => item.results.some(result => lockResult.test(result.name.replaceAll('’', "'"))));
@@ -3382,7 +3625,9 @@
       const baseStax = restrictions.reduce((sum, name) => sum + (restrictionWeights.get(name) || 3), 0);
       const staxScore = latticeLock ? 10 : Math.min(10, baseStax + 5 * Number(locks.length > 0));
       const plural = (count, word) => `${count} documented ${word}${count === 1 ? '' : 's'}`;
-      const explanation = combo.complete.length ? `The board contains ${plural(combo.complete.length, 'combo')}.` : combo.near.length ? `The board is one or two cards from ${plural(combo.near.length, 'combo')}.` : (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
+      const explanation = combo.complete.length ? `All listed pieces are visible for ${plural(combo.complete.length, 'combo')}. Check the setup, timing, and mana needed.` :
+        combo.near.length ? `The board is one or two cards from ${plural(combo.near.length, 'combo')}.` :
+        (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
       const lines = [
         `Cards: ${total}`, `Complete combos: ${combo.complete.length}`,
         `Near-combos: ${combo.near.length}`, `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`,
@@ -3417,10 +3662,9 @@
       notes.push(...bracket.signals);
       const value = window.valueSynergy(names, catalogByName, rolesFor, window.MTG_VALUE_CARDS || {},
         name => index?.by_card[nameIds.get(name)]?.length || 0, $('tokens').value, countsOnBoard,
-        {entries: tokenBoardTypes(tokens), typesFor: name => tokenForName(name)?.types});
+        {entries: tokenBoardTypes(tokens, scanRows), typesFor: name => tokenForName(name)?.types});
       lines.push(`Value/Synergy: ${value.percent.toFixed(1)}% (heuristic)`,
         `Value breakdown: card value ${value.base}/65 | role links ${value.pairPoints}/25 | board scalers ${value.scalePoints}/10`);
-      notes.push(...value.explanations);
       $('card-values').replaceChildren(...value.cards.map(card => {
         const item = document.createElement('li');
         item.append(cardLink(card.name, withQuantity(card.name, card.quantity)), document.createTextNode(`: ${card.raw.toFixed(1)}/100 `));
@@ -3434,10 +3678,10 @@
         return item;
       }));
       const detailsPanel = $('combo-details');
-      detailsPanel.replaceChildren();
       const ui = window.iTyrantUI;
+      detailsPanel.replaceChildren(ui.boardExplanations(value.explanations, value.cards.map(card => card.name)));
       const comboGroup = (title, rows, options) => {
-        if (rows.length) detailsPanel.append(ui.comboGroup(title, rows, countsOnBoard, options));
+        if (rows.length) detailsPanel.append(ui.comboGroup(title, rows, options));
       };
       const pieces = c => Object.values(c.missing || {}).reduce((sum, qty) => sum + qty, 0);
       if (commander) {
@@ -3445,7 +3689,7 @@
         const allowed = c => fits(c.identity || '', identity);
         comboGroup('Assembled on the board', combo.complete.filter(allowed));
         comboGroup('Close to assembling', combo.near.filter(allowed).sort((a, b) => pieces(a) - pieces(b)),
-          {note: 'Faded cards are the missing pieces. Deck contents are inferred from the visible board.'});
+          {note: 'Faded cards show what you still need. Deck contents are inferred from the visible board.'});
         const already = new Set([...combo.complete, ...combo.near].map(c => c.id));
         const popular = Object.entries(window.MTG_POPULAR_COMBOS || {})
           .filter(([colors]) => fits(colors, identity)).flatMap(([, rows]) => rows)
@@ -3461,48 +3705,13 @@
       } else {
         comboGroup('Assembled on the board', combo.complete);
         comboGroup('Close to assembling', [...combo.near].sort((a, b) => pieces(a) - pieces(b)),
-          {note: 'Faded cards are the missing pieces.'});
+          {note: 'Faded cards show what you still need.'});
       }
       const details = ['life', 'hand', 'tokens', 'counters'].map(id => [id, $(id).value.trim()])
         .filter(([, value]) => value);
       if (details.length) lines.push(details.map(([field, value]) => `${field}: ${value}`).join(' | '));
       if (combo.note) lines.push(combo.note);
-      const analyzedPhoto = photo;
-      const analyzedZone = photoZone;
-      if (analyzedPhoto && $('api-base').value.trim()) {
-        try {
-          const endpoint = new URL($('api-base').value.trim());
-          const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
-          if (endpoint.protocol !== 'https:' && !loopback) throw new Error('Use HTTPS for a non-local API.');
-          const headers = {'Content-Type': analyzedPhoto.type || 'image/jpeg'};
-          if ($('api-key').value) headers['X-API-Key'] = $('api-key').value;
-          endpoint.pathname = endpoint.pathname.replace(/\/$/, '') + '/identify';
-          const response = await fetch(endpoint.toString(), {method: 'POST', headers, body: analyzedPhoto});
-          if (!response.ok) throw new Error(`API returned ${response.status}`);
-          const found = await response.json();
-          const detected = (found.cards || [{name: found.name}]).map(card => card.name)
-            .filter(name => name && !window.scanLayout.manualOnly(name));
-          lines.unshift(`Recognized: ${detected.join(', ')}`);
-          for (const card of (photo === analyzedPhoto ? found.cards || [] : [])) {
-            if (!card.box_detected) continue;
-            const [x, y, width, height] = card.bbox;
-            const left = x * canvas.width, top = y * canvas.height;
-            ctx.strokeStyle = '#00e58a'; ctx.lineWidth = Math.max(3, canvas.width / 250);
-            ctx.strokeRect(left, top, width * canvas.width, height * canvas.height);
-            ctx.fillStyle = '#101815'; ctx.fillRect(left, top, Math.min(300, width * canvas.width), 30);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(window.scanLayout.manualOnly(card.name) ? 'Card' : card.name || 'Card', left + 6, top + 21);
-          }
-          const target = scanField(analyzedZone);
-          const [original, known] = analyzedZone === 'graveyard' ?
-            [graveyardEntries, countsInGraveyard] : [entries, countsOnBoard];
-          const added = [...new Set(detected)].filter(name => !known.has(name));
-          if (photo === analyzedPhoto && added.length && target.value === original) {
-            target.value = [original.trim(), ...added].filter(Boolean).join('\n');
-            renderCommanderSuggestions();
-          }
-        } catch (error) { lines.unshift(`Identification unavailable: ${error.message}`); }
-      }
+      if (photoNote) lines.unshift(photoNote);
       const scoreGrid = document.createElement('div');
       scoreGrid.className = 'score-grid';
       for (const line of lines) {
@@ -3539,11 +3748,11 @@
       $('results').replaceChildren(window.iTyrantUI.threatHero(
         {complete: combo.complete, near: combo.near}, {explanation, alerts, stats, commanderLine}));
       const hand = $('known-hand').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
-      const publicCombos = rows => rows.map(({id, cards, missing, results}) => ({id, cards, missing, results}));
+      const publicCombos = rows => rows.map(({identity, ...combo}) => combo);
       window.publishTableBoard({names, commander, commanderInferred: Boolean(commander && !manual),
         hand, complete: publicCombos(combo.complete), near: publicCombos(combo.near),
         stax: staxScore, value: value.percent});
-      document.dispatchEvent(new CustomEvent('ityrant:analyzed'));
+      document.dispatchEvent(new CustomEvent('ityrant:analyzed', {detail: run.snapshot}));
     }
     function suggestNames(value) {
       const term = value.trim().toLocaleLowerCase();
@@ -3571,6 +3780,10 @@
         `${selectedCard.name} · ${[...selectedCard.types, 'token'].join(' ')}` :
         selectedCard ? `${selectedCard.name} - ${comboCount} indexed combos` :
         term ? 'Card or token not found in the local catalog.' : '';
+    };
+    window.iTyrantBoard = {
+      scanRowsSnapshot, clearScan: clearBoardScan, cancelAnalysis: cancelBoardAnalysis,
+      hasScan: () => Boolean(photo || photoFrame || reviewFrames.length || videoScan),
     };
   })();
   </script>

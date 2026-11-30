@@ -1,4 +1,5 @@
-Show each board's threat with real card images
+Reset iTyrant to a fresh session on reload
 
-Lay each player out as Scan, Board and Threats, lead results with one threat level, and show combos and answers as tappable card images.
-Save boards on the device and restore them, mark stale results, and keep developer and training tools behind ?dev=1.
+Clear entered fields, scan reviews, player boards, and analysis on refresh.
+Keep phone pairing for the current visit and developer mode scoped to the URL.
+Include fullscreen crop editing, full-card-first scanning, and linked card mechanics.

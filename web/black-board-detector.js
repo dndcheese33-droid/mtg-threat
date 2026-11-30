@@ -262,7 +262,7 @@
     return [...kept,...extra.slice(0,limit-kept.length)].sort((a,b) => b.score-a.score);
   }
 
-  function widestOutlines(frame, candidates, {cv,edges,sample,plane,fragments,tiles}, cutoff, limit, calibrate) {
+  function widestOutlines(frame, candidates, {cv,edges,sample,plane,panels,fragments,tiles}, cutoff, limit, calibrate) {
     const size = [frame.width,frame.height];
     const base = distinct(candidates,.04,limit);
     const known = base.map(box => box.quad.map(([x,y]) => [x*size[0],y*size[1]]));
@@ -312,10 +312,20 @@
       known.push(quad);
       if (additions.length >= 6) break;
     }
-    if (!calibrate || !window.boardOutlineQuality) return appendOutlines(base,additions,cutoff,limit);
     const outlines = appendOutlines(base,additions,.04,limit);
-    return window.boardOutlineQuality(frame,outlines,edges,sample)
-      .filter(box => box.score >= cutoff).sort((a,b) => b.score-a.score);
+    const full = calibrate && window.boardOutlineQuality ? window.boardOutlineQuality(frame,outlines,edges,sample) : outlines;
+    // Rules strips have already passed the below-card and rules-text checks.
+    // The full-card calibrator assumes full card dimensions.
+    const partial = panels.map(box => {
+      const pixels = cardOutline(box,...size);
+      const quad = pixels.map(([x,y]) => [x/size[0],y/size[1]]);
+      const {score} = edgeCandidate(pixels,null,edges,sample);
+      return {quad,bounds:boardQuadProposals.extent(quad),score,partial:box.partial,
+        source:'visible-crop',corner_visibility:[1,1,1,1]};
+    });
+    const distinctFull = full.filter(box => !partial.some(panel =>
+      panel.score >= cutoff && boardQuadProposals.iou(box.quad,panel.quad) >= .72));
+    return appendOutlines(distinctFull,partial,cutoff,limit);
   }
 
   async function edgeTileHybrid(frame, repair, cutoff, limit) {

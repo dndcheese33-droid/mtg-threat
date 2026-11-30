@@ -58,18 +58,28 @@
     return {center: centerOf([first, second]), span: distance(first, second), angle: Math.atan2(py - y, px - x)};
   }
 
-  window.createManualCropEditor = ({layer, start, actions, submit, cancel, status, targets}) => {
+  function rotatedOffsets(points, [cx, cy], angle) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    return points.map(([x, y]) => {
+      const dx = x - cx, dy = y - cy;
+      return [dx * cos - dy * sin, dx * sin + dy * cos];
+    });
+  }
+
+  window.createManualCropEditor = ({dialog, layer, start, submit, cancel, status, targets}) => {
     const viewport = layer.parentElement;
-    const stage = viewport.parentElement;
-    const zoomControls = stage.querySelector('#manual-crop-zoom');
+    const zoomControls = dialog.querySelector('#manual-crop-zoom');
     const zoomIn = zoomControls.querySelector('#crop-zoom-in');
     const zoomOut = zoomControls.querySelector('#crop-zoom-out');
     const rotateLeft = zoomControls.querySelector('#crop-rotate-counterclockwise');
     const rotateRight = zoomControls.querySelector('#crop-rotate-clockwise');
-    const submitRules = actions.querySelector('#scan-rules-text');
+    const angleLeft = dialog.querySelector('#crop-angle-left');
+    const angleRight = dialog.querySelector('#crop-angle-right');
+    const submitRules = dialog.querySelector('#scan-rules-text');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
-    const bestGuess = stage.querySelector('#crop-best-guess');
+    const bestGuess = dialog.querySelector('#crop-best-guess');
+    const errorMessage = dialog.querySelector('#manual-crop-error');
     const loupe = viewport.querySelector('#crop-corner-loupe');
     const loupeCanvas = loupe.querySelector('canvas');
     const loupeContext = loupeCanvas.getContext('2d');
@@ -115,6 +125,7 @@
 
     function queuePreview(box) {
       cancelPreview();
+      errorMessage.hidden = true;
       const request = draft.request = {draft, box, viewTurns: chosenTurns(draft)};
       showGuess('');
       if (!box) return;
@@ -273,9 +284,6 @@
 
     function syncVisibility(owner = session) {
       const editing = Boolean(draft);
-      const changed = viewport.hidden === editing;
-      viewport.hidden = actions.hidden = zoomControls.hidden = bestGuess.hidden = !editing;
-      stage.classList.toggle('crop-editing', editing);
       start.hidden = editing || !session;
       targets.inert = editing;
       if (!editing) {
@@ -287,7 +295,12 @@
         drag = null;
         pinch = null;
       }
-      if (changed) owner?.onEditing?.(editing);
+      if (editing === dialog.open) return;
+      if (editing) dialog.showModal();
+      else dialog.close();
+      document.documentElement.classList.toggle('crop-editor-open', editing);
+      if (window.parent !== window) window.parent.postMessage({type: 'mtg-board-camera', open: editing}, '*');
+      owner?.onEditing?.(editing);
     }
 
     function moveCorner(i, x, y) {
@@ -321,6 +334,19 @@
       queuePreview(draw());
     }
 
+    function nudgeAngle(degrees) {
+      if (!draft || pointers.size) return;
+      const points = pixelCorners();
+      const center = centerOf(points);
+      const rotated = rotatedOffsets(points, center, degrees * Math.PI / 180);
+      const [, , width, height] = pointBounds(rotated);
+      const fit = Math.min(1, draft.width / width, draft.height / height);
+      moveCrop(rotated.map(([x, y]) => [x * fit, y * fit]), ...center);
+      settleZoom();
+    }
+    angleLeft.onclick = () => nudgeAngle(-.5);
+    angleRight.onclick = () => nudgeAngle(.5);
+
     function beginPinch() {
       const initial = pinchGeometry([...pointers.values()]);
       if (initial.span < 1) return;
@@ -335,12 +361,7 @@
         return;
       }
       const current = pinchGeometry([...pointers.values()]);
-      const angle = current.angle - pinch.angle;
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      const rotated = pinch.points.map(([x, y]) => {
-        const dx = x - pinch.center[0], dy = y - pinch.center[1];
-        return [dx * cos - dy * sin, dx * sin + dy * cos];
-      });
+      const rotated = rotatedOffsets(pinch.points, pinch.center, current.angle - pinch.angle);
       const [,, cropWidth, cropHeight] = pointBounds(rotated);
       const {width, height} = draft;
       const scale = Math.min(width / cropWidth, height / cropHeight,
@@ -449,7 +470,7 @@
       const width = sideways ? frame.height : frame.width;
       const height = sideways ? frame.width : frame.height;
       Object.assign(draft, {turns, width, height});
-      stage.style.setProperty('--crop-frame-aspect', width / height);
+      dialog.style.setProperty('--crop-frame-aspect', width / height);
       layer.style.setProperty('--source-width', `${100 * frame.width / width}%`);
       layer.style.setProperty('--source-height', `${100 * frame.height / height}%`);
       layer.style.setProperty('--source-angle', `${90 * turns}deg`);
@@ -468,9 +489,9 @@
       settleZoom();
       syncVisibility();
       const selection = draw();
+      errorMessage.hidden = true;
       showGuess(guess);
       if (!guess) queuePreview(selection);
-      actions.scrollIntoView({block: 'nearest'});
       handles[0].focus({preventScroll: true});
     }
 
@@ -481,11 +502,17 @@
       openCrop([.5 - halfWidth, .5 - halfHeight, 2 * halfWidth, 2 * halfHeight], scan, start, {read});
     };
 
-    cancel.onclick = () => {
+    function cancelCrop() {
+      if (!draft) return;
       const {trigger} = draft;
       draft = null;
       syncVisibility();
-      (trigger || start).focus();
+      (trigger || start).focus({preventScroll: true});
+    }
+    cancel.onclick = cancelCrop;
+    dialog.oncancel = event => {
+      event.preventDefault();
+      cancelCrop();
     };
 
     async function submitCrop(partial) {
@@ -502,13 +529,16 @@
       syncVisibility();
       status.textContent = 'Reading the selected card…';
       try {
-        await submitted.scan(await readSelection(request));
+        const result = await readSelection(request);
+        if (active === session) await submitted.scan(result);
       } catch (_) {
         if (active === session) {
           draft = submitted;
           syncVisibility();
           queuePreview(draw());
-          status.textContent = 'Could not read this selection. Adjust the corners and try again.';
+          errorMessage.textContent = 'Could not read this selection. Adjust the corners and try again.';
+          errorMessage.hidden = false;
+          status.textContent = errorMessage.textContent;
           handles[0].focus({preventScroll: true});
         }
       } finally {

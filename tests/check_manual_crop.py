@@ -2,7 +2,7 @@
 import argparse
 import json
 from io import BytesIO
-from math import cos, radians, sin
+from math import atan2, cos, degrees, radians, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CORNERS = [(0.61, 0.22), (0.84, 0.30), (0.78, 0.80), (0.57, 0.72)]
 
 
-def open_crop_fixture(page):
-    page.goto((ROOT / "web/index.html").as_uri())
+def open_crop_fixture(page, *, developer=False):
+    url = (ROOT / "web/index.html").as_uri()
+    page.goto(url + ("?dev=1" if developer else ""))
     page.locator("#scan-tools").evaluate("details => { details.open = true; }")
     page.evaluate("() => { window.detectBoardPhotoBoxes = (...args) => window.detectCardBoxes(...args); }")
 
@@ -72,7 +73,8 @@ def check_crop(browser):
     page.get_by_label("Counter count", exact=True).fill("2")
     page.get_by_role("button", name="Add counter", exact=True).click()
     board.fill("3 × Mountain\n2 × Sol Ring\nRhystic Study\n")
-    page.get_by_label("Life totals (comma separated)").fill("28, 36")
+    page.locator("#board-more summary").click()
+    page.locator("#life").fill("28, 36")
 
     start.click()
     layer = page.get_by_role("group", name="Card corners")
@@ -114,7 +116,7 @@ def check_crop(browser):
         "width": 360, "height": 504, "red": 185, "green": 40, "blue": 50, "ocr": True,
     }
     assert page.locator("#frozen-boxes button").count() == 2
-    assert page.get_by_label("Life totals (comma separated)").input_value() == "28, 36"
+    assert page.locator("#life").input_value() == "28, 36"
     page.get_by_role("button", name="Increase quantity").click()
     assert board.input_value().splitlines()[-1] == "2 × Arcane Signet"
     original.click()
@@ -174,7 +176,7 @@ def check_crop(browser):
         return stream;
       };
     }""")
-    page.get_by_role("button", name="Mass Scan", exact=True).click()
+    page.locator("#camera").click()
     page.get_by_role("button", name="Take photo", exact=True).click()
     page.get_by_role("status").filter(has_text="No card boxes found").wait_for()
     start.click()
@@ -214,7 +216,12 @@ def check_adjust(browser):
     assert board.input_value() == "2 × Sol Ring"
 
     adjust = page.get_by_role("button", name="Adjust edges", exact=True)
+    preview = page.locator(".captured-card-preview")
+    size = preview.bounding_box()
+    assert abs(size["width"] / size["height"] - 488 / 680) < .001
     adjust.click()
+    dialog = page.get_by_role("dialog", name="Adjust card", exact=True)
+    assert dialog.bounding_box() == {"x": 0, "y": 0, **page.viewport_size}
     best_guess = page.locator("#crop-best-guess")
     best_guess.filter(has_text="Current best guess: Sol Ring").wait_for()
     layer = page.get_by_role("group", name="Card corners")
@@ -223,6 +230,18 @@ def check_adjust(browser):
     handle_left = "handle => parseFloat(handle.style.left)"
     starting_x = first.evaluate(handle_left)
     assert abs(starting_x - 10) < .01
+
+    def top_edge_angle():
+        corners = handles.evaluate_all("""items => items.slice(0, 2).map(handle =>
+          [parseFloat(handle.style.left) * 8, parseFloat(handle.style.top) * 5])""")
+        first_corner, second_corner = corners
+        return degrees(atan2(second_corner[1] - first_corner[1], second_corner[0] - first_corner[0]))
+
+    initial_angle = top_edge_angle()
+    page.get_by_role("button", name="Rotate crop right by half a degree").tap()
+    assert abs(top_edge_angle() - initial_angle - .5) < .001
+    page.get_by_role("button", name="Rotate crop left by half a degree").press("Enter")
+    assert abs(top_edge_angle() - initial_angle) < .001
     first.press("ArrowRight")
     assert abs(first.evaluate(handle_left) - starting_x - 100 / 800) < .001
     first.press("Shift+ArrowRight")
@@ -258,7 +277,9 @@ def check_adjust(browser):
     adjust.click()
     best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
     assert abs(first.evaluate(handle_left) - CORNERS[0][0] * 100) < 1
-    page.get_by_role("button", name="Cancel", exact=True).click()
+    page.keyboard.press("Escape")
+    assert dialog.is_hidden()
+    assert adjust.evaluate("button => document.activeElement === button")
     page.get_by_role("heading", name="Edit Arcane Signet", exact=True).wait_for()
     page.close()
 
@@ -351,7 +372,7 @@ def check_crop_gestures(browser):
     zoom_in = zoom_controls.get_by_role("button", name="Zoom in", exact=True)
     zoom_out = zoom_controls.get_by_role("button", name="Zoom out", exact=True)
     before_zoom_buttons = corners()
-    assert zoom_controls.bounding_box()["x"] > viewport_before["x"] + viewport_before["width"]
+    assert zoom_controls.bounding_box()["y"] >= viewport_before["y"] + viewport_before["height"]
     for _ in range(6):
         if zoom_out.is_disabled():
             break
@@ -511,7 +532,6 @@ def check_manual_rotation(browser):
     expect_guess("Forest")
     caption = guess.bounding_box()
     frame = viewport.bounding_box()
-    assert abs(caption["x"] - frame["x"]) < .1
     assert caption["y"] + caption["height"] <= frame["y"]
     assert guess.evaluate("label => getComputedStyle(label).color") == "rgb(245, 198, 95)"
     handles.first.press("Shift+ArrowRight")
@@ -728,7 +748,7 @@ def check_pending_upload(browser):
 def check_scan_summary(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
     page.route("https://**", lambda route: route.abort())
-    open_crop_fixture(page)
+    open_crop_fixture(page, developer=True)
     page.evaluate("""() => {
       window.detectCardBoxes = async () => [[.05, .15, .24, .70], [.38, .15, .24, .70], [.71, .15, .24, .70]];
       window.splitVisibleCards = async (_, box) => [box];

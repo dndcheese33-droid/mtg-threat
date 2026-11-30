@@ -139,6 +139,64 @@ def simulated_approval(browser, url):
     page.close()
 
 
+def full_cards_first(browser, url):
+    page = phone_page(browser, url)
+    page.evaluate(REPLAY)
+    page.evaluate("""() => {
+      window.scanLayout.forBoard = () => () => '';
+      const outline = (x, y, w, h, partial) => ({
+        score: .95, quad: [[x,y], [x+w,y], [x+w,y+h], [x,y+h]], partial,
+      });
+      window.orderOutlines = [
+        outline(.09, .24, .19, .15), // Mostly inside the confirmed full card.
+        outline(.12, .50, .19, .15, 'visible-rules'), // Exposed attachment.
+        outline(.54, .25, .16, .09, 'visible-art'), // Inside an uncertain full card.
+        outline(.13, .71, .22, .06), // Untyped, visibly wide strip.
+        outline(.76, .22, .14, .06, 'visible-art'), // Inside the tapped full card.
+        outline(.72, .72, .24, .21), // Sideways-shaped region with a weak full read.
+        outline(.11, .17, .21, .35),
+        outline(.52, .17, .21, .35),
+        outline(.74, .18, .19, .18),
+      ];
+      const names = new Map([
+        [.09, 'Island'], [.12, 'Lightning Greaves'], [.54, 'Moonring Mirror'],
+        [.13, 'Command Tower'], [.11, 'Sol Ring'], [.52, 'Memory Jar'], [.74, 'Caged Sun'],
+      ]);
+      window.regionReads = [];
+      window.recognizeCardBox = async (_, box, catalog, ocr, expanded, turns, {manual}) => {
+        regionReads.push([box[0], box.partial || '', manual]);
+        if (box[0] === .72) return {name: '', candidates: box.partial ?
+          [{name: 'Lantern of Insight', score: .69}] : [{name: 'Mind Stone', score: .81}]};
+        const name = names.get(box[0]), score = box[0] === .52 ? .72 : .95;
+        return {name: score >= .90 ? name : '', candidates: [{name, score}]};
+      };
+    }""")
+    assert page.evaluate("""() => {
+      const rotated = Object.assign([.20,.20,.50,.50], {quad: [[.45,.20],[.70,.45],[.45,.70],[.20,.45]]});
+      return cardRegion.mostlyWithin([.34,.45,.22,.03], rotated) &&
+        !cardRegion.mostlyWithin([.21,.21,.10,.03], rotated);
+    }""")
+    page.locator("#outline-photo-file").set_input_files(chart_photo())
+    wait_for_scan(page, 1)
+    page.evaluate("approvalReplay.resolve(orderOutlines)")
+    page.locator("#outline-identify").tap()
+    expect(page.locator("#cards")).to_have_value(
+        "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nMoonring Mirror\nCommand Tower\nMind Stone"
+    )
+    assert page.evaluate("regionReads") == [
+        [.11, "", True], [.52, "", True], [.72, "", True], [.74, "", True], [.12, "visible-rules", True],
+        [.54, "visible-art", True], [.13, "visible-wide", True], [.72, "visible-wide", True],
+    ]
+    page.get_by_role("button", name="Review Memory Jar", exact=True).tap()
+    page.get_by_role("button", name="Memory Jar", exact=True).tap()
+    expect(page.get_by_role("button", name="Edit Memory Jar", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Edit Moonring Mirror", exact=True)).to_have_count(0)
+    expect(page.locator("#cards")).to_have_value(
+        "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nCommand Tower\nMind Stone"
+    )
+    page.close()
+
+
 def real_reader(browser, url, photo):
     page = phone_page(browser, url)
     errors = []
@@ -160,6 +218,7 @@ def main():
         browser = driver.chromium.launch(channel="msedge", args=["--disable-gpu", "--renderer-process-limit=1"])
         try:
             simulated_approval(browser, url + "/index.html")
+            full_cards_first(browser, url + "/index.html")
             print("One-pass photo capture, cutoff, retake, removal and exact-crop handoff verified.", flush=True)
             if args.reader_photo:
                 for page_url in [url + "/index.html", (ROOT / "web/index.html").as_uri()]:

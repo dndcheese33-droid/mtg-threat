@@ -14,6 +14,16 @@
     return ratio >= minRatio && ratio <= .84;
   }
 
+  const isWide = (frame, box) => box[2] * frame.width > box[3] * frame.height;
+
+  function mostlyWithin(region, host) {
+    const {area, clip} = window.boardQuadProposals;
+    const outline = window.cardOutline(region, 1, 1);
+    const fullOutline = window.cardOutline(host, 1, 1);
+    const size = area(outline);
+    return size > 0 && area(fullOutline) > 0 && area(clip(outline, fullOutline)) >= .75 * size;
+  }
+
   function lowerCorners(frame) {
     let pixels, width, height;
     function sample() {
@@ -221,5 +231,5 @@
       sourcePoint: ([u, v]) => [left + u * width, top + v * height]};
   }
 
-  window.cardRegion = {looksWhole, lowerCorners, panelOf, belowCard, expand, capture};
+  window.cardRegion = {looksWhole, isWide, mostlyWithin, lowerCorners, panelOf, belowCard, expand, capture};
 })();

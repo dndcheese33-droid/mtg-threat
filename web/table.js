@@ -7,8 +7,6 @@
   const [interaction, metadata] = [window.MTG_INTERACTION || {}, window.MTG_VALUE_CARDS || {}];
   const protectedFromTargeting = new Set(['hexproof', 'shroud', 'protection']);
   const protections = name => interaction[name]?.[0] || [];
-  const comboResults = record => record.results.map(result => result.name).join(' ');
-  const winning = record => /\bwin the game\b|infinite (?:combat )?damage|infinite life loss|opponents? lose the game/i.test(comboResults(record));
   const asList = values => [...new Set(values)];
   const roleTarget = (board, name) =>
     (board.complete || []).filter(combo => name in combo.cards).length * 4 +
@@ -56,16 +54,25 @@
   }
 
   function render() {
+    const ui = window.iTyrantUI;
+    if (!ui) return;
     const panel = document.querySelector('#table-results');
     panel.replaceChildren();
-    const ranked = [...states].filter(([, board]) => board.names.length).map(([seat, board]) => {
-      const closers = board.complete.filter(winning).length;
+    const stalePlayers = [...states].filter(([, board]) => board === null).map(([seat]) => `Player ${seat}`);
+    if (stalePlayers.length) {
+      const notice = document.createElement('p');
+      notice.className = 'notice';
+      notice.textContent = `${stalePlayers.join(', ')} ${stalePlayers.length === 1 ? 'has' : 'have'} an updated board. Analyze again to update the table.`;
+      panel.append(notice);
+    }
+    const ranked = [...states].filter(([, board]) => board).map(([seat, board]) => {
+      const closers = board.complete.filter(ui.finishingCombo).length;
       const score = closers * 60 + Math.min(20, board.complete.length * 6) +
         Math.min(10, board.near.length * .25) + board.stax * 2 + board.value / 10;
       return {seat, board, closers, score};
     }).sort((a,b) => b.score - a.score || a.seat - b.seat);
     if (!ranked.length) {
-      panel.textContent = 'Analyze a board to rank the table by threat.';
+      if (!stalePlayers.length) panel.textContent = 'Analyze a board to rank the table by threat.';
       return;
     }
     const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -80,10 +87,10 @@
       const missing = asList(board.near.flatMap(combo => Object.keys(combo.missing))).filter(name => board.hand.includes(name));
       const available = missing.length ? ` Entered hand includes missing ${missing.length === 1 ? 'piece' : 'pieces'}: ${missing.slice(0,5).join(', ')}.` : '';
       const stats = [
-        ...(closers ? [plural(closers, 'finishing line')] : []),
+        ...(closers ? [plural(closers, 'potential finishing line')] : []),
         `${board.complete.length} assembled`, `stax ${board.stax}/10`, `synergy ${Math.round(board.value)}%`,
       ];
-      seats.append(window.iTyrantUI.seatCard({seat, board, stats, target,
+      seats.append(ui.seatCard({seat, board, stats, target,
         guidance: guidance(target, board),
         plan: `${plan}${available}${rival ? ` Against Player ${rival.seat}, consider ${bestTarget(rival.board)}. ${guidance(bestTarget(rival.board), rival.board, board.hand)}` : ''}`}));
     }
@@ -91,6 +98,16 @@
     note.className = 'hint';
     note.textContent = 'Heuristic ranking from analyzed boards and entered hand cards. Verify timing, legal targets, and combo prerequisites.';
     panel.append(seats, note);
+  }
+
+  function updateBoard(seat, board, stale) {
+    if (stale) {
+      if (!states.get(seat)) return;
+      states.set(seat, null);
+    } else if (board?.names.length) {
+      states.set(seat, board);
+    } else if (!states.delete(seat)) return;
+    render();
   }
 
   if (embedded) {
@@ -105,10 +122,8 @@
     observer.observe(document.body);
     resize();
   } else {
-    const tableKey = 'ityrant.table.v1';
     const removeButton = document.querySelector('#remove-board');
-    const saveSeats = () => {
-      try { localStorage.setItem(tableKey, JSON.stringify({extraSeats: frames.size})); } catch (_) {}
+    const updateRemoveButton = () => {
       removeButton.hidden = !frames.size;
       if (frames.size) removeButton.textContent = `Remove Player ${frames.size + 1}`;
     };
@@ -116,13 +131,12 @@
       const last = [...frames].at(-1);
       if (!last) return;
       const [win, {seat, frame}] = last;
-      if (!confirm(`Remove Player ${seat}'s board? Its saved cards will be cleared.`)) return;
+      if (!confirm(`Remove Player ${seat}'s board? Its cards will be cleared.`)) return;
       frames.delete(win);
       frame.remove();
       states.delete(seat);
-      try { localStorage.removeItem(`ityrant.board.v1.${seat}`); } catch (_) {}
       document.documentElement.classList.toggle('player-camera-open', Boolean(document.querySelector('iframe.camera-frame')));
-      saveSeats();
+      updateRemoveButton();
       render();
     };
     document.querySelector('#add-board').onclick = () => {
@@ -136,11 +150,8 @@
       frame.src = url;
       document.querySelector('#other-boards').append(frame);
       frames.set(frame.contentWindow, {seat, frame});
-      saveSeats();
+      updateRemoveButton();
     };
-    let savedSeats = 0;
-    try { savedSeats = Math.min(7, Number(JSON.parse(localStorage.getItem(tableKey))?.extraSeats) || 0); } catch (_) {}
-    for (let i = 0; i < savedSeats; i++) document.querySelector('#add-board').onclick();
     addEventListener('message', event => {
       const source = frames.get(event.source);
       if (!source || !event.data || typeof event.data !== 'object') return;
@@ -155,14 +166,15 @@
         window.iTyrantUI?.viewCard(event.data.name);
       }
       if (event.data.type === 'mtg-board-result') {
-        states.set(source.seat, event.data.board);
-        render();
+        updateBoard(source.seat, event.data.board, event.data.stale);
       }
     });
   }
 
-  window.publishTableBoard = board => {
-    if (embedded) window.parent.postMessage({type:'mtg-board-result', board}, '*');
-    else { states.set(1, board); render(); }
-  };
+  function publish(board, stale) {
+    if (embedded) window.parent.postMessage({type:'mtg-board-result', board, stale}, '*');
+    else updateBoard(1, board, stale);
+  }
+  window.publishTableBoard = board => publish(board, false);
+  window.invalidateTableBoard = (stale = false) => publish(null, stale);
 })();

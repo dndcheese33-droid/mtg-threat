@@ -101,3 +101,14 @@ def test_static_web_assets_are_bounded_and_consistent():
     files = [path for path in (ROOT / "web").rglob("*") if path.is_file()]
     assert len(files) < 20_000
     assert all(path.stat().st_size < 20_000_000 for path in files)
+
+
+def test_card_mechanics_export_uses_gameplay_categories():
+    data = read_script_payload(ROOT / "web/data/card_mechanics.js", "MTG_CARD_MECHANICS")
+    labels, cards = data["labels"], data["cards"]
+    assert cards["Sol Ring"] == ["mana-rock"]
+    assert {"death-trigger", "drain-life"} <= set(cards["Blood Artist"])
+    assert {"removal-creature", "removal-exile"} <= set(cards["Swords to Plowshares"])
+    assert "trigger-doubler" in cards["Roaming Throne"]
+    assert set(labels) == {slug for slugs in cards.values() for slug in slugs}
+    assert not {"blood-artist-ability", "meme", "namesake-spell"} & set(labels)

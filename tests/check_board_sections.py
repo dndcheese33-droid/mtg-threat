@@ -159,7 +159,7 @@ def routing(browser):
       };
     }""")
     page.locator("#scan-tools").evaluate("details => { details.open = true; }")
-    page.get_by_role("button", name="Guided close-ups", exact=True).tap()
+    page.locator("#guided-camera").tap()
     camera = page.get_by_role("dialog", name="Live camera")
     camera.get_by_role("button", name="Capture full board", exact=True).tap()
     camera.get_by_label("Close-up target").select_option(label="Counterspell · Graveyard")
@@ -293,9 +293,9 @@ def mixed_layout(browser):
         "Urza, Lord High Artificer", "Sol Ring", "Uncharted Haven", "Dreamdew Entrancer", "Forest",
     }
     assert page.evaluate("sectionReads") == [
-        ["upper", "upper", ""], ["middle", "middle", ""], ["flattened", "lower", ""],
+        ["upper", "upper", ""], ["middle", "middle", ""],
         ["misrouted", "lower", ""], ["misrouted", "upper", ""], ["weak", "lower", ""],
-        ["unconfirmed", "lower", ""], ["unconfirmed", "upper", ""],
+        ["unconfirmed", "lower", ""], ["unconfirmed", "upper", ""], ["flattened", "lower", ""],
     ]
     page.close()
 
@@ -321,9 +321,19 @@ def attachment_panel(browser):
       const groups = await Promise.all(boxes.map(box => splitVisibleCards(frame, box)));
       const route = scanLayout.forBoard(frame, groups);
       const rules = groups.flat().filter(box => route(box) === 'attached');
-      return rules.map(box => [box.partial, boardGuide.iou(box, [126 / 830, 306 / 620, 156 / 830, 63 / 620])]);
+      const panel = [126 / 830, 306 / 620, 156 / 830, 63 / 620];
+      // Leave a gap so the approved detector can find both independent outlines.
+      ctx.fillStyle = '#252627'; ctx.fillRect(120, 290, 168, 6);
+      ctx.fillStyle = '#436058'; ctx.fillRect(120, 296, 168, 10);
+      const widest = await blackBoardDetect(frame, {mode: 'edge-widest'});
+      return {
+        rules: rules.map(box => [box.partial, boardGuide.iou(box, panel)]),
+        approved: widest.filter(box => box.partial).map(box => [box.partial, boardGuide.iou(box.bounds, panel)]),
+      };
     }""")
-    assert len(result) == 1 and result[0][0] == "visible-rules" and result[0][1] >= .75, result
+    for mode in ("rules", "approved"):
+        panels = result[mode]
+        assert len(panels) == 1 and panels[0][0] == "visible-rules" and panels[0][1] >= .75, result
     page.close()
 
 
