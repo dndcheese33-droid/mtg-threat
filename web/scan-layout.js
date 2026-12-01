@@ -94,5 +94,7 @@
     };
   }
 
-  window.scanLayout = {forBoard, gallery, manualOnly};
+  // A section's immutable gallery also keys the shared Oracle rules index.
+  const sharedGallery = window.iTyrantAssets?.dataOwner?.scanLayout?.gallery;
+  window.scanLayout = {forBoard, gallery: sharedGallery || gallery, manualOnly};
 })();

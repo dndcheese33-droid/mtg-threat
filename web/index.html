@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · ve2d88901</title>
+  <title>iTyrant · vd741c4d4</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -144,9 +144,8 @@
     #manual-crop-zoom { display: flex; align-items: center; gap: .35rem; }
     #manual-crop-zoom button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; }
     #manual-crop-zoom button[aria-disabled="true"] { opacity: .5; cursor: default; }
-    .crop-kind { display: flex; gap: .35rem; }
-    .crop-kind button { flex: 1; padding: .35rem .5rem; }
-    .crop-kind button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+    #crop-kind { padding: .35rem .5rem; }
+    .crop-kind.is-partial { border-color: var(--focus); }
     #manual-crop-help { margin: 0; }
     #manual-crop-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .4rem; }
     #manual-crop-actions button { padding: .35rem .5rem; }
@@ -396,10 +395,12 @@
     .combo-group > h4, .combo-group > summary { margin: 0 0 .35rem; font-size: 1rem; font-weight: 650; }
     .combo-group .count { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
     .combo-group > .hint { margin-top: 0; }
+    .combo-search { width: min(100%, 24rem); margin: .25rem 0 .55rem; }
     .combo-list { list-style: none; margin: 0; padding: 0; }
     .combo { padding: .8rem 0; border-top: 1px solid var(--line); }
     .combo:first-child { border-top: 0; padding-top: .4rem; }
     .combo-cards { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .combo-requirement { align-self: start; border: 1px dashed var(--line); border-radius: .5rem; padding: .4rem .6rem; color: var(--text-2); }
     .combo-result { margin: .45rem 0 0; font-size: .9rem; color: var(--text-2); }
     .combo.wins .combo-result { color: var(--lethal); }
     .combo-result a { white-space: nowrap; font-weight: 600; }
@@ -475,7 +476,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">ve2d88901</span></h1>
+        <h1>iTyrant <span class="site-version">vd741c4d4</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -593,7 +594,7 @@
           <h2 id="manual-crop-title">Adjust card</h2>
           <p id="crop-best-guess" role="status"></p>
         </div>
-        <button id="cancel-selection" type="button" class="quiet">Cancel</button>
+        <button id="cancel-selection" type="button" class="quiet" autofocus>Cancel</button>
       </div>
       <div class="crop-workspace">
         <div id="manual-crop-viewport">
@@ -624,10 +625,8 @@
         </div>
         <p id="manual-crop-help" class="hint">Drag a corner or use the arrow keys to refine it. Drag or pinch the selection to move, resize, or rotate it.</p>
         <p id="manual-crop-error" class="notice" role="alert" hidden></p>
-        <div class="crop-kind" role="group" aria-label="Crop type">
-          <button id="crop-full" type="button" aria-pressed="true">Full card</button>
-          <button id="crop-half" type="button" aria-pressed="false">Half card</button>
-        </div>
+        <button id="crop-kind" class="crop-kind" type="button"
+          aria-description="Cycles through full card, top half, and bottom half">Full card</button>
         <div id="manual-crop-actions">
           <button id="scan-selection" type="button" class="primary">Scan selected card</button>
           <button id="scan-rules-text" type="button">Scan rules text</button>
@@ -739,7 +738,7 @@
   </section>
   <div id="other-boards"></div>
   <div class="table-actions">
-    <button id="add-board" type="button">Add a player</button>
+    <button id="add-board" type="button" disabled>Add a player</button>
     <button id="remove-board" type="button" class="quiet" hidden>Remove last player</button>
   </div>
   <section id="table-summary" aria-labelledby="table-title"><h2 id="table-title">Table</h2>
@@ -753,51 +752,57 @@
     <div id="card-viewer-tags"></div>
   </dialog>
   <footer><p>Unofficial Magic: The Gathering project. Combo data: <a href="https://commanderspellbook.com/" rel="noreferrer">Commander Spellbook</a>. Card data and images: <a href="https://scryfall.com/" rel="noreferrer">Scryfall</a>. No prices are included.</p></footer>
-  <script src="data/board_index.js"></script>
-  <script src="data/roles.js"></script>
-  <script src="data/commanders.js"></script>
-  <script src="data/commander_counts.js"></script>
-  <script src="commander-inference.js"></script>
-  <script src="data/card_links.js"></script>
-  <script src="data/interaction.js"></script>
-  <script src="data/popular_combos.js"></script>
-  <script src="data/value_cards.js"></script>
-  <script src="value.js"></script>
-  <script src="data/card_catalog.js"></script>
-  <script src="data/scan_types.js"></script>
-  <script src="data/tokens.js"></script>
-  <script src="data/token_art.js"></script>
-  <script src="oracle-match.js"></script>
-  <script src="scan.js"></script>
-  <script src="data/art/manifest.js"></script>
-  <script src="data/augmented/manifest.js"></script>
-  <script src="data/art_previews.js"></script>
-  <script src="data/basic_land_art.js"></script>
-  <script src="data/partial_rules.js"></script>
-  <script src="art.js"></script>
-  <script src="live.js"></script>
-  <script src="card-region.js"></script>
-  <script src="data/board-box-verifier.js"></script>
-  <script src="board-plane.js"></script>
-  <script src="board-quad-proposals.js"></script>
-  <script src="board-hybrid.js"></script>
-  <script src="board-boxes.js"></script>
-  <script src="board-guide.js"></script>
-  <script src="scan-layout.js"></script>
-  <script src="training-video.js"></script>
-  <script src="scan-share.js"></script>
-  <script src="board-orientation.js"></script>
-  <script src="manual-crop.js"></script>
-  <script src="camera-tracking.js"></script>
-  <script src="board-overlap-fit.js"></script>
-  <script src="data/black-corner-config.js"></script>
-  <script src="outline-quality.js"></script>
-  <script src="black-board-detector.js"></script>
-  <script src="black-corners-live.js"></script>
-  <script src="approved-board-scan.js"></script>
-  <script src="table.js"></script>
+  <template id="board-assets">
+    <script src="data/board_index.js" data-shared="MTG_BOARD_INDEX"></script>
+    <script src="data/combo_templates.js" data-shared="MTG_COMBO_TEMPLATES"></script>
+    <script src="combo-templates.js" data-shared="iTyrantCombos"></script>
+    <script src="data/roles.js" data-shared="MTG_CARD_ROLES"></script>
+    <script src="data/commanders.js" data-shared="MTG_COMMANDERS"></script>
+    <script src="data/commander_counts.js" data-shared="MTG_COMMANDER_COUNTS"></script>
+    <script src="commander-inference.js"></script>
+    <script src="data/card_links.js" data-shared="MTG_CARD_REFERENCE"></script>
+    <script src="data/interaction.js" data-shared="MTG_INTERACTION"></script>
+    <script src="data/popular_combos.js" data-shared="MTG_POPULAR_COMBOS"></script>
+    <script src="data/value_cards.js" data-shared="MTG_VALUE_CARDS"></script>
+    <script src="value.js"></script>
+    <script src="data/card_catalog.js" data-shared="MTG_CARD_CATALOG"></script>
+    <script src="data/scan_types.js" data-shared="MTG_SCAN_TYPES"></script>
+    <script src="data/tokens.js" data-shared="MTG_TOKEN_FACES"></script>
+    <script src="data/token_art.js" data-shared="MTG_TOKEN_ART"></script>
+    <script src="oracle-match.js"></script>
+    <script src="scan.js"></script>
+    <script src="data/art/manifest.js" data-shared="MTG_ART_SHARDS"></script>
+    <script src="data/augmented/manifest.js" data-shared="MTG_AUG_SHARDS"></script>
+    <script src="data/art_previews.js" data-shared="MTG_CARD_PREVIEWS"></script>
+    <script src="data/basic_land_art.js" data-shared="MTG_BASIC_LAND_ART"></script>
+    <script src="data/partial_rules.js" data-shared="MTG_PARTIAL_RULES"></script>
+    <script src="art.js"></script>
+    <script src="live.js"></script>
+    <script src="card-region.js"></script>
+    <script src="data/board-box-verifier.js" data-shared="MTG_BOARD_BOX_VERIFIER"></script>
+    <script src="board-plane.js"></script>
+    <script src="board-quad-proposals.js"></script>
+    <script src="board-hybrid.js"></script>
+    <script src="board-boxes.js"></script>
+    <script src="board-guide.js"></script>
+    <script src="scan-layout.js"></script>
+    <script src="training-video.js"></script>
+    <script src="scan-share.js"></script>
+    <script src="board-orientation.js"></script>
+    <script src="manual-crop.js"></script>
+    <script src="camera-tracking.js"></script>
+    <script src="board-overlap-fit.js"></script>
+    <script src="data/black-corner-config.js"></script>
+    <script src="outline-quality.js"></script>
+    <script src="black-board-detector.js"></script>
+    <script src="black-corners-live.js"></script>
+    <script src="approved-board-scan.js"></script>
+    <script src="table.js"></script>
+  </template>
+  <script src="board-assets.js"></script>
   <script>
-  (() => {
+  (async () => {
+    if (!(await window.iTyrantAssets.ready)) return;
     const $ = id => document.getElementById(id);
     if (new URLSearchParams(location.search).get('boxes') === 'hybrid') {
       $('hybrid-recovery').checked = true;
@@ -899,26 +904,12 @@
     };
     const catalogSearch = [...catalog, ...tokensByName.values()].map(entry => [entryLabel(entry).toLowerCase(), entry]);
     const matchingNames = term => term ? catalogSearch.filter(([name]) => name.includes(term)) : [];
-    const shardLoads = new Map();
-    window.MTG_COMBO_SHARDS = [];
     const addCard = name => {
       $('cards').value = [$('cards').value.trim(), name].filter(Boolean).join('\n');
       renderCommanderSuggestions();
       boardChanged();
     };
-    const loadShard = bucket => {
-      if (!shardLoads.has(bucket)) {
-        const script = document.createElement('script');
-        script.src = `data/combos/${bucket.toString(16).padStart(2, '0')}.js`;
-        const loading = new Promise((resolve, reject) => {
-          script.onload = () => resolve(window.MTG_COMBO_SHARDS[bucket]);
-          script.onerror = () => reject(new Error(`Combo shard ${bucket} failed to load.`));
-          document.head.append(script);
-        }).catch(error => { shardLoads.delete(bucket); throw error; });
-        shardLoads.set(bucket, loading);
-      }
-      return shardLoads.get(bucket);
-    };
+    const {loadShard} = window.iTyrantAssets;
 
     const hasCardAspect = frame => frame.width / frame.height >= .5 && frame.width / frame.height <= .84;
     const hasTinyCloseupBox = (frame, boxes) =>
@@ -2112,8 +2103,12 @@
       const textCatalog = [...catalog, ...[...tokensByName.values()].filter(({name}) => !cardNames.has(name.toLowerCase()))];
       const readNext = card => version === photoVersion && !cameraSession && !card.humanReviewed && !card.geometryReviewed &&
         !card.skipped && review.cards.includes(card);
-      const cards = review.cards.filter(card => !card.tokenId && (!card.name || (card.candidates[0]?.score || 0) < .91))
-        .sort((a, b) => Number(Boolean(partialSelection(a))) - Number(Boolean(partialSelection(b))));
+      const cards = review.cards.filter(card => {
+        const {partial} = card.closeup?.box || card.box;
+        if (partial !== 'visible-art' && partial !== 'visible-title') return !card.rulesScanned;
+        return !card.tokenId && (!card.name || (card.candidates[0]?.score || 0) < .91);
+      }).sort((a, b) => Number(Boolean(partialSelection(a))) - Number(Boolean(partialSelection(b))) ||
+        Number(Boolean(a.name)) - Number(Boolean(b.name)));
       for (const card of cards) {
         if (!readNext(card)) continue;
         if (canSkipPartial(card) && review.cards.some(full => containedBy(card.fallbackBox || card.box, cardZone(card), full))) {
@@ -2133,6 +2128,7 @@
           if (!readNext(card) || section !== card.scanSection) continue;
           const strip = !whole.name && fallback ? await recognizeSection(frame, fallback, textCatalog, section) : null;
           if (!readNext(card) || section !== card.scanSection) continue;
+          card.rulesScanned ||= whole.rulesScanned || strip?.rulesScanned;
           const candidates = [...whole.candidates.map(item => textCandidate(item, box.partial)),
             ...(strip?.candidates || []).map(item => textCandidate(item, fallback.partial))].filter(Boolean);
           const confirmed = candidates.find(item => item.name === (whole.name || strip?.name));
@@ -2549,7 +2545,7 @@
         .sort((a, b) => b.result.candidates[0].score - a.result.candidates[0].score)[0];
       const supported = strong || expanded.find(({whole}) => whole.borderScore >= .90);
       if (!supported) return read(partialBox);
-      const full = strong || quick ? scanResult(supported.result, supported.whole, undefined, zone, supported.scanSection) :
+      const full = quick ? scanResult(supported.result, supported.whole, undefined, zone, supported.scanSection) :
         await readScanCard(frame, supported.whole, undefined, zone, false, supported.scanSection,
           {boardOrientation: zone === 'battlefield'});
       full.tapped = boardTapState(frame, supported.whole, zone);
@@ -2953,8 +2949,10 @@
         const [[x, y], [right, bottom]] = window.cardOutline(box, source.width, source.height);
         return Math.round(Math.atan2(bottom - y, right - x) / (Math.PI / 2)) - (box.stackInverted ? 2 : 0);
       };
-      const turnsFor = (box, viewTurns, source = frame) =>
-        Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box, source)) % 4 : undefined;
+      const turnsFor = (box, viewTurns, source = frame) => {
+        window.orientManualCardPart(source, box, viewTurns);
+        return Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box, source)) % 4 : undefined;
+      };
       const labelSelection = result =>
         result.name ? entryLabel(result) : result.guess ? entryLabel(result.candidates[0]) : '';
       const readSelection = async (source, box, turns, zone, section) => {
@@ -3150,7 +3148,11 @@
           (4 + card.cropTurns - canonicalTurns(sourceBox, source)) % 4 : undefined;
         // A changed quad can have a different canonical top edge.
         const adjustedTurnsFor = (box, viewTurns) => turnsFor(box, viewTurns ?? editorTurns, source);
-        adjust.onclick = () => manualCrop.edit(sourceBox, async updated => {
+        const readCrop = (box, viewTurns) => {
+          Object.assign(box, {stackFace: !box.partial && sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
+          return readSelection(source, box, adjustedTurnsFor(box, viewTurns), cardZone(card), adjustedSection(box));
+        };
+        const applyCrop = async (updated, advance) => {
           const adjustedBox = updated.box;
           const closeup = card.closeup;
           if (closeup) {
@@ -3165,7 +3167,8 @@
           // An uncertain re-scan can still offer choices for the edited crop.
           const sameRegion = window.boardGuide.iou(sourceBox, adjustedBox) >=
             (sourceBox.partial === adjustedBox.partial ? .55 : .70);
-          if (sameRegion && card.name && (!updated.name || card.humanReviewed && window.scanLayout.manualOnly(card.name))) {
+          const confirmed = card.humanReviewed && (!advance || window.scanLayout.manualOnly(card.name));
+          if (sameRegion && card.name && (!updated.name || confirmed)) {
             Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
           }
           if (updated.name) updated.guess = '';
@@ -3186,15 +3189,20 @@
           suppressContainedPartials(review, updated);
           syncNames(updated);
           renderTargets();
-          if (selected === index && updated.name) advanceReview();
-          else if (selected === index) openCard(index);
+          if (advance && selected === index && updated.name) advanceReview();
+          else if (advance && selected === index) openCard(index);
           else renderReview();
-        }, adjust, {frame: source, partial, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
-          read: (box, viewTurns) => {
-            Object.assign(box, {stackFace: !box.partial && sourceBox.stackFace, stackInverted: sourceBox.stackInverted});
-            return readSelection(source, box, adjustedTurnsFor(box, viewTurns),
-              cardZone(card), adjustedSection(box));
-          }, quarterTurns: editorTurns});
+        };
+        adjust.onclick = () => manualCrop.edit(sourceBox, updated => applyCrop(updated, true), adjust,
+          {frame: source, partial, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
+            read: readCrop, quarterTurns: editorTurns});
+        const mode = window.cardCropMode(partial);
+        const cropKind = document.createElement('button');
+        cropKind.type = 'button';
+        cropKind.className = 'crop-kind';
+        cropKind.classList.toggle('is-partial', Boolean(mode.part));
+        cropKind.textContent = mode.label;
+        cropKind.setAttribute('aria-description', 'Cycles through full card, top half, and bottom half');
         const rotate = document.createElement('button');
         rotate.type = 'button';
         rotate.className = 'rotate-card';
@@ -3204,11 +3212,27 @@
         const tap = document.createElement('button');
         tap.type = 'button';
         tap.className = 'tap-card';
-        tap.textContent = `Card is: ${card.tapped ? 'Tapped' : 'Untapped'}`;
+        tap.textContent = card.tapped ? 'Tapped' : 'Untapped';
         tap.setAttribute('aria-pressed', String(Boolean(card.tapped)));
+        cropKind.onclick = async () => {
+          adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = true;
+          $('status').textContent = 'Reading the selected card…';
+          try {
+            const updated = await readCrop(Object.assign([...sourceBox], sourceBox, {partial: mode.next}));
+            if (!current() || !panel.contains(cropKind)) return;
+            await applyCrop(updated, false);
+            if (selected === index) panel.querySelector('.crop-kind')?.focus({preventScroll: true});
+          } catch (_) {
+            if (current() && panel.contains(cropKind)) {
+              $('status').textContent = 'Could not read this selection. Try again or adjust the edges.';
+            }
+          } finally {
+            adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = false;
+          }
+        };
         rotate.onclick = async () => {
           const turn = -1;
-          rotate.disabled = tap.disabled = true;
+          adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = true;
           $('status').textContent = 'Rematching this card…';
           try {
             const section = cardZone(card) === 'graveyard' ? 'graveyard' : card.scanSection;
@@ -3234,7 +3258,7 @@
           } catch (_) {
             if (current() && panel.contains(rotate)) {
               $('status').textContent = 'Could not rematch this card. Try again or enter its name.';
-              rotate.disabled = tap.disabled = false;
+              adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = false;
             }
           }
         };
@@ -3256,9 +3280,9 @@
         skip.onclick = () => dismissCard(review, index, true);
         const actions = document.createElement('div');
         actions.className = 'comparison-actions';
-        actions.append(adjust, rotate, tap, skip);
-        const region = card.candidates[0]?.region || partial;
-        const previewPart = partial && (['visible-rules', 'attachment-rules'].includes(region) ? 'bottom' : 'top');
+        actions.append(adjust, rotate, cropKind, tap, skip);
+        const previewPart = ['visible-wide', 'visible-region'].includes(partial) ?
+          window.cardCropMode(card.candidates[0]?.region || partial).part : mode.part;
         panel.append(compareCards(crop, choices, actions, card.linkedCloseup, previewPart));
         if (card.autoGraveyard) {
           const move = document.createElement('button');
@@ -3623,29 +3647,15 @@
       }
       return readiness;
     }
-    const analyze = async counts => {
-      if (!index) return {complete: [], near: [], roles: [], warnings: [], note: 'Precomputed combo index is unavailable.'};
-      const ids = new Set();
-      counts.forEach((_, name) => (index.by_card[nameIds.get(name)] || []).forEach(id => ids.add(id)));
-      const buckets = new Set([...ids].map(id => id % index.shard_count));
-      await Promise.all([...buckets].map(loadShard));
-      const complete = [], near = [];
-      ids.forEach(id => {
-        const [spellbookId, pieces, steps, results, prerequisites, notablePrerequisites, manaNeeded, identity] =
-          window.MTG_COMBO_SHARDS[id % index.shard_count][Math.floor(id / index.shard_count)];
-        const combo = {id: spellbookId, steps, results, prerequisites, notablePrerequisites, manaNeeded, identity,
-          cards: Object.fromEntries(pieces.map(([name, quantity]) => [index.names[name], quantity]))};
-        const missing = {}; let total = 0;
-        Object.entries(combo.cards).forEach(([name, quantity]) => {
-          const n = quantity - (counts.get(name) || 0); if (n > 0) { missing[name] = n; total += n; }
-        });
-        if (!total) complete.push(combo); else if (total <= 2) near.push({...combo, missing});
-      });
+    const analyze = async (counts, commander, current) => {
+      if (!index) return {complete: [], near: [], nearRows: () => [], sourceIds: new Set(), roles: [], warnings: [],
+        note: 'Precomputed combo index is unavailable.'};
+      const combos = await window.iTyrantCombos.analyze(index, nameIds, catalogByName, counts, commander, loadShard, current);
       const roles = [...new Set(Array.from(counts.keys(), rolesFor).flat())].sort();
       const warnings = [];
       if (roles.includes('life-loss payoff') && (roles.includes('life gain') || roles.includes('lifelink')))
         warnings.push('Life gain or lifelink can trigger an opponent life-loss payoff on this board.');
-      return {complete, near, roles, warnings};
+      return {...combos, roles, warnings};
     };
     let activeAnalysis = null;
     const analysisPending = 'Analyzing board…';
@@ -3782,8 +3792,10 @@
       const prediction = commanderPrediction();
       const commander = manual || prediction.preferred;
       const boardColors = prediction.colors;
-      const combo = await analyze(countsOnBoard);
+      const combo = await analyze(countsOnBoard, commander, run.isCurrent);
       if (!run.isCurrent()) return;
+      const closeCombos = combo.nearRows();
+      const nearCount = closeCombos.length;
       const fits = (cards, identity) => [...cards].every(color => color === 'C' || identity.includes(color));
       const lockResult = /\b(?:soft |hard )?lock(?:out)?\b|\bopponents? (?:can't|cannot) (?:cast|play|draw|untap|activate|attack|search|win)\b|\bprevent (?:your |all )?opponents? from (?:casting|playing|drawing|untapping|activating|attacking|searching|winning)\b/i;
       const locks = combo.complete.filter(item => item.results.some(result => lockResult.test(result.name.replaceAll('’', "'"))));
@@ -3795,11 +3807,11 @@
       const staxScore = latticeLock ? 10 : Math.min(10, baseStax + 5 * Number(locks.length > 0));
       const plural = (count, word) => `${count} documented ${word}${count === 1 ? '' : 's'}`;
       const explanation = combo.complete.length ? `All listed pieces are visible for ${plural(combo.complete.length, 'combo')}. Check the setup, timing, and mana needed.` :
-        combo.near.length ? `The board is one or two cards from ${plural(combo.near.length, 'combo')}.` :
+        nearCount ? `The board is one or two cards from ${plural(nearCount, 'combo')}.` :
         (combo.roles || []).length ? `Matched roles: ${combo.roles.join(', ')}.` : 'No indexed combo or role matched this board.';
       const lines = [
         `Cards: ${total}`, `Complete combos: ${combo.complete.length}`,
-        `Near-combos: ${combo.near.length}`, `Combo score: ${Math.min(10, combo.complete.length * 5 + combo.near.length * 2)}/10`,
+        `Near-combos: ${nearCount}`, `Combo score: ${Math.min(10, combo.complete.length * 5 + nearCount * 2)}/10`,
         `Stax score: ${staxScore}/10 (${restrictions.length} restriction cards, ${locks.length} complete lock combos)`,
         `Roles: ${combo.roles.join(', ') || 'none indexed'}`,
 
@@ -3852,29 +3864,29 @@
       const comboGroup = (title, rows, options) => {
         if (rows.length) detailsPanel.append(ui.comboGroup(title, rows, options));
       };
-      const pieces = c => Object.values(c.missing || {}).reduce((sum, qty) => sum + qty, 0);
       if (commander) {
         const identity = commanders.get(commander);
-        const allowed = c => fits(c.identity || '', identity);
-        comboGroup('Assembled on the board', combo.complete.filter(allowed));
-        comboGroup('Close to assembling', combo.near.filter(allowed).sort((a, b) => pieces(a) - pieces(b)),
-          {note: 'Faded cards show what you still need. Deck contents are inferred from the visible board.'});
-        const already = new Set([...combo.complete, ...combo.near].map(c => c.id));
+        const allowed = colors => fits(colors || '', identity);
+        comboGroup('Assembled on the board', combo.complete.filter(c => allowed(c.identity)));
+        comboGroup('Close to assembling', combo.nearRows(allowed),
+          {filter: true, note: 'Faded cards show what you still need. Deck contents are inferred from the visible board.'});
         const popular = Object.entries(window.MTG_POPULAR_COMBOS || {})
           .filter(([colors]) => fits(colors, identity)).flatMap(([, rows]) => rows)
-          .filter(([, id]) => !already.has(id));
+          .filter(([, id]) => !combo.sourceIds.has(id));
         const includesCommander = row => Number(row[2].includes(commander));
         popular.sort((a, b) => includesCommander(b) - includesCommander(a) || b[0] - a[0]);
         comboGroup('Popular combos in these colors', popular.slice(0, 12).map(([, id, cardNames]) => ({id,
           cards: Object.fromEntries(cardNames.map(name => [name, 1])),
+          requirements: window.iTyrantCombos.cardRequirements(id),
           missing: Object.fromEntries(cardNames.filter(name => !countsOnBoard.has(name)).map(name => [name, 1]))})),
           {collapsed: true, note: 'Lines this deck could be running. Sorted by commander participation, then overall Spellbook popularity.'});
-        const outside = c => !allowed(c);
-        comboGroup('Outside the commander’s colors', [...combo.complete, ...combo.near].filter(outside), {collapsed: true});
+        const outside = colors => !allowed(colors);
+        comboGroup('Outside the commander’s colors', combo.nearRows(outside, combo.complete.filter(c => outside(c.identity))),
+          {collapsed: true});
       } else {
         comboGroup('Assembled on the board', combo.complete);
-        comboGroup('Close to assembling', [...combo.near].sort((a, b) => pieces(a) - pieces(b)),
-          {note: 'Faded cards show what you still need.'});
+        comboGroup('Close to assembling', closeCombos,
+          {filter: true, note: 'Faded cards show what you still need.'});
       }
       const details = ['life', 'hand', 'tokens', 'counters'].map(id => [id, $(id).value.trim()])
         .filter(([, value]) => value);
@@ -3910,7 +3922,7 @@
       $('score-details').hidden = false;
       const commanderLine = commander ? [cardLink(commander, commander, true), manual ? '' : ' (inferred)'] : null;
       const stats = [
-        `${combo.complete.length} assembled`, `${combo.near.length} close`, `stax ${staxScore}/10`,
+        `${combo.complete.length} assembled`, `${nearCount} close`, `stax ${staxScore}/10`,
         `bracket ${bracket.estimate.replace(/ \(visible signals\)$/, '')}`, `${total} card${total === 1 ? '' : 's'}`,
       ];
       const readiness = boardReadiness(scanRows);
@@ -3921,7 +3933,7 @@
       const hand = $('known-hand').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
       const publicCombos = rows => rows.map(({identity, ...combo}) => combo);
       window.publishTableBoard({names, commander, commanderInferred: Boolean(commander && !manual),
-        hand, complete: publicCombos(combo.complete), near: publicCombos(combo.near),
+        hand, complete: publicCombos(combo.complete), near: publicCombos(combo.near), nearCount,
         stax: staxScore, value: value.percent, readiness});
       document.dispatchEvent(new CustomEvent('ityrant:analyzed', {detail: run.snapshot}));
     }
@@ -3956,8 +3968,8 @@
       scanRowsSnapshot, clearScan: clearBoardScan, cancelAnalysis: cancelBoardAnalysis,
       hasScan: () => Boolean(photo || photoFrame || reviewFrames.length || videoScan),
     };
+    if (await window.iTyrantAssets.loadShell()) $('add-board').disabled = false;
   })();
   </script>
-  <script src="ui-shell.js"></script>
 </body>
 </html>

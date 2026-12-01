@@ -135,6 +135,57 @@ def replay(browser, fixtures, text_cases, baseline=None):
     return {"wall_ms": round((perf_counter() - start) * 1000, 2), **result}
 
 
+def check_selection_scans(browser):
+    name = "Rhystic Study"
+    printing = MASKED_PRINTS[name]
+    image = ROOT / "data/card-images" / f"{printing}.jpg"
+    whole = "data:image/jpeg;base64," + base64.b64encode(image.read_bytes()).decode("ascii")
+    bottom = image_fixture(name, printing, "upright")["image"]
+    page = browser.new_page()
+    use_cached_ocr(page)
+    page.goto((ROOT / "web/index.html").as_uri())
+    cases = page.evaluate("""async ({whole, bottom}) => {
+      const canvasFor = async src => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        return canvas;
+      };
+      const [fullCard, strip] = await Promise.all([canvasFor(whole), canvasFor(bottom)]);
+      const passes = [];
+      const scan = window.scanCardTitle;
+      window.scanCardTitle = (...args) => {
+        passes.push(args[3] || 'title');
+        return scan(...args);
+      };
+      const inspect = async (frame, partial, quick = false) => {
+        passes.length = 0;
+        const box = Object.assign([0, 0, 1, 1], {partial, quad: [[0, 0], [1, 0], [1, 1], [0, 1]]});
+        orientManualCardPart(frame, box);
+        const result = await recognizeCardBox(frame, box, MTG_CARD_CATALOG, true, !quick, undefined, {manual: true, quick});
+        const crop = await cardReviewCrop(result, frame, box);
+        return {name: result.name, guess: result.candidates[0]?.name,
+          rulesRead: result.candidates[0]?.rulesRead || '', passes: [...passes], wide: crop.width > crop.height};
+      };
+      return {quick: await inspect(fullCard, undefined, true), full: await inspect(fullCard),
+        bottom: await inspect(fullCard, 'visible-rules'), strip: await inspect(strip, 'visible-rules'),
+        top: await inspect(fullCard, 'visible-art')};
+    }""", {"whole": whole, "bottom": bottom})
+    page.close()
+    assert cases["quick"]["name"] == name and cases["quick"]["passes"] == [], cases["quick"]
+    assert cases["full"]["name"] == name and cases["full"]["passes"].count("rules") == 1, cases["full"]
+    for key in ("bottom", "strip"):
+        case = cases[key]
+        assert case["wide"] and case["guess"] == name and case["rulesRead"], case
+        assert case["passes"] == ["visible-rules"], case
+    assert cases["top"]["wide"] and cases["top"]["guess"] == name, cases["top"]
+    assert cases["top"]["passes"] == ["visible-top"], cases["top"]
+
+
 def summary(rows):
     metrics = {}
     groups = {
@@ -180,6 +231,8 @@ def main():
         if args.baseline:
             runs["baseline"] = replay(browser, fixtures, text_cases, args.baseline)
         runs["current"] = replay(browser, fixtures, text_cases)
+        if args.set == "all":
+            check_selection_scans(browser)
         browser.close()
     if "baseline" in runs:
         def keys(rows):

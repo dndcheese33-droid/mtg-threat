@@ -1,1 +1,1 @@
-Rotate captured cards counterclockwise in review
+Fix card review, rules OCR, player boards, and Spellbook combos

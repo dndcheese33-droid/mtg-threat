@@ -47,11 +47,42 @@ def check_results(page):
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
 
 
+def check_template_combos(page):
+    results = page.locator("#combo-details")
+    analyze(page, ["Hullbreaker Horror"])
+    expect(results.get_by_role("heading", name="Assembled on the board")).to_have_count(0)
+    near = results.locator(".combo-group").filter(has=page.get_by_role("heading", name="Close to assembling"))
+    count = int(near.locator(".count").inner_text())
+    assert count > 32
+    search = near.get_by_role("searchbox")
+    search.fill("Lotus Petal + Spellbook")
+    pair = near.locator(".combo").filter(has=page.locator('a[href$="/513--62/"]'))
+    expect(pair).to_have_count(1)
+    expect(pair.locator(".thumb-name")).to_have_text(["Hullbreaker Horror", "Lotus Petal", "Spellbook"])
+    expect(pair.get_by_role("button", name="Spellbook, 0 of 1 present, needs 1 copy. Show card")).to_be_visible()
+    search.fill("xyz-absent-card")
+    expect(near.get_by_role("status")).to_have_text("No combos match those card names.")
+    search.clear()
+    expect(near.locator(".combo")).to_have_count(4)
+    expect(near.locator(".count")).to_have_text(str(count))
+    expect(near.get_by_role("button", name="Show 8 more", exact=False)).to_be_enabled()
+
+    analyze(page, ["Hullbreaker Horror", "Lotus Petal", "Spellbook"])
+    assembled = results.locator(".combo-group").filter(has=page.get_by_role("heading", name="Assembled on the board"))
+    trio = assembled.locator(".combo").filter(has=page.locator('a[href$="/513--62/"]'))
+    expect(trio.locator(".thumb-name")).to_have_text(["Hullbreaker Horror", "Lotus Petal", "Spellbook"])
+    expect(trio.locator(".missing")).to_have_count(0)
+    expect(trio.locator(".combo-result")).to_have_text("Infinite storm count Commander Spellbook")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+
 def check_refresh_and_stale_table(browser, url):
-    context = browser.new_context()
+    context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     context.route("https://**", lambda route: route.abort())
     try:
         page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url + "?dev=1")
         page.evaluate("""() => {
           localStorage.setItem('ityrant.board.v1.1', JSON.stringify({fields: {cards: 'Swamp'}}));
@@ -65,8 +96,27 @@ def check_refresh_and_stale_table(browser, url):
 
         page.locator("#add-board").click()
         child = page.frame_locator("iframe")
-        analyze(child, ["Stony Silence"])
+        analyze(child, ["Sol Ring", "Stony Silence"])
         expect(table.locator(".seat")).to_have_count(2)
+        assert child.locator("body").evaluate("""() =>
+          MTG_CARD_CATALOG === parent.MTG_CARD_CATALOG && MTG_BOARD_INDEX === parent.MTG_BOARD_INDEX &&
+          MTG_COMBO_SHARDS === parent.MTG_COMBO_SHARDS && MTG_COMBO_SHARDS.some(Array.isArray) &&
+          !document.querySelector('script[src^="data/combos/"]')""")
+        oracle_requests = []
+        page.on("request", lambda request: oracle_requests.append(request.url)
+                if request.url.endswith("/data/oracle_rules.js") else None)
+        assert child.locator("body").evaluate("""async () => {
+          const [rules, parentRules] = await Promise.all([loadOracleRules(), parent.loadOracleRules()]);
+          const model = scanLayout.gallery('upper');
+          const text = 'As long as Deadeye Navigator is paired with another creature';
+          const options = {confidence: 92, model};
+          const results = matchOracleText(text, MTG_CARD_CATALOG, options);
+          return rules === parentRules && model === parent.scanLayout.gallery('upper') &&
+            results[0]?.name === 'Deadeye Navigator' && results[0].rulesConfirmed &&
+            JSON.stringify(results) === JSON.stringify(parent.matchOracleText(text, MTG_CARD_CATALOG, options));
+        }""")
+        assert len(oracle_requests) == 1, oracle_requests
+        expect(page.locator("#cards")).to_have_value("Sol Ring")
         child.locator("#cards").fill("Island")
         expect(child.locator(".stale-note")).to_be_visible()
         expect(table.locator(".seat")).to_have_count(1)
@@ -102,6 +152,7 @@ def check_refresh_and_stale_table(browser, url):
         assert page.evaluate("scrollY === 0 && !document.querySelector('details[open], dialog[open]')")
         page.goto(url)
         expect(page.locator("#api-base")).to_be_hidden()
+        assert not errors, errors
     finally:
         context.close()
 
@@ -154,13 +205,14 @@ def main():
             page.route("https://**", lambda route: route.abort())
             page.goto(url)
             check_results(page)
+            check_template_combos(page)
             assert not errors, errors
             page.close()
             check_refresh_and_stale_table(browser, url)
             check_clear_during_analysis(browser, url)
         finally:
             browser.close()
-    print("Combo details, card mechanics, clean refresh, and stale-board checks passed.", flush=True)
+    print("Combo details, template replacements, card mechanics, clean refresh, and stale-board checks passed.", flush=True)
 
 
 if __name__ == "__main__":

@@ -83,6 +83,10 @@ def main():
             result[key] = {name: lead?.name || '', confirmed: Boolean(lead?.rulesConfirmed),
               evidence: lead?.evidence || '', ms: +(performance.now() - scanStart).toFixed(2)};
           }
+          const guesses = matchOracleText(cases.copied_rules[0], window.MTG_CARD_CATALOG,
+            {confidence: 92, partial: true, suggest: true});
+          if (guesses.length < 2 || guesses.some(guess => guess.rulesConfirmed))
+            throw new Error('A partial crop with shared rules should suggest multiple cards');
           return {loadMs, coldMs: result.self_reference.ms, faces: corpus.length,
             names: new Set(corpus.map(row => row[0])).size, initial, final: heap(), cases: result};
         }""", CASES)

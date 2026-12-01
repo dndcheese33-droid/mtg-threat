@@ -223,18 +223,17 @@ def check_adjust(browser):
     preview = page.locator(".captured-card-preview")
     size = preview.bounding_box()
     assert abs(size["width"] / size["height"] - 488 / 680) < .001
-    adjust.click()
+    adjust.press("Enter")
     dialog = page.get_by_role("dialog", name="Adjust card", exact=True)
     assert dialog.bounding_box() == {"x": 0, "y": 0, **page.viewport_size}
-    full = dialog.get_by_role("button", name="Full card", exact=True)
-    half = dialog.get_by_role("button", name="Half card", exact=True)
-    assert full.get_attribute("aria-pressed") == "true"
-    half.tap()
-    page.wait_for_function("cropKinds.at(-1) === 'visible-wide'")
-    assert half.get_attribute("aria-pressed") == "true"
-    full.tap()
-    page.wait_for_function("cropKinds.at(-1) === 'full'")
-    assert full.get_attribute("aria-pressed") == "true"
+    assert dialog.locator("#manual-crop button:focus-visible").count() == 0
+    kind = dialog.locator("#crop-kind")
+    assert kind.inner_text() == "Full card"
+    for label, region in [("Half card (top)", "visible-art"), ("Half card (bottom)", "visible-rules"),
+                          ("Full card", "full")]:
+        kind.tap()
+        assert kind.inner_text() == label
+        page.wait_for_function("region => cropKinds.at(-1) === region", arg=region)
     best_guess = page.locator("#crop-best-guess")
     best_guess.filter(has_text="Current best guess: Sol Ring").wait_for()
     layer = page.get_by_role("group", name="Card corners")
@@ -295,9 +294,17 @@ def check_adjust(browser):
     width = captured.evaluate("canvas => canvas.width")
     height = captured.evaluate("canvas => canvas.height")
     assert captured.evaluate("canvas => getComputedStyle(canvas).objectFit") == "fill"
-    page.get_by_role("button", name="Card is: Untapped", exact=True).tap()
-    page.get_by_role("button", name="Card is: Tapped", exact=True).wait_for()
+    review_kind = page.locator(".comparison-actions .crop-kind")
+    untapped = page.get_by_role("button", name="Untapped", exact=True)
+    assert review_kind.bounding_box()["y"] < untapped.bounding_box()["y"]
+    untapped.tap()
+    page.get_by_role("button", name="Tapped", exact=True).wait_for()
     assert captured.evaluate("canvas => [canvas.width, canvas.height]") == [height, width]
+    for label, part in [("Half card (top)", "top"), ("Half card (bottom)", "bottom"), ("Full card", None)]:
+        review_kind.tap()
+        page.locator(".comparison-actions").get_by_role("button", name=label, exact=True).wait_for()
+        assert preview.get_attribute("data-part") == part
+        assert page.get_by_role("button", name="Tapped", exact=True).get_attribute("aria-pressed") == "true"
     assert board.input_value() == "2 × Arcane Signet"
     page.close()
 
@@ -541,7 +548,7 @@ def check_rules_submit(browser):
     assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
     actions = page.locator(".captured-card .comparison-actions")
-    for label in ("Adjust edges", "Rotate left and rematch", "Card is: Untapped", "Not my card"):
+    for label in ("Adjust edges", "Rotate left and rematch", "Half card (bottom)", "Untapped", "Not my card"):
         assert actions.get_by_role("button", name=label, exact=True).is_visible()
     preview = page.locator(".captured-card-preview")
     assert preview.get_attribute("data-part") == "bottom"

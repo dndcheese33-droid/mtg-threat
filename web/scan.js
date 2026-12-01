@@ -25,7 +25,7 @@
       .map(text => ({text, confidence: data.confidence}));
     for (const {text, confidence} of lines.slice(0, 2)) {
       if (!(confidence >= 62)) continue;
-      const [prefix, subtype = ''] = text.trim().toLowerCase().split(/\s*[-–—]+\s*/, 2);
+      const [prefix, subtype = ''] = text.trim().replace(/^[^a-z]+/i, '').toLowerCase().split(/\s*[-–—]+\s*/, 2);
       const types = prefix.split(/\s+/);
       const attachment = /\b(aura|equipment)\b/.exec(subtype)?.[1] ||
         (/^(aura|equipment)$/.test(types.at(-1)) ? types.pop() : undefined);
@@ -235,11 +235,13 @@
     // Full cards use fixed title and rules bands. Exposed strips fill the crop.
     const strip = document.createElement('canvas');
     const restrictedRules = region === 'attachment-rules';
-    const partial = restrictedRules || region === 'visible-title' || region === 'visible-rules';
+    const partialTitle = region === 'visible-title' || region === 'visible-top';
+    const partial = restrictedRules || partialTitle || region === 'visible-rules';
     const rules = restrictedRules || region === 'rules' || region === 'visible-rules';
     const band = region === 'visible-title' ? visibleTitleBand(photo) : null;
     const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
       partial && rules ? [.055, .02, .89, .92] :
+      region === 'visible-top' ? [.035, .045, .84, .20] :
       partial ? [.035, .06, .87, .88] :
       region === 'rules' ? [.055, .515, .89, .425] :
       sleeveCrop ? [.075, .055, .78, .095] : [.035, .025, .84, .10];
@@ -280,14 +282,14 @@
       let oracle = [];
       if (!restrictedRules && !attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
         oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,
-          {confidence: data.confidence, partial, model, ...scanTypeLine(data)})).catch(() => []);
+          {confidence: data.confidence, partial, suggest: region === 'visible-rules', model, ...scanTypeLine(data)})).catch(() => []);
       }
       const matches = [...attachments, ...oracle].sort((a, b) => b.score - a.score);
       const rulesRead = data.text.trim().slice(0, 1500);
       return matches.filter((item, i) => matches.findIndex(other => other.name === item.name) === i)
         .slice(0, 5).map(item => ({...item, rulesRead}));
     }
-    if (region !== 'visible-title') return rankTitle(data.text, data.confidence, catalog);
+    if (!partialTitle) return rankTitle(data.text, data.confidence, catalog);
     const distinct = new Map();
     for (const {text, confidence} of titleWords(data, strip.width)) {
       for (const item of rankTitle(text, confidence, catalog)) {

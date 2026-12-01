@@ -68,7 +68,7 @@
     const ranked = [...states].filter(([, board]) => board).map(([seat, board]) => {
       const closers = board.complete.filter(ui.finishingCombo).length;
       const score = closers * 60 + Math.min(20, board.complete.length * 6) +
-        Math.min(10, board.near.length * .25) + board.stax * 2 + board.value / 10;
+        Math.min(10, (board.nearCount ?? board.near.length) * .25) + board.stax * 2 + board.value / 10;
       return {seat, board, closers, score};
     }).sort((a,b) => b.score - a.score || a.seat - b.seat);
     if (!ranked.length) {

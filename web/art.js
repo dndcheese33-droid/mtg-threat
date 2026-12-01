@@ -178,9 +178,9 @@
     return descriptor(sample);
   }
 
-  window.matchWideCardRegions = async (image, model, {rulesOnly = false} = {}) => {
+  window.matchWideCardRegions = async (image, model, {rulesOnly = false, artOnly = false} = {}) => {
     const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
-    const rules = rulesRegionEntries(model);
+    const rules = artOnly ? [] : rulesRegionEntries(model);
     const top = new Map(), bottom = new Map();
     const add = (group, entries, query, region, penalty = 0) => {
       for (const item of artworkRanks(query, entries, undefined, true)) {

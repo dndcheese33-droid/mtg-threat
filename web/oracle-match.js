@@ -1,4 +1,5 @@
 (() => {
+  const dataOwner = window.iTyrantAssets?.dataOwner;
   const stop = new Set('a an and as at be by can do for from has have if in is it its of on or that the then they this to you your with'.split(' '));
   const terms = text => text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
     .replace(/\{[^}]*\}/g, ' ').replace(/['’]/g, '').match(/[a-z0-9]+/g) || [];
@@ -9,6 +10,7 @@
 
   window.loadOracleRules = () => {
     if (window.MTG_ORACLE_RULES) return Promise.resolve(window.MTG_ORACLE_RULES);
+    if (dataOwner) return dataOwner.loadOracleRules();
     rulesLoad ??= new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = 'data/oracle_rules.js';
@@ -122,7 +124,7 @@
     });
   }
 
-  window.matchOracleText = (text, catalog, {confidence = 0, partial = false, types = [], attachmentType, model} = {}) => {
+  function matchOracleText(text, catalog, {confidence = 0, partial = false, suggest = false, types = [], attachmentType, model} = {}) {
     const query = terms(text).slice(0, 160);
     if (query.length < 5) return [];
     const source = window.MTG_ORACLE_RULES || catalog;
@@ -159,7 +161,7 @@
     const seen = new Set();
     const candidates = byFace.filter(({card}) => !seen.has(card.name) && seen.add(card.name));
     const [first, second] = candidates;
-    if (!first || (second && first.rank - second.rank < 1.15)) return [];
+    if (!first || (!suggest && second && first.rank - second.rank < 1.15)) return [];
     const unique = first.snippets.filter(snippet => isUniquePhrase(snippet, first.card, index));
     const self = unique.some(snippet => containsSelfReference(snippet, first.card));
     const phrase = unique.some(snippet => snippet.length >= (partial ? 8 : 7));
@@ -171,5 +173,12 @@
       ocrConfidence: confidence, rulesConfirmed: !i && confirmed,
       evidence: !i && self ? 'self-reference' : !i && phrase ? 'distinctive-rules' : 'rules',
     }));
+  }
+
+  window.matchOracleText = (text, catalog, options) => {
+    if (!window.MTG_ORACLE_RULES && dataOwner?.MTG_ORACLE_RULES) {
+      return dataOwner.matchOracleText(text, catalog, options);
+    }
+    return matchOracleText(text, catalog, options);
   };
 })();

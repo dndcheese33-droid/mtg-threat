@@ -66,6 +66,13 @@
     });
   }
 
+  const full = {label: 'Full card', next: 'visible-art'};
+  const top = {label: 'Half card (top)', part: 'top', next: 'visible-rules'};
+  const bottom = {label: 'Half card (bottom)', part: 'bottom', next: undefined};
+  const cropMode = partial => !partial ? full :
+    partial === 'visible-rules' || partial === 'attachment-rules' ? bottom : top;
+  window.cardCropMode = cropMode;
+
   window.createManualCropEditor = ({dialog, layer, start, submit, cancel, status, targets}) => {
     const viewport = layer.parentElement;
     const zoomControls = dialog.querySelector('#manual-crop-zoom');
@@ -74,8 +81,7 @@
     const rotateLeft = zoomControls.querySelector('#crop-rotate-counterclockwise');
     const rotateRight = zoomControls.querySelector('#crop-rotate-clockwise');
     const submitRules = dialog.querySelector('#scan-rules-text');
-    const fullCard = dialog.querySelector('#crop-full');
-    const halfCard = dialog.querySelector('#crop-half');
+    const cropKind = dialog.querySelector('#crop-kind');
     const outline = layer.querySelector('.manual-crop-outline');
     const handles = [...layer.querySelectorAll('button')];
     const bestGuess = dialog.querySelector('#crop-best-guess');
@@ -149,25 +155,24 @@
       return box;
     }
 
-    function sourceBox({points, turns, frame, half, partial}) {
+    function sourceBox({points, turns, frame, partial}) {
       const original = turns ? points.map(point => rotatePoint(point, 4 - turns)) : points;
       const box = cropBox(original, frame);
-      if (box && half) box.partial = partial || 'visible-wide';
+      if (box && partial) box.partial = partial;
       return box;
     }
 
     function showCropKind() {
-      fullCard.setAttribute('aria-pressed', String(!draft.half));
-      halfCard.setAttribute('aria-pressed', String(draft.half));
+      const mode = cropMode(draft.partial);
+      cropKind.textContent = mode.label;
+      cropKind.classList.toggle('is-partial', Boolean(mode.part));
     }
-    function setCropKind(half) {
-      if (!draft || half === draft.half) return;
-      draft.half = half;
+    cropKind.onclick = () => {
+      if (!draft) return;
+      draft.partial = cropMode(draft.partial).next;
       showCropKind();
       queuePreview(draw());
-    }
-    fullCard.onclick = () => setCropKind(false);
-    halfCard.onclick = () => setCropKind(true);
+    };
 
     const chosenTurns = crop => crop.orientationChosen ? crop.turns : undefined;
 
@@ -487,7 +492,7 @@
     function openCrop(box, scan, trigger, {guess, read, label = session.label, quarterTurns = 0,
       frame = session.frame, partial = box.partial} = {}) {
       const turns = ((quarterTurns % 4) + 4) % 4;
-      draft = {scan, trigger, read, label, frame, partial, half: Boolean(partial)};
+      draft = {scan, trigger, read, label, frame, partial};
       showCropKind();
       setOrientation(turns);
       draft.points = boxCorners(box, draft.width, draft.height, turns);
@@ -501,7 +506,6 @@
       errorMessage.hidden = true;
       showGuess(guess);
       if (!guess) queuePreview(selection);
-      handles[0].focus({preventScroll: true});
     }
 
     start.onclick = () => {
@@ -548,7 +552,7 @@
           errorMessage.textContent = 'Could not read this selection. Adjust the corners and try again.';
           errorMessage.hidden = false;
           status.textContent = errorMessage.textContent;
-          handles[0].focus({preventScroll: true});
+          submit.focus({preventScroll: true});
         }
       } finally {
         if (active === session) start.disabled = false;

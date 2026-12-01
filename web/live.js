@@ -156,7 +156,7 @@
       Math.atan2(b[1]-center[1], b[0]-center[0]));
     const edge = i => Math.hypot(points[i][0] - points[(i+1)%4][0], points[i][1] - points[(i+1)%4][1]);
     let first = edge(0) + edge(2) <= edge(1) + edge(3) ? 0 : 1;
-    if (bbox.partial) first = 1 - first;
+    if (bbox.partial && !bbox.fullCardCrop) first = 1 - first;
     if (points[first][1] + points[(first+1)%4][1] > points[(first+2)%4][1] + points[(first+3)%4][1]) first += 2;
     return Array.from({length: 4}, (_, i) => points[(i+first)%4]);
   };
@@ -276,7 +276,7 @@
       highDetail && ['visible-rules', 'attachment-rules'].includes(bbox.partial);
     const width = wideOCR ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
-    const height = bbox.partial ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
+    const height = bbox.partial && !bbox.fullCardCrop ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
       Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
     const px = Math.round(width * padding), py = Math.round(height * padding);
     const to = cv.matFromArray(4, 1, cv.CV_32FC2, [px, py, px+width-1, py, px+width-1, py+height-1, px, py+height-1]);
@@ -397,7 +397,7 @@
   window.cardReviewCrop = async (result, frame, bbox) => {
     if (reviewCrops.has(result)) return reviewCrops.get(result);
     const crop = await canonicalCrop(frame, bbox, true);
-    return result.cropTurns ? rotatedCrop(crop, result.cropTurns) : crop;
+    return selectedCardPart(result.cropTurns ? rotatedCrop(crop, result.cropTurns) : crop, bbox);
   };
 
   function rotatedCrop(crop, quarterTurns) {
@@ -412,10 +412,33 @@
     return rotated;
   }
 
+  window.orientManualCardPart = (frame, box, turns = 0) => {
+    if (!['visible-art', 'visible-rules'].includes(box.partial)) {
+      delete box.fullCardCrop;
+      return;
+    }
+    // A manual half-card mode can reuse a portrait outline around the whole card.
+    const sideways = turns % 2;
+    box.fullCardCrop = Boolean(sideways) === window.cardRegion.isWide(frame, box) &&
+      window.cardRegion.looksWhole(frame, box);
+  };
+
+  function selectedCardPart(crop, box) {
+    if (!box.fullCardCrop) return crop;
+    const split = Math.round(crop.height * .525);
+    const top = box.partial === 'visible-rules' ? split : 0;
+    const selected = createCanvas();
+    selected.width = crop.width;
+    selected.height = Math.max(1, top ? crop.height - top : split);
+    selected.getContext('2d').drawImage(crop, 0, top, crop.width, selected.height, 0, 0, crop.width, selected.height);
+    return selected;
+  }
+
   async function matchPartialCard(crop, catalog, region, ocr = true, model) {
-    const rulesOnly = region === 'attachment-rules';
+    const rulesOnly = ['visible-rules', 'attachment-rules'].includes(region);
     const visual = crop.width > crop.height && region !== 'visible-title' ?
-      window.matchWideCardRegions(crop, model, {rulesOnly}) : Promise.resolve({top: [], bottom: []});
+      window.matchWideCardRegions(crop, model, {rulesOnly, artOnly: region === 'visible-art'}) :
+      Promise.resolve({top: [], bottom: []});
     const tokenMatches = [];
     if (region === 'visible-art' && model) {
       const sample = document.createElement('canvas');
@@ -424,11 +447,11 @@
       sample.getContext('2d').drawImage(crop, 16, 32, 128, 84);
       tokenMatches.push(...window.matchTokenArtwork(sample, undefined, model).filter(item => item.score >= .72));
     }
-    const textRegion = rulesOnly ? region :
-      region === 'visible-rules' || region === 'visible-wide' ? 'visible-rules' : 'visible-title';
+    const textRegion = rulesOnly ? region : region === 'visible-wide' ? 'visible-rules' : 'visible-title';
+    const rulesScanned = ocr && textRegion !== 'visible-title';
     const [hashes, text] = await Promise.all([
       visual,
-      ocr ? window.cardTextCandidates(crop, catalog, textRegion, true, model) : [],
+      ocr ? window.cardTextCandidates(crop, catalog, region === 'visible-art' ? 'visible-top' : textRegion, true, model) : [],
     ]);
     const [first, second] = text;
     const exactTitle = (lead, next) => lead?.score === 1 && next?.score !== 1 && lead.ocrConfidence >= 75;
@@ -460,14 +483,15 @@
         region: evidence.region} : candidate);
     }
     const candidates = [...combined.values()].sort((a, b) =>
-      Number(b.name === name && !b.tokenId) - Number(a.name === name && !a.tokenId) || b.score - a.score).slice(0, 5);
+      Number(b.name === name && !b.tokenId) - Number(a.name === name && !a.tokenId) ||
+      (rulesOnly ? Number(Boolean(b.rulesRead)) - Number(Boolean(a.rulesRead)) : 0) || b.score - a.score).slice(0, 5);
     if (region === 'visible-title' && !name && (!first || first.score < .88)) {
       const {cv} = await loadDetector();
       const basic = window.matchBasicTitle(cv, crop, catalog);
       if (basic && (!model || model.names.has(basic.name)))
         return {name: '', candidates: [{...basic, region: 'visible-title'}, ...candidates.filter(item => item.name !== basic.name)]};
     }
-    return {name, candidates};
+    return {name, candidates, rulesScanned};
   }
 
   const matchOrientedCrop = (crop, catalog, partial, ocr, expanded, model) => {
@@ -475,24 +499,23 @@
     return window.matchCard(crop, catalog, ocr, false, expanded, model);
   };
 
-  async function matchRulesFallback(crop, catalog, result, model) {
+  async function matchFullCardRules(crop, catalog, result, model) {
     const rules = await window.cardTextCandidates(crop, catalog, 'rules', true, model);
-    if (!rules.length) return result;
+    if (!rules.length || result.tokenId || result.stackLand) return {...result, rulesScanned: true};
+    const name = result.name || (rules[0].rulesConfirmed ? rules[0].name : '');
     const candidates = new Map(result.candidates.map(item => [item.tokenId || item.name, item]));
     for (const item of rules) {
       const prior = candidates.get(item.name);
       candidates.set(item.name, {...prior, ...item, score: Math.max(item.score, prior?.score || 0)});
     }
-    return {...result, name: rules[0].rulesConfirmed ? rules[0].name : '',
-      candidates: [...candidates.values()].sort((a, b) => b.score - a.score).slice(0, 5)};
+    return {...result, name, rulesScanned: true, candidates: [...candidates.values()].sort((a, b) =>
+      Number(b.name === name && !b.tokenId) - Number(a.name === name && !a.tokenId) || b.score - a.score).slice(0, 5)};
   }
 
   async function matchReviewCrop(crop, catalog, partial, model) {
     catalog = model?.cards || catalog;
     let result = await matchOrientedCrop(crop, catalog, partial, true, true, model);
-    if (!partial && !result.name) {
-      result = await matchRulesFallback(crop, catalog, result, model);
-    }
+    if (!partial) result = await matchFullCardRules(crop, catalog, result, model);
     reviewCrops.set(result, crop);
     return result;
   }
@@ -630,7 +653,9 @@
     const automaticBoard = boardOrientation && !bbox.partial && !Number.isInteger(explicitTurns);
     const [firstTurn, otherTurn] = automaticBoard ? boardCardTurns(frame, bbox).map(turn =>
       (turn + (bbox.quad && bbox.stackInverted ? 2 : 0)) % 4) : [0, 2];
-    const withCrop = (result, crop, turns = 0) => {
+    const withCrop = async (result, crop, turns = 0) => {
+      if (readText && !bbox.partial && !result.rulesScanned)
+        result = await matchFullCardRules(crop, catalog, result, model);
       if (ocr) {
         reviewCrops.set(result, crop);
         result.cropTurns = turns;
@@ -640,18 +665,18 @@
     try {
       const crop = await canonicalCrop(frame, bbox, ocr);
       if (Number.isInteger(explicitTurns)) {
-        const oriented = explicitTurns ? rotatedCrop(crop, explicitTurns) : crop;
-        let result = await matchOrientedCrop(oriented, catalog, bbox.partial, readText, expanded, model);
-        if (readText && !result.name) {
+        const oriented = selectedCardPart(explicitTurns ? rotatedCrop(crop, explicitTurns) : crop, bbox);
+        const result = await matchOrientedCrop(oriented, catalog, bbox.partial, readText, expanded, model);
+        if (readText && !bbox.partial && !result.name) {
           const repaired = !manual && await recoverNearbyCrop(frame, bbox, catalog, explicitTurns, model);
           if (repaired) return withCrop(repaired.result, repaired.crop, explicitTurns);
-          if (expanded && !bbox.partial) result = await matchRulesFallback(oriented, catalog, result, model);
         }
         return withCrop(result, oriented, explicitTurns);
       }
       if (bbox.partial) {
-        const result = await matchPartialCard(crop, catalog, bbox.partial, readText, model);
-        return withCrop(result, crop);
+        const selected = selectedCardPart(crop, bbox);
+        const result = await matchPartialCard(selected, catalog, bbox.partial, readText, model);
+        return withCrop(result, selected);
       }
       let turns = firstTurn;
       let oriented = turns ? rotatedCrop(crop, turns) : crop;
@@ -713,7 +738,7 @@
         const repaired = !manual && await recoverNearbyCrop(frame, bbox, catalog, turns, model);
         if (repaired) return withCrop(repaired.result, repaired.crop, turns);
         if (bbox.stackFace) merged = await corroborateStackFace(oriented, catalog, merged);
-        if (expanded && !merged.stackLand) merged = await matchRulesFallback(oriented, catalog, merged, model);
+        if (!merged.stackLand) merged = await matchFullCardRules(oriented, catalog, merged, model);
         if (!merged.name && window.MTG_CROP_RETRY === true) {
           merged = await retryArtworkCrop(frame, bbox, oriented, turns, merged, undefined, model);
         }

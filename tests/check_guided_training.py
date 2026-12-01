@@ -92,7 +92,7 @@ def guide(browser, mode="auto"):
       };
       window.splitVisibleCards = async (_, box) => [box];
       window.recognizeCardBox = async (frame, box, catalog, ocr, expanded, turns, options) => {
-        window.guidedIDCalls.push({quick: options?.quick, expanded});
+        window.guidedIDCalls.push({quick: options?.quick, expanded, closeup: frame.width < 900});
         if (mode === 'adjust' && box.partial === 'visible-rules') {
           window.adjustedFixture = [...box];
           return {name: 'The Reality Chip', candidates: [{name: 'The Reality Chip', rulesConfirmed: true, score: .97}]};
@@ -136,7 +136,7 @@ def guide(browser, mode="auto"):
     expect(page.locator("#scan-matcher")).to_have_count(0)
     expect(page.locator("#scan-detector")).to_have_count(0)
     page.locator("#scan-tools").evaluate("details => { details.open = true; }")
-    page.get_by_role("button", name="Guided close-ups", exact=True).tap()
+    page.locator("#guided-camera").tap()
     camera = page.get_by_role("dialog", name="Live camera", exact=True)
     camera.get_by_role("button", name="Capture full board", exact=True).tap()
     target = camera.get_by_label("Close-up target", exact=True)
@@ -177,6 +177,8 @@ def guide(browser, mode="auto"):
     assert page.evaluate("guidedIDCalls.slice(0,3).every(call => call.quick && !call.expanded)")
     expect(page.get_by_role("button", name="Read card text", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Edit Arcane Signet", exact=True)).to_be_visible()
+    if mode == "auto":
+        page.wait_for_function("guidedIDCalls.some(call => call.closeup && !call.quick && call.expanded)")
     linked = page.get_by_role("button", name="Open Arcane Signet from scan", exact=True)
     expect(linked).to_be_visible()
     assert .6 < linked.evaluate("el => parseFloat(el.style.left) / 100") < .67
@@ -313,6 +315,7 @@ def whole_card_first(browser):
     assert page.evaluate("regionReads") == [
         {"position": .1, "partial": None, "ocr": True},
         {"position": .45, "partial": None, "ocr": False},
+        {"position": .45, "partial": None, "ocr": True},
         {"position": .9, "partial": "visible-rules", "ocr": True},
     ]
     full = page.get_by_role("button", name="Open Encroaching Mycosynth from scan", exact=True)

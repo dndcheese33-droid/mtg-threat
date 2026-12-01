@@ -262,14 +262,21 @@
     for (const [name, quantity] of Object.entries(combo.cards || {})) {
       cards.append(cardThumb(name, {missing: combo.missing?.[name] || 0, quantity}));
     }
+    for (const [name, quantity] of combo.requirements || []) {
+      const requirement = document.createElement('span');
+      requirement.className = 'combo-requirement';
+      requirement.textContent = quantity === 1 ? name : `${quantity} × ${name}`;
+      cards.append(requirement);
+    }
     item.append(cards);
     const result = comboResultText(combo);
     const line = document.createElement('p');
     line.className = 'combo-result';
     if (result) line.append(result, ' ');
-    if (combo.id) {
+    const spellbookId = combo.spellbookId || combo.id;
+    if (spellbookId) {
       const link = document.createElement('a');
-      link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(combo.id)}/`;
+      link.href = `https://commanderspellbook.com/combo/${encodeURIComponent(spellbookId)}/`;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'Commander Spellbook';
@@ -280,7 +287,7 @@
     if (explanation) item.append(explanation);
     return item;
   }
-  function comboGroup(title, rows, {note = '', collapsed = false, limit = 4} = {}) {
+  function comboGroup(title, rows, {note = '', collapsed = false, limit = 4, filter = false} = {}) {
     const group = document.createElement(collapsed ? 'details' : 'div');
     group.className = 'combo-group';
     const heading = document.createElement(collapsed ? 'summary' : 'h4');
@@ -297,24 +304,86 @@
     }
     const list = document.createElement('ol');
     list.className = 'combo-list';
-    // Boards can sit near hundreds of combos; draw them in small batches so phones stay responsive.
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'quiet show-more';
+    const firstBatch = collapsed ? 8 : limit;
     const batch = 8;
-    let shown = Math.min(rows.length, collapsed ? batch : limit);
-    rows.slice(0, shown).forEach(combo => list.append(comboRow(combo)));
-    group.append(list);
-    if (rows.length > shown) {
-      const more = document.createElement('button');
-      more.type = 'button';
-      more.className = 'quiet show-more';
-      const label = () => { more.textContent = `Show ${Math.min(batch, rows.length - shown)} more of ${rows.length - shown}`; };
-      label();
-      more.onclick = () => {
-        rows.slice(shown, shown + batch).forEach(combo => list.append(comboRow(combo)));
-        shown = Math.min(rows.length, shown + batch);
-        if (shown >= rows.length) more.remove(); else label();
+    let iterator = rows[Symbol.iterator]();
+    let shown = 0;
+    const addRows = count => {
+      // Consume the replacement variants only as each batch is added to the page.
+      const end = Math.min(shown + count, rows.length);
+      while (shown < end) {
+        const next = iterator.next();
+        if (next.done) break;
+        list.append(comboRow(next.value));
+        shown++;
+      }
+      more.hidden = shown >= rows.length;
+      more.textContent = `Show ${Math.min(batch, rows.length - shown)} more of ${rows.length - shown}`;
+    };
+    if (filter && rows.length >= 32) {
+      const lookup = document.createElement('input');
+      lookup.type = 'search';
+      lookup.className = 'combo-search';
+      lookup.placeholder = 'Filter by card name';
+      lookup.setAttribute('aria-label', `Filter ${title.toLowerCase()} by card name`);
+      const status = document.createElement('p');
+      status.className = 'hint';
+      status.setAttribute('role', 'status');
+      status.hidden = true;
+      group.append(lookup, status);
+      let timer, searchVersion = 0;
+      lookup.oninput = () => {
+        clearTimeout(timer);
+        const version = ++searchVersion;
+        const terms = lookup.value.toLowerCase().split('+').map(term => term.trim()).filter(Boolean);
+        iterator = rows[Symbol.iterator]();
+        list.replaceChildren();
+        shown = 0;
+        if (!terms.length) {
+          status.hidden = true;
+          more.disabled = false;
+          more.onclick = () => addRows(batch);
+          addRows(firstBatch);
+          return;
+        }
+        status.hidden = false;
+        status.textContent = 'Searching combos…';
+        more.hidden = true;
+        const pending = [];
+        const search = iterator;
+        async function addMatches(count) {
+          if (version !== searchVersion || !group.isConnected) return;
+          let deadline = performance.now() + 12;
+          more.disabled = true;
+          while (pending.length <= count) {
+            const next = search.next();
+            if (next.done) break;
+            const names = Object.keys(next.value.cards).map(name => name.toLowerCase());
+            if (terms.every(term => names.some(name => name.includes(term)))) pending.push(next.value);
+            if (performance.now() > deadline) {
+              await new Promise(resolve => setTimeout(resolve, 0));
+              if (version !== searchVersion || !group.isConnected) return;
+              deadline = performance.now() + 12;
+            }
+          }
+          if (version !== searchVersion) return;
+          for (const combo of pending.splice(0, count)) list.append(comboRow(combo));
+          status.hidden = list.childElementCount > 0;
+          status.textContent = 'No combos match those card names.';
+          more.hidden = pending.length === 0;
+          more.disabled = false;
+          more.textContent = 'Show more matches';
+        }
+        more.onclick = () => void addMatches(batch);
+        timer = setTimeout(() => void addMatches(firstBatch), 150);
       };
-      group.append(more);
     }
+    more.onclick = () => addRows(batch);
+    addRows(firstBatch);
+    group.append(list, more);
     return group;
   }
 
@@ -391,16 +460,18 @@
       answer.append(cardThumb(target), body);
       item.append(answer);
     }
-    const combos = [...(board.complete || []), ...(board.near || [])];
-    if (combos.length) {
+    const comboCount = (board.complete?.length || 0) + (board.nearCount ?? board.near?.length ?? 0);
+    if (comboCount) {
       const details = document.createElement('details');
       details.className = 'seat-more';
       const summary = document.createElement('summary');
-      summary.textContent = `Combos on this board (${combos.length})`;
+      summary.textContent = `Combos on this board (${comboCount})`;
       details.append(summary);
       if (board.complete?.length) details.append(comboGroup('Assembled', board.complete));
       if (board.near?.length) details.append(comboGroup('Close to assembling',
-        [...board.near].sort((a, b) => missingCount(a) - missingCount(b))));
+        [...board.near].sort((a, b) => missingCount(a) - missingCount(b)), {
+          note: board.nearCount > board.near.length ? 'See the analyzed board for all replacement combinations.' : '',
+        }));
       item.append(details);
     }
     if (plan) {

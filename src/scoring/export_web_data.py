@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "recognition"))
 from build_catalog import OUTPUT as CATALOG_PATH
+from export_combo_templates import combo_template_data
 from export_oracle_rules import export_oracle_rules
 from roles import tag_oracle_text
 
@@ -38,6 +39,7 @@ def main():
     names = sorted({c["name"] for c in catalog} | set(full["by_card"]))
     name_ids = {name: i for i, name in enumerate(names)}
     by_card = {}
+    compact_ids = {}
     buckets = [[] for _ in range(SHARD_COUNT)]
     # Spellbook IDs can have multiple numeric components. Keep them for display
     # while the posting lists use dense integers that encode the shard number.
@@ -45,6 +47,7 @@ def main():
         bucket = hashlib.sha256(spellbook_id.encode()).digest()[0]
         offset = len(buckets[bucket])
         compact_id = offset * SHARD_COUNT + bucket
+        compact_ids[spellbook_id] = compact_id
         pieces = [[name_ids[name], qty] for name, qty in combo["cards"].items()]
         for name_id, _ in pieces:
             by_card.setdefault(name_id, []).append(compact_id)
@@ -60,12 +63,14 @@ def main():
              for bucket, rows in enumerate(buckets)]
     manifest = write_script(WEB_DATA / "board_index.js", "window.MTG_BOARD_INDEX = ",
                             {"names": names, "by_card": by_card, "roles": roles, "shard_count": SHARD_COUNT})
+    templates_size = write_script(WEB_DATA / "combo_templates.js", "window.MTG_COMBO_TEMPLATES = ",
+                                  combo_template_data(compact_ids, name_ids))
     catalog_size = export_catalog(catalog)
     export_oracle_rules(catalog)
     for obsolete in ("board_index.json", "card_catalog.json"):
         (WEB_DATA / obsolete).unlink(missing_ok=True)
     print(f"{len(combos):,} combos in {SHARD_COUNT} shards; {sum(sizes):,} shard bytes, "
-          f"largest {max(sizes):,}; {manifest:,} manifest bytes; "
+          f"largest {max(sizes):,}; {manifest:,} manifest bytes; {templates_size:,} template bytes; "
           f"{len(catalog):,} legal cards in {catalog_size:,} bytes.")
 
 
