@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · vc483c4d1</title>
+  <title>iTyrant · ved7d9248</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -300,9 +300,11 @@
     .choices .card-choice img:hover { filter: brightness(1.12); }
     .choices img { width: 100%; aspect-ratio: var(--card-preview-ratio); object-fit: contain; border-radius: 5px; }
     .guess-image { position: relative; width: 100%; }
+    .guess-image:not([hidden]) { display: block; }
     .guess-image img { display: block; }
     .guess-region { position: absolute; pointer-events: none; border: 2px dashed var(--focus);
       border-radius: 3px; box-shadow: 0 0 0 1px rgb(0 0 0 / .8); }
+    #scan-match:empty { display: none; }
     @media (max-width: 350px) {
       .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .comparison-guesses { grid-column: auto; }
@@ -478,7 +480,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">vc483c4d1</span></h1>
+        <h1>iTyrant <span class="site-version">ved7d9248</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -587,6 +589,7 @@
       </div>
     </dialog>
     <p id="camera-install" hidden>To open the camera without Safari’s toolbar, add iTyrant to your Home Screen as a web app.</p>
+    <div role="status"><p id="scan-match" class="notice"></p></div>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
     <button id="continue-chain" type="button" class="primary" hidden>Continue Chain Scan</button>
@@ -1143,6 +1146,7 @@
       $('frozen-boxes').replaceChildren();
       $('frozen-boxes').hidden = true;
       $('suggestions').replaceChildren();
+      $('scan-match').textContent = '';
       $('suggestions').inert = false;
       $('reviewed-list').replaceChildren();
       $('reviewed').hidden = true;
@@ -1311,7 +1315,15 @@
         button.disabled = false;
       }
     };
-    function artworkChoice({name, tokenId, printId, region}, label = entryLabel({name, tokenId}), partial) {
+    function matchOutline([left, top, width, height]) {
+      const marker = document.createElement('span');
+      marker.className = 'guess-region';
+      marker.setAttribute('aria-hidden', 'true');
+      Object.assign(marker.style, {left: `${100 * left}%`, top: `${100 * top}%`,
+        width: `${100 * width}%`, height: `${100 * height}%`});
+      return marker;
+    }
+    function artworkChoice({name, tokenId, printId, printFace, region, referenceBounds}, label = entryLabel({name, tokenId}), partial) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-choice';
@@ -1323,7 +1335,7 @@
       const previews = window.MTG_CARD_PREVIEWS || {};
       const fallback = !tokenId && Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
       const id = tokenId?.replace(/:1$/, '') || printId || '';
-      const side = tokenId?.endsWith(':1') ? 'back' : 'front';
+      const side = tokenId?.endsWith(':1') || printFace === 1 ? 'back' : 'front';
       const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
       if (fallback || printing) {
         const frame = document.createElement('span');
@@ -1343,29 +1355,25 @@
         };
         image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
         frame.append(image);
-        const bottomTop = Math.round(100 * window.attachmentCropTop);
+        const bottomTop = Math.round(100 * (window.attachmentCropTop ?? .525));
         const match = partial && {
           artwork: ['artwork', 10, 14, 80, 38],
           'visible-art': ['artwork', 10, 14, 80, 38],
           'title-and-art': ['title and artwork', 8, 4, 84, 48],
           'visible-title': ['title', 8, 4, 84, 9],
           'visible-rules': ['rules text', 10, 57, 80, 30],
-          'attachment-rules': ['type line and rules text', 0, bottomTop, 100, 100 - bottomTop],
+          'attachment-rules': ['rules text', 0, bottomTop, 100, 100 - bottomTop],
         }[region || partial];
         if (match) {
-          const [part, left, top, width, height] = match;
-          const marker = document.createElement('span');
-          marker.className = 'guess-region';
-          marker.setAttribute('aria-hidden', 'true');
-          Object.assign(marker.style, {left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`});
-          frame.append(marker);
+          const [part, ...bounds] = match;
+          frame.append(matchOutline(referenceBounds || bounds.map(value => value / 100)));
           button.setAttribute('aria-description', `Likely matched region: ${part}`);
         }
         button.append(frame);
       }
       return button;
     }
-    function compareCards(crop, choices, actions, linkedCloseup, previewPart) {
+    function compareCards(crop, choices, actions, linkedCloseup, previewPart, sampleBounds) {
       const comparison = document.createElement('div');
       comparison.className = 'comparison';
       const captured = document.createElement('figure');
@@ -1387,6 +1395,11 @@
       crop.then(image => {
         image.setAttribute('aria-label', 'Captured card preview');
         preview.append(image);
+        if (previewPart === 'bottom' && sampleBounds && image.width > image.height) {
+          const [x, y, width, height] = sampleBounds;
+          const fraction = (488 / 680) * image.height / image.width;
+          preview.append(matchOutline([x, 1 - fraction + y * fraction, width, height * fraction]));
+        }
       }).catch(() => {
         preview.remove();
         actions.querySelector('.comparison-rotations')?.remove();
@@ -3178,6 +3191,7 @@
           const sameRegion = window.boardGuide.iou(sourceBox, adjustedBox) >=
             (sourceBox.partial === adjustedBox.partial ? .55 : .70);
           const confirmed = card.humanReviewed && (!advance || window.scanLayout.manualOnly(card.name));
+          const matchedName = updated.name;
           if (sameRegion && card.name && (!updated.name || confirmed)) {
             Object.assign(updated, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
           }
@@ -3199,7 +3213,12 @@
           suppressContainedPartials(review, updated);
           syncNames(updated);
           renderTargets();
-          if (advance && selected === index && updated.name) advanceReview();
+          if (advance && selected === index && updated.name) {
+            const next = pendingScanCards().length ? 'Moved to the next card.' : 'No cards left to review.';
+            const label = entryLabel(updated);
+            $('scan-match').textContent = `${matchedName === updated.name ? 'Matched' : 'Kept'} ${label}. ${next}`;
+            advanceReview();
+          }
           else if (advance && selected === index) openCard(index);
           else renderReview();
         };
@@ -3303,7 +3322,8 @@
         actions.append(adjust, rotations, cropKind, tap, skip);
         const previewPart = ['visible-wide', 'visible-region'].includes(partial) ?
           window.cardCropMode(card.candidates[0]?.region || partial).part : mode.part;
-        panel.append(compareCards(crop, choices, actions, card.linkedCloseup, previewPart));
+        const sampleBounds = card.candidates[0]?.sampleBounds;
+        panel.append(compareCards(crop, choices, actions, card.linkedCloseup, previewPart, sampleBounds));
         if (card.autoGraveyard) {
           const move = document.createElement('button');
           move.type = 'button';

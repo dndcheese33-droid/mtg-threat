@@ -1,1 +1,1 @@
-Add clockwise rotation to card review
+Confirm adjusted matches and align rules-box highlights

@@ -165,6 +165,12 @@ def check_bottom_photo_uploads(browser):
             page.wait_for_function("window.bottomReads.length > 0", timeout=20000)
             lead = page.evaluate("window.bottomReads.at(-1).candidates[0]")
             assert lead and lead["name"] == name, (framing, ocr, name, lead)
+            if not ocr:
+                assert lead["referenceBounds"][0::2] == [.1, .8], lead
+                if framing == "tight":
+                    assert lead["sampleBounds"] == [0, 0, 1, 1], lead
+                else:
+                    assert lead["sampleBounds"][0::2] == [.1, .8], lead
             assert page.evaluate("window.rulesPasses") == (["attachment-rules"] if ocr else [])
             if ocr and name == "Splinter Twin":
                 assert "enchant" in lead.get("rulesRead", "").lower(), lead

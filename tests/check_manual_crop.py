@@ -274,6 +274,7 @@ def check_adjust(browser):
     page.get_by_role("button", name="Scan selected card", exact=True).click()
     page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
     assert page.locator("#suggestions h3").count() == 0
+    assert page.locator("#scan-match").inner_text() == "Matched Arcane Signet. No cards left to review."
     assert boxes.count() == 1
     assert page.locator("#reviewed-list li").count() == 1
     assert board.input_value() == "2 × Arcane Signet"
@@ -534,7 +535,9 @@ def check_rules_submit(browser):
         if (!ocr) return {name: '', candidates: []};
         window.rulesMode = box.partial;
         await new Promise(resolve => { window.completeRulesScan = resolve; });
-        return {name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .92, region: 'attachment-rules'}]};
+        const top = window.attachmentCropTop ?? .525;
+        return {name: 'Sol Ring', candidates: [{name: 'Sol Ring', score: .92, region: 'attachment-rules',
+          referenceBounds: [.1, .625, .8, .25], sampleBounds: [.1, (.625 - top)/(1 - top), .8, .25/(1 - top)]}]};
       };
     }""")
     page.locator("#upload").set_input_files(photo())
@@ -556,10 +559,10 @@ def check_rules_submit(browser):
     guess = page.locator(".comparison-guesses .card-choice").first
     marker = guess.locator(".guess-region")
     marker.wait_for()
-    assert guess.get_attribute("aria-description") == "Likely matched region: type line and rules text"
+    assert guess.get_attribute("aria-description") == "Likely matched region: rules text"
     assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
     assert marker.evaluate("box => [box.style.left, box.style.top, box.style.width, box.style.height]") == [
-        "0%", "55%", "100%", "45%",
+        "10%", "62.5%", "80%", "25%",
     ]
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
     actions = page.locator(".captured-card .comparison-actions")
@@ -571,8 +574,16 @@ def check_rules_submit(browser):
     capture.wait_for()
     crop_bounds, preview_bounds = capture.bounding_box(), preview.bounding_box()
     assert abs(crop_bounds["width"] - preview_bounds["width"]) < 1
-    assert abs(crop_bounds["height"] - .45 * preview_bounds["height"]) < 1
+    fraction = page.evaluate("1 - (window.attachmentCropTop ?? .525)")
+    assert abs(crop_bounds["height"] - fraction * preview_bounds["height"]) < 1
     assert abs(crop_bounds["y"] + crop_bounds["height"] - preview_bounds["y"] - preview_bounds["height"]) < 1
+    captured_outline = preview.locator(".guess-region").bounding_box()
+    guess_outline = marker.bounding_box()
+    guess_image = guess.locator("img").bounding_box()
+    assert guess_outline["height"] > 20
+    assert abs(guess_outline["height"] / guess_image["height"] - .25) < .01
+    assert abs(captured_outline["height"] / preview_bounds["height"] - .25) < .02
+    assert abs((captured_outline["y"] - preview_bounds["y"]) / preview_bounds["height"] - .625) < .02
     page.close()
 
 

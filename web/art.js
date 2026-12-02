@@ -132,7 +132,7 @@
     if (!entries.length || query.length < 52) return [];
     const queryWords = hashWords(Uint8Array.from(query));
     const names = new Map();
-    for (const [name, ref, penalty, printId, words] of entries) {
+    for (const [name, ref, penalty, printId, words, , reference] of entries) {
       if (!words || shortlist && !shortlist.has(name)) continue;
       let art = 0, hist = 0;
       for (let i = 0; i < 8; i++) art += countBits(words[i] ^ queryWords[i]);
@@ -140,7 +140,7 @@
       for (let i = 40; i < 52; i++) hist += Math.abs(ref[i] - query[i]);
       const score = 1 - (regionOnly ? .82 : .62) * art / 256 - .23 * whole / 64 -
         (regionOnly ? .18 : .15) * hist / 1530 - penalty;
-      if (score > (names.get(name)?.score || 0)) names.set(name, {name, score, printId});
+      if (score > (names.get(name)?.score || 0)) names.set(name, {name, score, printId, ...reference});
     }
     const best = [];
     for (const entry of names.values()) {
@@ -155,6 +155,9 @@
     return best;
   }
 
+  // Keep these windows aligned with build_partial_rules.py.
+  const rulesBoxes = [[16, 129, 128, 65], [16, 141, 128, 54]];
+  const normalizedBox = ([x, y, w, h], width, height) => [x / width, y / height, w / width, h / height];
   let partialRulesIndex;
   function rulesRegionEntries(model) {
     partialRulesIndex ??= (window.MTG_PARTIAL_RULES || []).flatMap(([name, id, face, hashes]) => {
@@ -162,9 +165,10 @@
       const mask = window.MTG_SCAN_TYPES?.mixedFaces?.[name]?.[face];
       // These rows already carry the face index. The standard decoder finds
       // face masks by hash, which is only available for the whole-card index.
-      return hashes.map(hash => {
+      return hashes.map((hash, i) => {
         const entry = decode([name, hash, 0, id]);
         entry[5] = mask;
+        entry[6] = {referenceBounds: normalizedBox(rulesBoxes[i], 160, 224), printFace: face};
         return entry;
       });
     });
@@ -185,15 +189,18 @@
     // photo's aspect ratio to locate the top of a full-width bottom strip.
     let source = image;
     let bounds = [[0, 0, image.width, image.height]];
+    let start = 0;
+    let contentHeight = image.height;
     if (image.height / image.width > .58) {
       source = document.createElement('canvas');
       source.width = 160;
       source.height = 224;
-      const height = Math.min(116, Math.max(96, Math.round(224 * (488 / 680) * image.height / image.width)));
+      contentHeight = Math.min(116, Math.max(96, Math.round(224 * (488 / 680) * image.height / image.width)));
+      start = 224 - contentHeight;
       const context = source.getContext('2d');
       context.imageSmoothingQuality = 'high';
-      context.drawImage(image, 0, 224 - height, 160, height);
-      bounds = [[16, 129, 128, 65], [16, 141, 128, 54]];
+      context.drawImage(image, 0, start, 160, contentHeight);
+      bounds = rulesBoxes;
     }
     return bounds.map(box => {
       const sample = document.createElement('canvas');
@@ -202,7 +209,8 @@
       const context = sample.getContext('2d');
       context.imageSmoothingQuality = 'high';
       context.drawImage(source, ...box, ...artworkBounds);
-      return descriptor(sample, false, true);
+      const [x, y, w, h] = box;
+      return {query: descriptor(sample, false, true), sampleBounds: normalizedBox([x, y - start, w, h], source.width, contentHeight)};
     });
   }
 
@@ -210,10 +218,10 @@
     const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
     const rules = artOnly ? [] : rulesRegionEntries(model);
     const top = new Map(), bottom = new Map();
-    const add = (group, entries, query, region, penalty = 0) => {
+    const add = (group, entries, query, region, penalty = 0, sampleBounds) => {
       for (const item of artworkRanks(query, entries, undefined, true)) {
         const score = item.score - penalty;
-        if (score > (group.get(item.name)?.score || 0)) group.set(item.name, {...item, score, region});
+        if (score > (group.get(item.name)?.score || 0)) group.set(item.name, {...item, score, region, sampleBounds});
       }
     };
     for (const inset of rulesOnly ? [] : [0, .06]) {
@@ -221,7 +229,8 @@
       add(top, artwork, query, 'artwork');
       add(bottom, rules, query, 'attachment-rules');
     }
-    if (rulesOnly) for (const query of attachmentRulesSamples(image)) add(bottom, rules, query, 'attachment-rules');
+    if (rulesOnly) for (const {query, sampleBounds} of attachmentRulesSamples(image))
+      add(bottom, rules, query, 'attachment-rules', 0, sampleBounds);
     // A crop including the title bar can be matched using just the art below it.
     if (artwork.length) {
       add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);
