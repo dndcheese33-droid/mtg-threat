@@ -161,7 +161,7 @@
       source = input;
       zone = selectedZone();
       retake.textContent = input === capture ? 'Retake' : 'Choose another photo';
-      cutoff.value = Math.round(100*(window.blackCornerThresholds?.[mode] ?? .60));
+      cutoff.value = cutoff.min;
       if (!view.open) view.showModal();
       render('Opening board photo…');
       const url = URL.createObjectURL(file);

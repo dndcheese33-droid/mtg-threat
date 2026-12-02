@@ -1,1 +1,1 @@
-Match Aura and Equipment rules crops and add adjustable board rows
+Start board outline confidence at the minimum
