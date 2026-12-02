@@ -216,8 +216,10 @@ def full_cards_first(browser, url):
       });
       window.orderOutlines = [
         outline(.09, .24, .19, .15), // Mostly inside the confirmed full card.
+        outline(.12, .34, .19, .16, 'attachment-rules'), // Rules box inside the confirmed card.
         outline(.12, .50, .19, .15, 'visible-rules'), // Exposed attachment.
         outline(.54, .25, .16, .09, 'visible-art'), // Inside an uncertain full card.
+        outline(.55, .34, .14, .23), // Untyped portrait-shaped crop inside the uncertain card.
         outline(.13, .71, .22, .06), // Untyped, visibly wide strip.
         outline(.76, .22, .14, .06, 'visible-art'), // Inside the tapped full card.
         outline(.72, .72, .24, .21), // Sideways-shaped region with a weak full read.
@@ -227,14 +229,14 @@ def full_cards_first(browser, url):
       ];
       const names = new Map([
         [.09, 'Island'], [.12, 'Lightning Greaves'], [.54, 'Moonring Mirror'],
-        [.13, 'Command Tower'], [.11, 'Sol Ring'], [.52, 'Memory Jar'], [.74, 'Caged Sun'],
+        [.13, 'Command Tower'], [.11, 'Sol Ring'], [.52, 'Memory Jar'], [.74, 'Caged Sun'], [.55, 'Mox Amber'],
       ]);
       window.regionReads = [];
       window.recognizeCardBox = async (_, box, catalog, ocr, expanded, turns, {manual}) => {
         regionReads.push([box[0], box.partial || '', manual]);
         if (box[0] === .72) return {name: '', candidates: box.partial ?
           [{name: 'Lantern of Insight', score: .69}] : [{name: 'Mind Stone', score: .81}]};
-        const name = names.get(box[0]), score = box[0] === .52 ? .72 : .95;
+        const name = names.get(box[0]), score = box[0] === .52 ? .72 : box[0] === .55 ? .88 : .95;
         return {name: score >= .90 ? name : '', candidates: [{name, score}]};
       };
     }""")
@@ -248,16 +250,18 @@ def full_cards_first(browser, url):
     page.evaluate("approvalReplay.resolve(orderOutlines)")
     page.locator("#outline-identify").tap()
     expect(page.locator("#cards")).to_have_value(
-        "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nMoonring Mirror\nCommand Tower\nMind Stone"
+        "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nMoonring Mirror\nMox Amber\nCommand Tower\nMind Stone"
     )
     assert page.evaluate("regionReads") == [
         [.11, "", True], [.52, "", True], [.72, "", True], [.74, "", True], [.12, "attachment-rules", True],
-        [.54, "visible-art", True], [.13, "visible-wide", True], [.72, "visible-wide", True],
+        [.54, "visible-art", True], [.55, "visible-wide", True], [.13, "visible-wide", True], [.72, "visible-wide", True],
     ]
+    expect(page.locator("#suggestions h3")).to_have_text("Best guess: Mind Stone")
     page.get_by_role("button", name="Review Memory Jar", exact=True).tap()
     page.get_by_role("button", name="Memory Jar", exact=True).tap()
     expect(page.get_by_role("button", name="Edit Memory Jar", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Edit Moonring Mirror", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="Review possible Mox Amber from scan", exact=True)).to_have_count(0)
     expect(page.locator("#cards")).to_have_value(
         "Sol Ring\nMemory Jar\nCaged Sun\nLightning Greaves\nCommand Tower\nMind Stone"
     )
@@ -321,11 +325,16 @@ def readiness_piles_and_attachments(browser, url):
     assert abs(reads[0]["height"] - .34) < .001 and reads[0]["board"]
     assert any(read["partial"] == "visible-title" and read["ocr"] for read in reads)
     assert any(read["partial"] == "attachment-rules" and read["section"] == "attached" and read["ocr"] for read in reads)
-    expect(page.get_by_role("button", name="Edit Llanowar Elves", exact=True)).to_contain_text("Tapped")
+    page.get_by_role("button", name="Edit Llanowar Elves", exact=True).tap()
+    expect(page.get_by_role("button", name="Untapped", exact=True)).to_be_visible()
     page.locator("#analyze").tap()
-    expect(page.locator("#results .threat-stats")).to_contain_text("2 estimated land mana")
+    expect(page.locator("#results .threat-stats")).to_contain_text("3 estimated land mana")
+    expect(page.locator("#results .threat-stats")).to_contain_text("2 potential blockers")
+    expect(page.locator("#table-results .threat-stats")).to_contain_text("2 potential blockers")
+    page.get_by_role("button", name="Untapped", exact=True).tap()
+    expect(page.get_by_role("button", name="Tapped", exact=True)).to_be_visible()
+    page.locator("#analyze").tap()
     expect(page.locator("#results .threat-stats")).to_contain_text("1 potential blocker")
-    expect(page.locator("#table-results .threat-stats")).to_contain_text("1 potential blocker")
     page.close()
 
 

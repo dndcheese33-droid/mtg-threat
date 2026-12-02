@@ -1,1 +1,1 @@
-Link card scores and tags to Scryfall
+Review whole cards first and default scans to untapped
