@@ -125,11 +125,12 @@ def read_records(path):
 
 
 def mechanics_index(cards, tags):
-    oracle_names = {
-        card["oracle_id"]: card["name"]
+    oracle_cards = {
+        card["oracle_id"]: card
         for card in cards
         if card.get("oracle_id") and card.get("legalities", {}).get("commander") == "legal"
     }
+    oracle_names = {ident: card["name"] for ident, card in oracle_cards.items()}
     by_id = {tag["id"]: tag for tag in tags if tag.get("type") == "oracle"}
     ids = {tag["slug"]: ident for ident, tag in by_id.items()}
     parents = defaultdict(set)
@@ -158,17 +159,36 @@ def mechanics_index(cards, tags):
         mechanics[name] = [slug for slug in MECHANICS if slug in specific]
 
     used = {slug for slugs in mechanics.values() for slug in slugs}
-    return {"labels": {slug: MECHANICS[slug] for slug in MECHANICS if slug in used}, "cards": mechanics}
+    tagger_cards = defaultdict(set)
+    tagger_tags = []
+    for tag in sorted(by_id.values(), key=lambda tag: tag["slug"]):
+        if not tag.get("uri", "").startswith("https://tagger.scryfall.com/tags/card/"):
+            continue
+        names = {oracle_names.get(tagging["oracle_id"]) for tagging in tag["taggings"]} - {None}
+        if not names:
+            continue
+        tag_id = len(tagger_tags)
+        tagger_tags.append([tag["label"], tag["uri"]])
+        for name in names:
+            tagger_cards[name].add(tag_id)
+    card_pages = {card["name"]: card["scryfall_uri"].split("?", 1)[0].removeprefix("https://scryfall.com/card/")
+                  for card in oracle_cards.values() if card.get("scryfall_uri", "").startswith("https://scryfall.com/card/")}
+    gameplay = {"labels": {slug: MECHANICS[slug] for slug in MECHANICS if slug in used}, "cards": mechanics}
+    references = {"tags": tagger_tags, "cards": {name: sorted(slugs) for name, slugs in sorted(tagger_cards.items())},
+                  "pages": dict(sorted(card_pages.items()))}
+    return gameplay, references
 
 
 def main():
     data = ROOT / "data"
-    result = mechanics_index(read_records(data / "scryfall-oracle-cards.jsonl.gz"),
-                             read_records(data / "scryfall-oracle-tags.jsonl.gz"))
-    output = ROOT / "web/data/card_mechanics.js"
-    payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-    output.write_text(f"window.MTG_CARD_MECHANICS = {payload};\n", encoding="utf-8", newline="\n")
-    print(f"{output.name}: {len(result['cards']):,} cards, {len(result['labels'])} mechanics.")
+    mechanics, references = mechanics_index(read_records(data / "scryfall-oracle-cards.jsonl.gz"),
+                                            read_records(data / "scryfall-oracle-tags.jsonl.gz"))
+    for filename, variable, result in (("card_mechanics.js", "MTG_CARD_MECHANICS", mechanics),
+                                       ("score_references.js", "MTG_SCORE_REFERENCES", references)):
+        output = ROOT / "web/data" / filename
+        payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+        output.write_text(f"window.{variable} = {payload};\n", encoding="utf-8", newline="\n")
+        print(f"{filename}: {len(result['cards']):,} tagged cards.")
 
 
 if __name__ == "__main__":

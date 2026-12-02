@@ -571,7 +571,7 @@ with sync_playwright() as p:
     table.locator("#known-hand").fill("Path to Exile")
     table.locator("#analyze").click()
     table.get_by_text("Bracket estimate: 3 to 5 (visible signals)", exact=True).wait_for()
-    assert table.locator('#card-values a').first.get_attribute('href').startswith('https://edhrec.com/')
+    assert table.locator('#card-values a').first.get_attribute('href').startswith('https://scryfall.com/')
     table.get_by_role("button", name="Add another board", exact=True).click()
     player_two = table.frame_locator("#other-boards iframe")
     player_two.get_by_role("heading", name="Player 2's Board", exact=True).wait_for()

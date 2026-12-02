@@ -1,5 +1,7 @@
 """Verify board results and clean refreshes in Edge."""
 
+import re
+
 from playwright.sync_api import expect, sync_playwright
 
 from check_approved_board_capture import serve
@@ -33,6 +35,13 @@ def check_results(page):
     }""")
 
     analyze(page, ["Sol Ring", "Clock of Omens"])
+    page.locator("#score-details summary").first.click()
+    score = page.locator("#card-values")
+    expect(score.get_by_role("link", name="Sol Ring", exact=True)).to_have_attribute(
+        "href", re.compile(r"^https://scryfall\.com/card/.+/sol-ring$"))
+    sol_ring_tags = score.get_by_role("list", name="Scryfall Tagger tags for Sol Ring")
+    expect(sol_ring_tags.get_by_role("link", name="mana rock", exact=True)).to_have_attribute(
+        "href", "https://tagger.scryfall.com/tags/card/mana-rock")
     expect(results).to_contain_text("Clock of Omens can untap Sol Ring by tapping two untapped artifacts you control.")
     results.get_by_text("Card mechanics", exact=True).click()
     mana_rock = results.get_by_role("link", name="Mana rock", exact=True)

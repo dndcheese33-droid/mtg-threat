@@ -1,1 +1,1 @@
-Link combo results to Commander Spellbook submissions
+Link card scores and tags to Scryfall

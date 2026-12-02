@@ -119,6 +119,45 @@
     return mechanicsRequest;
   }
 
+  let scoreReferencesRequest;
+  function scoreCardReferences(rows) {
+    const scores = $('score-details');
+    async function addReferences() {
+      if (!scores.open || !rows.length) return;
+      if (!scoreReferencesRequest) scoreReferencesRequest = new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = 'data/score_references.js';
+        script.onload = () => resolve(window.MTG_SCORE_REFERENCES);
+        script.onerror = () => { scoreReferencesRequest = null; script.remove(); resolve(null); };
+        document.head.append(script);
+      });
+      const index = await scoreReferencesRequest;
+      if (!index || scores.ontoggle !== addReferences) return;
+      for (const {name, link, item} of rows) {
+        if (!item.isConnected) continue;
+        if (Object.hasOwn(index.pages, name)) link.href = `https://scryfall.com/card/${index.pages[name]}`;
+        if (!Object.hasOwn(index.cards, name) || item.querySelector('.mechanic-tags')) continue;
+        const tags = document.createElement('ul');
+        tags.className = 'mechanic-tags';
+        tags.setAttribute('aria-label', `Scryfall Tagger tags for ${name}`);
+        for (const tagId of index.cards[name]) {
+          const [label, url] = index.tags[tagId];
+          const entry = document.createElement('li');
+          const tag = document.createElement('a');
+          tag.textContent = label;
+          tag.href = url;
+          tag.target = '_blank';
+          tag.rel = 'noopener noreferrer';
+          entry.append(tag);
+          tags.append(entry);
+        }
+        item.append(tags);
+      }
+    }
+    scores.ontoggle = addReferences;
+    void addReferences();
+  }
+
   function mechanicLinks(name, index) {
     if (!Object.hasOwn(index.cards, name)) return null;
     const tags = document.createElement('ul');
@@ -496,7 +535,7 @@
 
   window.iTyrantUI = {
     imageUrl, cardThumb, viewCard, threatLevel, levelChip, comboGroup, threatHero, seatCard, finishingCombo, boardExplanations,
-    readinessStats,
+    readinessStats, scryfallUrl, scoreCardReferences,
   };
 
   // ---- Current board ------------------------------------------------------
