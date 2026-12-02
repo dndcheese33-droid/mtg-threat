@@ -67,7 +67,7 @@
   }
 
   const full = {label: 'Full card', next: 'visible-art'};
-  const top = {label: 'Half card (top)', part: 'top', next: 'visible-rules'};
+  const top = {label: 'Half card (top)', part: 'top', next: 'attachment-rules'};
   const bottom = {label: 'Half card (bottom)', part: 'bottom', next: undefined};
   const cropMode = partial => !partial ? full :
     partial === 'visible-rules' || partial === 'attachment-rules' ? bottom : top;
@@ -559,7 +559,7 @@
       }
     }
     submit.onclick = () => submitCrop();
-    submitRules.onclick = () => submitCrop('visible-rules');
+    submitRules.onclick = () => submitCrop('attachment-rules');
 
     return {
       setFrame(frame, scan, {read, label, onEditing} = {}) {

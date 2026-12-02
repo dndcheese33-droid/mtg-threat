@@ -118,6 +118,60 @@ def use_cached_ocr(page):
     page.route("https://cdn.jsdelivr.net/npm/**", serve_local)
 
 
+def check_bottom_photo_uploads(browser):
+    indexed_prints = {
+        "Lightning Greaves": "659ef698-96ea-4fa9-b63c-0da93a2d1e78",
+        "Swiftfoot Boots": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+        "Splinter Twin": "580fbbf8-ba7e-4889-a5ea-d066f3ea8cea",
+    }
+    page = browser.new_page()
+    use_cached_ocr(page)
+    page.goto((ROOT / "web/index.html").as_uri())
+    page.locator("#scan-tools summary").click()
+    page.evaluate("""() => {
+      window.bottomReads = [];
+      window.rulesPasses = [];
+      const scan = window.scanCardTitle;
+      window.scanCardTitle = (...args) => {
+        window.rulesPasses.push(args[3]);
+        return scan(...args);
+      };
+      const recognize = window.recognizeCardBox;
+      window.recognizeCardBox = async (frame, box, catalog, ocr, ...args) => {
+        const result = await recognize(frame, box, catalog, ocr && window.enableBottomOCR, ...args);
+        if (box.partial === 'attachment-rules') window.bottomReads.push(result);
+        return result;
+      };
+    }""")
+    for ocr, framing in ((False, "half"), (False, "tight"), (True, "strip")):
+        page.evaluate("enabled => { window.enableBottomOCR = enabled; }", ocr)
+        for name, printing in indexed_prints.items():
+            if framing == "strip":
+                fixture = image_fixture(name, printing, "upright")
+                encoded = base64.b64decode(fixture["image"].split(",", 1)[1])
+            else:
+                with Image.open(ROOT / "data/card-images" / f"{printing}.jpg") as source:
+                    width, height = source.size
+                    bounds = (0, round(height / 2), width, height) if framing == "half" else (
+                        round(.1 * width), round(129 / 224 * height), round(.9 * width), round(194 / 224 * height))
+                    buffer = BytesIO()
+                    source.crop(bounds).convert("RGB").save(buffer, "JPEG", quality=94)
+                    encoded = buffer.getvalue()
+            page.evaluate("window.bottomReads = []; window.rulesPasses = []")
+            page.locator("#upload").set_input_files({
+                "name": "bottom.jpg", "mimeType": "image/jpeg",
+                "buffer": encoded,
+            })
+            page.wait_for_function("window.bottomReads.length > 0", timeout=20000)
+            lead = page.evaluate("window.bottomReads.at(-1).candidates[0]")
+            assert lead and lead["name"] == name, (framing, ocr, name, lead)
+            assert page.evaluate("window.rulesPasses") == (["attachment-rules"] if ocr else [])
+            if ocr and name == "Splinter Twin":
+                assert "enchant" in lead.get("rulesRead", "").lower(), lead
+            page.locator("#add-manual-card").wait_for()
+    page.close()
+
+
 def replay(browser, fixtures, baseline):
     page = browser.new_page()
     use_cached_ocr(page)
@@ -158,6 +212,7 @@ def main():
                 for printing in printings for condition in ("upright", "perspective")]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
+        check_bottom_photo_uploads(browser)
         runs = {"baseline": replay(browser, fixtures, True)} if args.baseline else {}
         runs["current"] = replay(browser, fixtures, False)
         browser.close()

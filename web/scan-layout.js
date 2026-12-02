@@ -56,7 +56,7 @@
     return {lane, top, bottom};
   }
 
-  function forBoard(frame, groups) {
+  function forBoard(frame, groups, rows) {
     const geometry = window.boardGuide;
     const boxes = groups.flat();
     const whole = boxes.filter(box => !box.partial && window.cardRegion.looksWhole(frame, box));
@@ -78,7 +78,12 @@
       return besideMiddle && (front[0] + front[2] + .20 * front[2] <= left || front[0] - .20 * front[2] >= right);
     });
     const graveyard = new Set(pileCandidates.length === 1 ? pileCandidates[0] : []);
-    const {lane} = lanes(whole.filter(box => !graveyard.has(box)));
+    const inferred = lanes(whole.filter(box => !graveyard.has(box)));
+    const lane = rows ? box => {
+      const [x,y] = geometry.center(box);
+      const above = ([[a,b],[c,d]]) => (c-a)*(y-b) < (d-b)*(x-a);
+      return above(rows[0]) ? 'upper' : above(rows[1]) ? 'middle' : 'lower';
+    } : inferred.lane;
     const stackFronts = new Map(groups.flatMap(group => {
       const front = group.find(box => box.stackFace);
       return front ? group.map(box => [box, front]) : [];

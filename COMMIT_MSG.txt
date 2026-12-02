@@ -1,1 +1,1 @@
-Fix card review, rules OCR, player boards, and Spellbook combos
+Match Aura and Equipment rules crops and add adjustable board rows

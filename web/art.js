@@ -46,7 +46,7 @@
     const sorted = [...coefficients].sort((a, b) => a - b);
     return bits(coefficients.map(value => value > (sorted[31] + sorted[32]) / 2));
   }
-  function descriptor(image, fullBleed = false) {
+  function descriptor(image, fullBleed = false, smooth = false) {
     const canonical = document.createElement('canvas');
     canonical.width = 160;
     canonical.height = 224;
@@ -57,7 +57,9 @@
     for (const n of [16, 32]) {
       crop.width = n;
       crop.height = n;
-      crop.getContext('2d').drawImage(canonical, ...art, 0, 0, n, n);
+      const context = crop.getContext('2d');
+      if (smooth) context.imageSmoothingQuality = 'high';
+      context.drawImage(canonical, ...art, 0, 0, n, n);
       result.push(...dhash(grayscale(pixels(crop, 0, 0, n, n, 9, 8))),
         ...phash(grayscale(pixels(crop, 0, 0, n, n, n, n)), n));
     }
@@ -178,6 +180,32 @@
     return descriptor(sample);
   }
 
+  function attachmentRulesSamples(image) {
+    // The index uses two rules boxes on a 160 × 224 card. Use the
+    // photo's aspect ratio to locate the top of a full-width bottom strip.
+    let source = image;
+    let bounds = [[0, 0, image.width, image.height]];
+    if (image.height / image.width > .58) {
+      source = document.createElement('canvas');
+      source.width = 160;
+      source.height = 224;
+      const height = Math.min(116, Math.max(96, Math.round(224 * (488 / 680) * image.height / image.width)));
+      const context = source.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, 0, 224 - height, 160, height);
+      bounds = [[16, 129, 128, 65], [16, 141, 128, 54]];
+    }
+    return bounds.map(box => {
+      const sample = document.createElement('canvas');
+      sample.width = 160;
+      sample.height = 224;
+      const context = sample.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(source, ...box, ...artworkBounds);
+      return descriptor(sample, false, true);
+    });
+  }
+
   window.matchWideCardRegions = async (image, model, {rulesOnly = false, artOnly = false} = {}) => {
     const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
     const rules = artOnly ? [] : rulesRegionEntries(model);
@@ -188,11 +216,12 @@
         if (score > (group.get(item.name)?.score || 0)) group.set(item.name, {...item, score, region});
       }
     };
-    for (const inset of [0, .06]) {
+    for (const inset of rulesOnly ? [] : [0, .06]) {
       const query = regionSample(image, inset);
       add(top, artwork, query, 'artwork');
       add(bottom, rules, query, 'attachment-rules');
     }
+    if (rulesOnly) for (const query of attachmentRulesSamples(image)) add(bottom, rules, query, 'attachment-rules');
     // A crop including the title bar can be matched using just the art below it.
     if (artwork.length) {
       add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);

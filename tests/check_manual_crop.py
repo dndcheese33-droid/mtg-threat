@@ -229,7 +229,7 @@ def check_adjust(browser):
     assert dialog.locator("#manual-crop button:focus-visible").count() == 0
     kind = dialog.locator("#crop-kind")
     assert kind.inner_text() == "Full card"
-    for label, region in [("Half card (top)", "visible-art"), ("Half card (bottom)", "visible-rules"),
+    for label, region in [("Half card (top)", "visible-art"), ("Half card (bottom)", "attachment-rules"),
                           ("Full card", "full")]:
         kind.tap()
         assert kind.inner_text() == label
@@ -537,7 +537,7 @@ def check_rules_submit(browser):
     page.get_by_role("button", name="Cancel", exact=True).click()
     start.click()
     page.get_by_role("button", name="Scan rules text", exact=True).click()
-    page.wait_for_function("window.rulesMode === 'visible-rules'")
+    page.wait_for_function("window.rulesMode === 'attachment-rules'")
     assert normal_submit.is_disabled() and rules_submit.is_disabled()
     page.evaluate("window.completeRulesScan()")
     page.get_by_role("heading", name="Edit Sol Ring", exact=True).wait_for()

@@ -8,6 +8,8 @@
   };
 
   const mode = 'edge-widest';
+  const between = (start, end, t) => start.map((n,i) => n+(end[i]-n)*t);
+  const dividerPoints = ([a,b,c,d], [left,right]) => [between(a,d,left),between(b,c,right)];
   window.boardAreaIncludes = (boundary, quad) => {
     const {area, clip} = window.boardQuadProposals;
     const size = area(quad);
@@ -30,7 +32,7 @@
     const retake = get('outline-retake');
     const ctx = overlay.getContext('2d');
     let frame, source, zone, worker, candidates, revision = 0;
-    let scanArea, editing = false, drag;
+    let scanArea, dividers, rowsEdited = false, editing = false, drag;
     const removed = [];
     const threshold = () => Number(cutoff.value)/100;
     const visible = () => (candidates || []).filter(box => box.score >= threshold() && !removed.includes(box) &&
@@ -86,12 +88,11 @@
         ctx.strokeStyle = '#f5c65f';
         ctx.lineWidth = 2;
         ctx.stroke();
-        const [a,b,c,d] = corners;
-        const between = (start, end, t) => start.map((n,i) => n+(end[i]-n)*t);
+        const lines = [corners.slice(0,2), ...dividers.map(line => dividerPoints(corners,line)), [corners[3],corners[2]]];
         ctx.setLineDash([5,4]);
-        for (const t of [1/3, 2/3]) {
+        for (const line of lines.slice(1,3)) {
           ctx.beginPath();
-          trace([between(a,d,t),between(b,c,t)]);
+          trace(line);
           ctx.stroke();
         }
         ctx.setLineDash([]);
@@ -99,15 +100,14 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ['Upper', 'Middle', 'Lower'].forEach((name,i) => {
-          const t = (i+.5)/3;
-          const [px,py] = between(between(a,d,t),between(b,c,t),.5);
+          const [px,py] = between(between(...lines[i],.5),between(...lines[i+1],.5),.5);
           ctx.strokeStyle = '#101815';
           ctx.lineWidth = 3;
           ctx.strokeText(name,px,py);
           ctx.fillStyle = '#f5c65f';
           ctx.fillText(name,px,py);
         });
-        corners.forEach(([px,py], i) => {
+        [...corners, ...lines.slice(1,3).flat()].forEach(([px,py], i) => {
           handles[i].style.left = `${px}px`;
           handles[i].style.top = `${py}px`;
         });
@@ -129,7 +129,7 @@
       stage.classList.toggle('area-editing', editing);
       handles.forEach(handle => { handle.hidden = !editing; });
       const total = `${count} ${count === 1 ? 'outline' : 'outlines'}`;
-      const text = message ?? (editing ? 'Drag the corners or the yellow area.' :
+      const text = message ?? (editing ? 'Drag the corners to crop. Drag the divider ends to set the three rows.' :
         !candidates ? 'Finding card outlines…' :
         count ? `${total} selected. Tap an outline to remove it.` :
         candidates.length ? (scanArea ? 'No outlines selected. Adjust the scan area or lower confidence.' :
@@ -143,7 +143,8 @@
       revision++;
       worker?.close();
       frame = candidates = worker = null;
-      scanArea = drag = null;
+      scanArea = dividers = drag = null;
+      rowsEdited = false;
       editing = false;
       removed.length = 0;
       overlay.width = overlay.height = 0;
@@ -195,7 +196,8 @@
           boxes = await window.blackBoardDetect(frame,{mode,cutoff:Number(cutoff.min)/100});
         }
         if (selected !== revision) return;
-        candidates = boxes;
+        const rulesBox = window.standaloneRulesBox(frame, boxes.map(box => box.quad));
+        candidates = rulesBox ? [{...rulesBox, score: 1}] : boxes;
         render();
       } catch (_) {
         if (selected === revision) {
@@ -234,18 +236,34 @@
     areaButton.onclick = event => {
       if (!frame) return;
       editing = !editing;
-      if (editing && !scanArea) scanArea = window.boardQuadProposals.rectangle([.025,.025,.95,.95]);
+      if (editing && !scanArea) {
+        scanArea = window.boardQuadProposals.rectangle([.025,.025,.95,.95]);
+        dividers = [[1/3,1/3],[2/3,2/3]];
+      }
       drag = null;
       render();
       if (editing && event.detail === 0) handles[0].focus({preventScroll: true});
     };
     resetArea.onclick = () => {
-      scanArea = drag = null;
+      scanArea = dividers = drag = null;
+      rowsEdited = false;
       editing = false;
       render();
       areaButton.focus({preventScroll: true});
     };
     const clamp = n => Math.min(1, Math.max(0,n));
+    function moveHandle(index, dx, dy) {
+      if (index < 4) return moveCorner(index, dx, dy);
+      const row = Math.floor((index-4)/2), side = index%2;
+      const height = scanArea[3-side][1]-scanArea[side][1];
+      const gap = .09;
+      const min = row === 0 ? gap : dividers[0][side]+gap;
+      const max = row === 1 ? 1-gap : dividers[1][side]-gap;
+      const previous = dividers[row][side];
+      dividers[row][side] = Math.max(min,Math.min(max,previous+dy/Math.max(.04,height)));
+      rowsEdited ||= dividers[row][side] !== previous;
+      render();
+    }
     function moveCorner(index, dx, dy) {
       const next = scanArea.map(([x,y],i) => i === index ? [clamp(x+dx),clamp(y+dy)] : [x,y]);
       if (next.every(([x,y],i) => {
@@ -276,7 +294,7 @@
       const [dx,dy] = point.map((n,i) => n-drag.point[i]);
       drag.point = point;
       if (drag.index >= 0) {
-        moveCorner(drag.index,dx,dy);
+        moveHandle(drag.index,dx,dy);
       } else {
         const [x,y,w,h] = window.boardQuadProposals.extent(scanArea);
         const mx = Math.max(-x,Math.min(1-x-w,dx));
@@ -289,11 +307,11 @@
     handles.forEach((handle,index) => {
       handle.onkeydown = event => {
         const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
-        if (!editing || !delta) return;
+        if (!editing || !delta || index >= 4 && !delta[1]) return;
         event.preventDefault();
         const {w,h} = projection();
         const step = event.shiftKey ? 10 : 1;
-        moveCorner(index,delta[0]*step/w,delta[1]*step/h);
+        moveHandle(index,delta[0]*step/w,delta[1]*step/h);
       };
     });
     undo.onclick = () => { removed.pop(); render(); };
@@ -302,8 +320,9 @@
       const boxes = visible();
       if (!boxes.length || editing) return;
       const approved = frame, boundary = scanArea;
+      const rows = rowsEdited ? dividers.map(line => dividerPoints(boundary,line)) : undefined;
       close();
-      void identify(approved,boxes,zone,boundary);
+      void identify(approved,boxes,zone,boundary,rows);
     };
     new ResizeObserver(() => paint()).observe(overlay);
     addEventListener('pagehide',close);

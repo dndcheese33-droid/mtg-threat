@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · vd741c4d4</title>
+  <title>iTyrant · vab881050</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -204,6 +204,7 @@
     .board-area-handle:active { transform: translate(-50%, -50%); cursor: grabbing; }
     .board-area-handle::after { content: ''; width: .55rem; height: .55rem; border-radius: 50%;
       background: var(--focus); box-shadow: 0 0 0 2px var(--bg); }
+    .board-divider-handle::after { width: .85rem; height: .35rem; border-radius: .15rem; }
     #outline-preview { width: 100%; height: 100%; min-height: 0; max-height: none;
       margin: 0; border-radius: 0; background: transparent; cursor: crosshair; }
     .area-editing #outline-preview { cursor: move; }
@@ -476,7 +477,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">vd741c4d4</span></h1>
+        <h1>iTyrant <span class="site-version">vab881050</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -558,6 +559,10 @@
         <button class="board-area-handle" type="button" aria-label="Board area top right corner" hidden></button>
         <button class="board-area-handle" type="button" aria-label="Board area bottom right corner" hidden></button>
         <button class="board-area-handle" type="button" aria-label="Board area bottom left corner" hidden></button>
+        <button class="board-area-handle board-divider-handle" type="button" aria-label="Upper divider left end" hidden></button>
+        <button class="board-area-handle board-divider-handle" type="button" aria-label="Upper divider right end" hidden></button>
+        <button class="board-area-handle board-divider-handle" type="button" aria-label="Lower divider left end" hidden></button>
+        <button class="board-area-handle board-divider-handle" type="button" aria-label="Lower divider right end" hidden></button>
       </div>
       <div id="outline-scan-controls">
         <p id="outline-scan-status" role="status"></p>
@@ -942,6 +947,9 @@
       try {
         let boxes = await detectPhoto(input, current).catch(() => []);
         if (!current()) return;
+        const {rectangle} = window.boardQuadProposals;
+        const rulesBox = window.standaloneRulesBox(input, boxes.map(box => box.quad || rectangle(box)));
+        if (rulesBox) boxes = [Object.assign([0, 0, 1, 1], {partial: rulesBox.partial})];
         if (!boxes.length && hasCardAspect(input)) boxes = [[0, 0, 1, 1]];
         await reviewFrame(input, boxes, current, zone);
       } catch (_) {
@@ -2261,7 +2269,7 @@
         if (current()) setCameraLaunchDisabled(false);
       }
     }
-    async function reviewApprovedCapture(frame, outlines, zone, scanArea) {
+    async function reviewApprovedCapture(frame, outlines, zone, scanArea, rows) {
       const version = ++photoVersion;
       const current = () => version === photoVersion;
       const boxes = outlines.map(outline => Object.assign(window.boardQuadProposals.extent(outline.quad), {
@@ -2278,7 +2286,7 @@
       showFrozen(frame);
       $('status').textContent = 'Reading the approved outlines…';
       try {
-        await showBoardMatches(frame, boxes, current, zone, {approved: true, scanArea});
+        await showBoardMatches(frame, boxes, current, zone, {approved: true, scanArea, rows});
       } catch (_) {
         if (current()) $('status').textContent = 'Recognition unavailable. Add cards with search.';
       } finally {
@@ -2595,7 +2603,7 @@
       return groups.map(group => recovered.get(group[0]) || group);
     }
     async function readBoardMatches(frame, detections, current, zone,
-      {draw = false, quick = false, approved = false, scanArea} = {}) {
+      {draw = false, quick = false, approved = false, scanArea, rows} = {}) {
       const geometry = window.cardRegion;
       const refine = approved ? null : geometry.lowerCorners(frame);
       const isStrip = box => geometry.isWide(frame, box) &&
@@ -2631,7 +2639,7 @@
           return [Object.assign([...box], box, {partial: 'attachment-rules'})];
         }));
       }
-      const sectionFor = window.scanLayout.forBoard(frame, groups);
+      const sectionFor = window.scanLayout.forBoard(frame, groups, rows);
       const boxes = groups.flat();
       const cards = [], regions = [];
       if (draw && boxes.length) {
@@ -2695,8 +2703,8 @@
       if (!current()) return;
       return {frame, cards, regions, zone, sectionFor, boardPhoto: true};
     }
-    async function showBoardMatches(frame, detections, current, zone, {approved = false, scanArea} = {}) {
-      const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved, scanArea});
+    async function showBoardMatches(frame, detections, current, zone, {approved = false, scanArea, rows} = {}) {
+      const review = await readBoardMatches(frame, detections, current, zone, {draw: true, approved, scanArea, rows});
       if (!review || !current()) return;
       reviewFrames.push(review);
       if (review.cards.length) saveNewScan(review.cards, zone);

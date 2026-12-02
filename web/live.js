@@ -171,12 +171,12 @@
   }
   window.boardCardIsTapped = (frame, box) => !box.partial && boardCardTurns(frame, box).length > 1;
 
-  window.cropRegionLayout = (frame, box) => {
+  window.cropRegionLayout = (frame, box, minimumAspect = 1.62) => {
     const quad = window.cardOutline(box, frame.width, frame.height);
     const length = (i, j) => Math.hypot(quad[i][0] - quad[j][0], quad[i][1] - quad[j][1]);
     const sides = [(length(0, 1) + length(2, 3)) / 2, (length(1, 2) + length(3, 0)) / 2];
     const ratio = Math.max(...sides) / Math.max(1, Math.min(...sides));
-    if (ratio < 1.62) return 'portrait';
+    if (ratio < minimumAspect) return 'portrait';
     const [x, y, w, h] = box;
     if (w <= 0 || h <= 0 || x < -.05 || y < -.05 || x + w > 1.05 || y + h > 1.05) return 'portrait';
     const width = 72, height = Math.max(16, Math.min(54, Math.round(width / ratio)));
@@ -227,6 +227,17 @@
     if (ratio >= 1.72 && ((chroma / size > 20 && texture / size > 4) ||
         (light / size < .30 && texture / size > 10))) return 'visible-art';
     return 'portrait';
+  };
+
+  window.standaloneRulesBox = (frame, quads) => {
+    const aspect = frame.width / frame.height;
+    if (aspect <= 1.42 || aspect >= 2.6) return;
+    const {area, rectangle} = window.boardQuadProposals;
+    // A close-up can produce several small contours around letters and symbols.
+    if (!quads.every(quad => area(quad) < .22) && !(quads.length === 1 && area(quads[0]) >= .65)) return;
+    const bounds = [0, 0, 1, 1];
+    if (window.cropRegionLayout(frame, bounds, 1.42) === 'visible-rules')
+      return {quad: rectangle(bounds), partial: 'attachment-rules'};
   };
 
   window.cardFrameGlare = (frame, boxes) => {
@@ -413,7 +424,7 @@
   }
 
   window.orientManualCardPart = (frame, box, turns = 0) => {
-    if (!['visible-art', 'visible-rules'].includes(box.partial)) {
+    if (!['visible-art', 'visible-rules', 'attachment-rules'].includes(box.partial)) {
       delete box.fullCardCrop;
       return;
     }
@@ -426,7 +437,7 @@
   function selectedCardPart(crop, box) {
     if (!box.fullCardCrop) return crop;
     const split = Math.round(crop.height * .525);
-    const top = box.partial === 'visible-rules' ? split : 0;
+    const top = box.partial === 'visible-art' ? 0 : split;
     const selected = createCanvas();
     selected.width = crop.width;
     selected.height = Math.max(1, top ? crop.height - top : split);
@@ -471,7 +482,7 @@
     const combined = new Map();
     for (const candidate of [
       ...hashes.top.filter(item => item.score >= .73),
-      ...hashes.bottom.filter(item => item.score >= .78),
+      ...hashes.bottom.filter(item => item.score >= (region === 'attachment-rules' ? .70 : .78)),
       ...text.filter(item => item.score >= .72).map(item => ({...item, region: textRegion})),
       ...titles.filter(item => item.score >= .72).map(item => ({...item, region: 'visible-title'})),
       ...tokenMatches.map(item => ({...item, region: 'artwork'})),

@@ -240,6 +240,7 @@
     const rules = restrictedRules || region === 'rules' || region === 'visible-rules';
     const band = region === 'visible-title' ? visibleTitleBand(photo) : null;
     const [x, y, width, height] = band ? [.075, Math.max(0, band.start - 3) / photo.height, .86, (band.end - band.start + 6) / photo.height] :
+      restrictedRules ? [.035, 0, .93, .94] :
       partial && rules ? [.055, .02, .89, .92] :
       region === 'visible-top' ? [.035, .045, .84, .20] :
       partial ? [.035, .06, .87, .88] :
@@ -280,11 +281,13 @@
       const names = readsAttachment ? model?.names || new Set(catalog.map(card => card.name)) : null;
       const attachments = readsAttachment ? await attachmentCandidates(data.text, data.confidence, names).catch(() => []) : [];
       let oracle = [];
-      if (!restrictedRules && !attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
+      const oracleModel = restrictedRules ? window.scanLayout?.gallery('attached') : model;
+      if ((!restrictedRules || oracleModel) && !attachments[0]?.rulesConfirmed && /[a-z]{3}/i.test(data.text)) {
         oracle = await window.loadOracleRules().then(() => window.matchOracleText(data.text, catalog,
-          {confidence: data.confidence, partial, suggest: region === 'visible-rules', model, ...scanTypeLine(data)})).catch(() => []);
+          {confidence: data.confidence, partial, suggest: partial, model: oracleModel, ...scanTypeLine(data)})).catch(() => []);
       }
-      const matches = [...attachments, ...oracle].sort((a, b) => b.score - a.score);
+      const matches = [...attachments, ...oracle].filter(item => !restrictedRules || names.has(item.name))
+        .sort((a, b) => b.score - a.score);
       const rulesRead = data.text.trim().slice(0, 1500);
       return matches.filter((item, i) => matches.findIndex(other => other.name === item.name) === i)
         .slice(0, 5).map(item => ({...item, rulesRead}));

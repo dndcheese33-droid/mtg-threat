@@ -363,6 +363,46 @@ def board_reads_orientation(browser, url):
     page.close()
 
 
+def adjustable_board_rows(browser, url):
+    page = phone_page(browser, url)
+    page.evaluate(REPLAY)
+    page.evaluate("""() => {
+      window.rowReads = [];
+      const recognize = window.recognizeCardBox;
+      window.recognizeCardBox = (...args) => {
+        rowReads.push(args.at(-1).model?.section);
+        return recognize(...args);
+      };
+    }""")
+    page.locator("#outline-photo-file").set_input_files(chart_photo())
+    wait_for_scan(page, 1)
+    page.evaluate("boxes => approvalReplay.resolve(boxes)", [{**box, "score": .9} for box in OUTLINES])
+    expect(page.locator("#outline-scan-status")).to_contain_text("3 outlines selected")
+    adjust = page.locator("#outline-area")
+    adjust.click()
+    left = page.get_by_role("button", name="Upper divider left end")
+    right = page.get_by_role("button", name="Upper divider right end")
+    right_y = right.bounding_box()["y"]
+    point = left.bounding_box()
+    x, y = point["x"] + point["width"] / 2, point["y"] + point["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 43, steps=4)
+    page.mouse.up()
+    assert left.bounding_box()["y"] > point["y"] + 40
+    assert abs(right.bounding_box()["y"] - right_y) < .1
+    for _ in range(3):
+        right.press("Shift+ArrowUp")
+    assert abs(right.bounding_box()["y"] - right_y + 30) < .1
+    adjust.click()
+    expect(left).to_be_hidden()
+    page.locator("#outline-identify").click()
+    page.wait_for_function("rowReads.length === 3")
+    reads = page.evaluate("rowReads")
+    assert reads == ["upper", "middle", "lower"], reads
+    page.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reader-photo", type=Path, help="Board photo with one Sol Ring for a real ID replay")
@@ -372,6 +412,7 @@ def main():
         try:
             simulated_approval(browser, url + "/index.html")
             adjustable_scan_area(browser, url + "/index.html")
+            adjustable_board_rows(browser, url + "/index.html")
             full_cards_first(browser, url + "/index.html")
             readiness_piles_and_attachments(browser, url + "/index.html")
             board_reads_orientation(browser, url + "/index.html")
