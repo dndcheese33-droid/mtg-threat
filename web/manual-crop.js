@@ -67,10 +67,11 @@
   }
 
   const full = {label: 'Full card', next: 'visible-art'};
-  const top = {label: 'Half card (top)', part: 'top', next: 'attachment-rules'};
+  const top = {label: 'Half card (top)', part: 'top', next: 'attachment-bottom'};
   const bottom = {label: 'Half card (bottom)', part: 'bottom', next: undefined};
-  const cropMode = partial => !partial ? full :
-    partial === 'visible-rules' || partial === 'attachment-rules' ? bottom : top;
+  const rules = {label: 'Rules text', part: 'bottom', next: 'attachment-bottom'};
+  const cropMode = partial => !partial ? full : partial === 'attachment-bottom' ? bottom :
+    partial === 'visible-rules' || partial === 'attachment-rules' ? rules : top;
   window.cardCropMode = cropMode;
 
   window.createManualCropEditor = ({dialog, layer, start, submit, cancel, status, targets}) => {

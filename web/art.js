@@ -157,6 +157,7 @@
 
   // Keep these bounds aligned with build_partial_rules.py.
   const attachmentCropTop = window.attachmentCropTop = .56;
+  const attachmentBottomRatio = window.attachmentBottomRatio = (680 / 488) * (1 - attachmentCropTop);
   const bottomBounds = [0, attachmentCropTop, 1, 1 - attachmentCropTop];
   const rulesBounds = [[.1, 129 / 224, .8, 65 / 224], [.1, 141 / 224, .8, 54 / 224]];
   const rulesIndexes = new Map();
@@ -189,9 +190,9 @@
     return descriptor(sample, false, smooth);
   }
 
-  window.matchWideCardRegions = async (image, model, {rulesOnly = false, artOnly = false} = {}) => {
+  window.matchWideCardRegions = async (image, model, {rulesOnly = false, artOnly = false, attachmentBottom = false} = {}) => {
     const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
-    const fullBottom = rulesOnly && image.height / image.width > .58;
+    const fullBottom = attachmentBottom || rulesOnly && image.height / image.width > .58;
     const rules = artOnly ? [] : rulesRegionEntries(model, fullBottom);
     const top = new Map(), bottom = new Map();
     const add = (group, entries, query, region, penalty = 0, sampleBounds) => {
@@ -207,10 +208,11 @@
     }
     if (rulesOnly) {
       // Bottom-aligned crops can include extra artwork above the type line.
-      const bottomHeight = Math.round(image.width * (680 / 488) * (1 - attachmentCropTop));
+      const bottomHeight = Math.round(image.width * attachmentBottomRatio);
       const excess = image.height - bottomHeight;
-      const trimTop = fullBottom && excess > image.width * .01 ? excess / image.height : 0;
-      add(bottom, rules, regionSample(image, 0, trimTop, !fullBottom), 'attachment-rules', 0, [0, trimTop, 1, 1 - trimTop]);
+      const trimTop = !attachmentBottom && fullBottom && excess > image.width * .01 ? excess / image.height : 0;
+      add(bottom, rules, regionSample(image, 0, trimTop, !fullBottom), attachmentBottom ? 'attachment-bottom' : 'attachment-rules',
+        0, [0, trimTop, 1, 1 - trimTop]);
     }
     // A crop including the title bar can be matched using just the art below it.
     if (artwork.length) {

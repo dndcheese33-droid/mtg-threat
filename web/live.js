@@ -269,6 +269,9 @@
     return samples ? clipped / samples : 0;
   };
 
+  const isAttachmentPart = partial => partial === 'attachment-bottom' || partial === 'attachment-rules';
+  const isRulesPart = partial => isAttachmentPart(partial) || partial === 'visible-rules';
+
   async function canonicalCrop(image, bbox, highDetail, padding = 0) {
     const crop = document.createElement('canvas');
     const [x, y, w, h] = bbox;
@@ -283,12 +286,16 @@
     const quad = window.cardOutline(bbox, image.width, image.height)
       .map(([px, py]) => [px - left, py - top]);
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flat());
-    const wideOCR = bbox.partial === 'visible-title' ||
-      highDetail && ['visible-rules', 'attachment-rules'].includes(bbox.partial);
+    const wideOCR = bbox.partial === 'visible-title' || highDetail && isRulesPart(bbox.partial);
     const width = wideOCR ? 480 : highDetail ? 360 : 160;
     const edge = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
-    const height = bbox.partial && !bbox.fullCardCrop ? Math.max(22, Math.round(width * (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) /
-      Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3])))) : Math.round(width * 1.4);
+    let ratio = 1.4;
+    if (bbox.partial && !bbox.fullCardCrop) {
+      // The photo's edge lengths are foreshortened. Use the known dimensions of a selected bottom half.
+      ratio = bbox.partial === 'attachment-bottom' ? window.attachmentBottomRatio :
+        (edge(quad[0],quad[3]) + edge(quad[1],quad[2])) / Math.max(1, edge(quad[0],quad[1]) + edge(quad[2],quad[3]));
+    }
+    const height = Math.max(22, Math.round(width * ratio));
     const px = Math.round(width * padding), py = Math.round(height * padding);
     const to = cv.matFromArray(4, 1, cv.CV_32FC2, [px, py, px+width-1, py, px+width-1, py+height-1, px, py+height-1]);
     const source = cv.imread(crop), dest = new cv.Mat();
@@ -424,7 +431,7 @@
   }
 
   window.orientManualCardPart = (frame, box, turns = 0) => {
-    if (!['visible-art', 'visible-rules', 'attachment-rules'].includes(box.partial)) {
+    if (box.partial !== 'visible-art' && !isRulesPart(box.partial)) {
       delete box.fullCardCrop;
       return;
     }
@@ -435,20 +442,25 @@
   };
 
   function selectedCardPart(crop, box) {
-    if (!box.fullCardCrop) return crop;
-    const split = Math.round(crop.height * (box.partial === 'attachment-rules' ? window.attachmentCropTop : .525));
+    const attachmentBottom = box.partial === 'attachment-bottom';
+    if (!box.fullCardCrop && !attachmentBottom) return crop;
+    const split = box.fullCardCrop ? Math.round(crop.height * (isAttachmentPart(box.partial) ? window.attachmentCropTop : .525)) : 0;
     const top = box.partial === 'visible-art' ? 0 : split;
+    const height = Math.max(1, box.partial === 'visible-art' ? split : crop.height - top);
+    const outputHeight = attachmentBottom && crop.width > height ?
+      Math.max(1, Math.round(crop.width * window.attachmentBottomRatio)) : height;
+    if (!top && outputHeight === crop.height) return crop;
     const selected = createCanvas();
     selected.width = crop.width;
-    selected.height = Math.max(1, top ? crop.height - top : split);
-    selected.getContext('2d').drawImage(crop, 0, top, crop.width, selected.height, 0, 0, crop.width, selected.height);
+    selected.height = outputHeight;
+    selected.getContext('2d').drawImage(crop, 0, top, crop.width, height, 0, 0, crop.width, outputHeight);
     return selected;
   }
 
   async function matchPartialCard(crop, catalog, region, ocr = true, model) {
-    const rulesOnly = ['visible-rules', 'attachment-rules'].includes(region);
+    const rulesOnly = isRulesPart(region);
     const visual = crop.width > crop.height && region !== 'visible-title' ?
-      window.matchWideCardRegions(crop, model, {rulesOnly, artOnly: region === 'visible-art'}) :
+      window.matchWideCardRegions(crop, model, {rulesOnly, artOnly: region === 'visible-art', attachmentBottom: region === 'attachment-bottom'}) :
       Promise.resolve({top: [], bottom: []});
     const tokenMatches = [];
     if (region === 'visible-art' && model) {
@@ -458,7 +470,8 @@
       sample.getContext('2d').drawImage(crop, 16, 32, 128, 84);
       tokenMatches.push(...window.matchTokenArtwork(sample, undefined, model).filter(item => item.score >= .72));
     }
-    const textRegion = rulesOnly ? region : region === 'visible-wide' ? 'visible-rules' : 'visible-title';
+    const textRegion = isAttachmentPart(region) ? 'attachment-rules' :
+      rulesOnly || region === 'visible-wide' ? 'visible-rules' : 'visible-title';
     const rulesScanned = ocr && textRegion !== 'visible-title';
     const [hashes, text] = await Promise.all([
       visual,
@@ -482,8 +495,8 @@
     const combined = new Map();
     for (const candidate of [
       ...hashes.top.filter(item => item.score >= .73),
-      ...hashes.bottom.filter(item => item.score >= (region === 'attachment-rules' ? .70 : .78)),
-      ...text.filter(item => item.score >= .72).map(item => ({...item, region: textRegion})),
+      ...hashes.bottom.filter(item => item.score >= (isAttachmentPart(region) ? .70 : .78)),
+      ...text.filter(item => item.score >= .72).map(item => ({...item, region: rulesOnly ? region : textRegion})),
       ...titles.filter(item => item.score >= .72).map(item => ({...item, region: 'visible-title'})),
       ...tokenMatches.map(item => ({...item, region: 'artwork'})),
     ]) {

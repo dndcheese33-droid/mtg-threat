@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v88c1dd4c</title>
+  <title>iTyrant · v4189e670</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -480,7 +480,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v88c1dd4c</span></h1>
+        <h1>iTyrant <span class="site-version">v4189e670</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -1189,7 +1189,7 @@
         updateScanName(card);
       }
       const [{review, index}] = dismissed;
-      void showScanReview(review, index, true);
+      void showScanReview(review, index, {focus: true});
     };
     $('export-reviewed').onclick = () => {
       const cards = scanCards();
@@ -1365,6 +1365,7 @@
           'visible-title': ['title', 8, 4, 84, 9],
           'visible-rules': ['rules text', 10, 57, 80, 30],
           'attachment-rules': ['rules text', 0, bottomTop, 100, 100 - bottomTop],
+          'attachment-bottom': ['bottom half', 0, bottomTop, 100, 100 - bottomTop],
         }[region || partial];
         if (match) {
           const [part, ...bounds] = match;
@@ -2946,10 +2947,10 @@
 
     function showPendingOr(review, selected = -1) {
       const [next] = pendingScanCards();
-      return next ? showScanReview(next.review, next.index, true) : showScanReview(review, selected, true);
+      return next ? showScanReview(next.review, next.index, {focus: true}) : showScanReview(review, selected, {focus: true});
     }
 
-    async function showScanReview(review, selected = -1, focus = false) {
+    async function showScanReview(review, selected = -1, {focus = false, preserveScroll = false} = {}) {
       const request = reviewOpening = {};
       const version = photoVersion;
       const opening = () => reviewOpening === request && photoVersion === version;
@@ -2997,11 +2998,10 @@
         updateScanName(card);
         updateStatus();
       };
-      function focusReviewStage() {
-        const target = suggestions.querySelector('h3') || canvas;
+      function focusReviewStage({preserveScroll = false, target = suggestions.querySelector('h3') || canvas} = {}) {
         target.tabIndex = -1;
         target.focus({preventScroll: true});
-        target.scrollIntoView({block: 'center'});
+        if (!preserveScroll) target.scrollIntoView({block: 'center'});
       }
       let targets;
       function openCard(index) {
@@ -3014,14 +3014,18 @@
       }
       function openEntry(item, index) {
         if (item === review) openCard(index);
-        else void showScanReview(item, index, true);
+        else void showScanReview(item, index, {focus: true});
       }
-      function advanceReview() {
+      function advanceReview({preserveScroll = false} = {}) {
         const [next] = pendingScanCards();
-        if (next && next.review !== review) { openEntry(next.review, next.index); return; }
+        if (next && next.review !== review) {
+          void showScanReview(next.review, next.index, {focus: true, preserveScroll});
+          return;
+        }
         selected = next?.index ?? -1;
         renderReview();
-        focusReviewStage();
+        const target = preserveScroll && !next && !$('reviewed').hidden ? $('reviewed').querySelector('h4') : undefined;
+        focusReviewStage({preserveScroll: preserveScroll && Boolean(next), target});
       }
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
@@ -3149,7 +3153,7 @@
           card.skipped = !name;
           suppressContainedPartials(review, card);
           syncNames(card);
-          advanceReview();
+          advanceReview({preserveScroll: true});
         };
         const options = new Map();
         if (active) options.set(name, card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId) || active);
@@ -3391,7 +3395,7 @@
           renderOutlines(suggestions.inert);
         }
       };
-      if (focus) focusReviewStage();
+      if (focus) focusReviewStage({preserveScroll});
       manualCrop.setFrame(frame, card => {
         if (!current()) return;
         card.initial = null;

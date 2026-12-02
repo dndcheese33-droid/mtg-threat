@@ -1,1 +1,1 @@
-Match Equipment and Auras across the full card bottom
+Correct bottom-half crop proportions and preserve review scroll

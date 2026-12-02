@@ -90,7 +90,7 @@
     }));
     return box => {
       if (graveyard.has(box)) return 'graveyard';
-      if (box.partial === 'attachment-rules') return 'attached';
+      if (box.partial === 'attachment-rules' || box.partial === 'attachment-bottom') return 'attached';
       if (box.partial === 'visible-rules' && whole.some(host =>
           !graveyard.has(host) && window.cardRegion.belowCard(frame, box, host))) return 'attached';
       const front = stackFronts.get(box);

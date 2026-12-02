@@ -229,7 +229,7 @@ def check_adjust(browser):
     assert dialog.locator("#manual-crop button:focus-visible").count() == 0
     kind = dialog.locator("#crop-kind")
     assert kind.inner_text() == "Full card"
-    for label, region in [("Half card (top)", "visible-art"), ("Half card (bottom)", "attachment-rules"),
+    for label, region in [("Half card (top)", "visible-art"), ("Half card (bottom)", "attachment-bottom"),
                           ("Full card", "full")]:
         kind.tap()
         assert kind.inner_text() == label
@@ -566,7 +566,7 @@ def check_rules_submit(browser):
     ]
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
     actions = page.locator(".captured-card .comparison-actions")
-    for label in ("Adjust edges", "Rotate left and rematch", "Half card (bottom)", "Untapped", "Not my card"):
+    for label in ("Adjust edges", "Rotate left and rematch", "Rules text", "Untapped", "Not my card"):
         assert actions.get_by_role("button", name=label, exact=True).is_visible()
     preview = page.locator(".captured-card-preview")
     assert preview.get_attribute("data-part") == "bottom"
@@ -584,6 +584,47 @@ def check_rules_submit(browser):
     assert abs(guess_outline["height"] / guess_image["height"] - fraction) < .01
     assert abs(captured_outline["height"] / preview_bounds["height"] - fraction) < .02
     assert abs((captured_outline["y"] - preview_bounds["y"]) / preview_bounds["height"] - (1 - fraction)) < .02
+    page.close()
+
+
+def check_bottom_crop_dimensions(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    printing = ROOT / "data/card-images/659ef698-96ea-4fa9-b63c-0da93a2d1e78.jpg"
+    page.route("https://**", lambda route: route.abort())
+    page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(path=printing))
+    open_crop_fixture(page)
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [];
+      window.standaloneRulesBox = () => ({partial: 'attachment-rules'});
+      const recognize = window.recognizeCardBox;
+      window.recognizeCardBox = (frame, box, catalog, ocr, expanded, ...options) =>
+        recognize(frame, box, catalog, false, false, ...options);
+    }""")
+    with Image.open(printing) as source:
+        strip = source.crop((0, round(source.height * .56), source.width, source.height))
+        compressed = strip.resize((source.width, round(source.width * .48)), Image.Resampling.BILINEAR)
+    data = BytesIO()
+    compressed.save(data, format="PNG")
+    page.locator("#upload").set_input_files({"name": "bottom.png", "mimeType": "image/png", "buffer": data.getvalue()})
+    page.locator("#suggestions").get_by_role("button", name="Rules text", exact=True).tap()
+
+    def expect_bottom_match():
+        page.get_by_role("heading", name="Best guess: Lightning Greaves", exact=True).wait_for()
+        canvas = page.locator('.captured-card-preview[data-part="bottom"] canvas')
+        canvas.wait_for()
+        ratio = canvas.evaluate("canvas => canvas.height / canvas.width")
+        assert abs(ratio - 680 / 488 * .44) < .004, ratio
+        outline = page.locator(".comparison-guesses .card-choice").first.locator(".guess-region")
+        outline.wait_for()
+        assert outline.evaluate("box => [box.style.left, box.style.top, box.style.width, box.style.height]") == [
+            "0%", "56%", "100%", "44%",
+        ]
+
+    expect_bottom_match()
+    page.get_by_role("button", name="Adjust edges", exact=True).tap()
+    assert page.locator("#crop-kind").inner_text() == "Half card (bottom)"
+    page.get_by_role("button", name="Scan selected card", exact=True).tap()
+    expect_bottom_match()
     page.close()
 
 
@@ -846,6 +887,39 @@ def check_pending_upload(browser):
     page.close()
 
 
+def check_guess_review_scroll(browser):
+    for width, height in ((390, 844), (1280, 800)):
+        page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width < 500)
+        page.route("https://**", lambda route: route.abort())
+        open_crop_fixture(page)
+        page.evaluate("""() => {
+          window.detectCardBoxes = async () => [[.1, .15, .25, .70], [.60, .15, .25, .70]];
+          window.splitVisibleCards = async (_, box) => [box];
+          window.recognizeCardBox = async (_, box) => ({name: '', candidates: box[0] < .5
+            ? [{name: 'Sol Ring', score: .92}] : [{name: 'Island', score: .88}]});
+        }""")
+        page.locator("#upload").set_input_files(photo())
+        guesses = page.locator("#suggestions .card-choice")
+        first = page.get_by_role("heading", name="Best guess: Sol Ring", exact=True)
+        first.wait_for()
+        guesses.first.evaluate("button => button.scrollIntoView({block: 'start'})")
+        page.evaluate("scrollBy(0, -120)")
+        scroll = page.evaluate("scrollY")
+        if width < 500:
+            guesses.first.tap()
+        else:
+            guesses.first.press("Enter")
+        next_heading = page.get_by_role("heading", name="Best guess: Island", exact=True)
+        next_heading.wait_for()
+        assert abs(page.evaluate("scrollY") - scroll) < 2
+        assert next_heading.evaluate("heading => document.activeElement === heading")
+        guesses.first.click()
+        reviewed = page.get_by_role("heading", name="Reviewed cards", exact=True)
+        assert reviewed.evaluate("heading => document.activeElement === heading")
+        assert page.locator("#pending-scans").is_hidden()
+        page.close()
+
+
 def check_scan_summary(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
     page.route("https://**", lambda route: route.abort())
@@ -896,8 +970,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
     checks = (check_crop, check_adjust, check_crop_gestures, check_rotated_adjust, check_rules_submit,
-              check_manual_rotation, check_sideways_print, check_corner_loupe, check_pending_upload,
-              check_scan_summary)
+              check_bottom_crop_dimensions, check_manual_rotation, check_sideways_print, check_corner_loupe,
+              check_pending_upload, check_guess_review_scroll, check_scan_summary)
     parser.add_argument("--check", choices=[check.__name__ for check in checks])
     args = parser.parse_args()
     with sync_playwright() as playwright:
