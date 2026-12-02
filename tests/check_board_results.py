@@ -16,7 +16,7 @@ def analyze(page, cards):
 
 
 def check_results(page):
-    source = page.get_by_role("link", name="See a spell we don't?", exact=True)
+    source = page.get_by_role("link", name="See a combo we don't?", exact=True)
     expect(source).to_be_visible()
     expect(source).to_have_attribute("href", "https://commanderspellbook.com/submit-a-combo/")
     results = page.locator("#combo-details")

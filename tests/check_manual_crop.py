@@ -272,9 +272,15 @@ def check_adjust(browser):
     assert reads_before_submit[-1] == {"name": "Arcane Signet", "ocr": True}
     assert board.input_value() == "2 × Sol Ring"
     page.get_by_role("button", name="Scan selected card", exact=True).click()
-    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
+    page.wait_for_function("document.activeElement === document.querySelector('#reviewed h4')")
     assert page.locator("#suggestions h3").count() == 0
-    assert page.locator("#scan-match").inner_text() == "Matched Arcane Signet. No cards left to review."
+    assert page.locator("#scan-match p").inner_text() == "Matched Arcane Signet. No cards left to review."
+    page.wait_for_function("""() => {
+      const crop = document.querySelector('#scan-match canvas');
+      if (!crop || crop.width > 192 || crop.height > 192) return false;
+      const [red, , blue] = crop.getContext('2d').getImageData(crop.width / 2, crop.height / 2, 1, 1).data;
+      return red > blue;
+    }""")
     assert boxes.count() == 1
     assert page.locator("#reviewed-list li").count() == 1
     assert board.input_value() == "2 × Arcane Signet"
@@ -506,7 +512,7 @@ def check_rotated_adjust(browser):
     first.press("Shift+ArrowRight")
     assert abs(first.evaluate(left) - 17) < .001
     page.get_by_role("button", name="Scan selected card", exact=True).click()
-    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
+    page.wait_for_function("document.activeElement === document.querySelector('#reviewed h4')")
     page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
     page.wait_for_function("""() => {
       const canvas = document.querySelector('.captured-card canvas');
@@ -705,7 +711,7 @@ def check_manual_rotation(browser):
     counterclockwise.tap()
     expect_guess("Sol Ring")
     page.get_by_role("button", name="Scan selected card", exact=True).click()
-    page.wait_for_function("document.activeElement === document.querySelector('#frozen')")
+    page.wait_for_function("document.activeElement === document.querySelector('#reviewed h4')")
     assert page.evaluate(last_scan)["turns"] == 0
     page.get_by_role("button", name="Open Sol Ring from scan", exact=True).click()
     adjust.click()
@@ -888,34 +894,55 @@ def check_pending_upload(browser):
 
 
 def check_guess_review_scroll(browser):
-    for width, height in ((390, 844), (1280, 800)):
-        page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width < 500)
+    for width, height, choices in ((320, 568, 5), (390, 844, 2), (1280, 800, 2)):
+        mobile = width < 500
+        page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=mobile, has_touch=mobile)
         page.route("https://**", lambda route: route.abort())
+        preview_image = photo()["buffer"]
+        page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(content_type="image/png", body=preview_image))
         open_crop_fixture(page)
-        page.evaluate("""() => {
+        page.evaluate("""choices => {
           window.detectCardBoxes = async () => [[.1, .15, .25, .70], [.60, .15, .25, .70]];
           window.splitVisibleCards = async (_, box) => [box];
           window.recognizeCardBox = async (_, box) => ({name: '', candidates: box[0] < .5
-            ? [{name: 'Sol Ring', score: .92}] : [{name: 'Island', score: .88}]});
-        }""")
+            ? [{name: 'Sol Ring', score: .92}]
+            : ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'].slice(0, choices)
+              .map((name, i) => ({name, score: .88 - .01 * i}))});
+        }""", choices)
         page.locator("#upload").set_input_files(photo())
-        guesses = page.locator("#suggestions .card-choice")
-        first = page.get_by_role("heading", name="Best guess: Sol Ring", exact=True)
-        first.wait_for()
-        guesses.first.evaluate("button => button.scrollIntoView({block: 'start'})")
+        guesses = page.locator(".comparison-guesses")
+        first = guesses.get_by_role("button", name="Sol Ring", exact=True)
+        preview = first.locator("img")
+        preview.wait_for()
+        reference = preview.get_attribute("src")
+        first.evaluate("button => button.scrollIntoView({block: 'start'})")
         page.evaluate("scrollBy(0, -120)")
-        scroll = page.evaluate("scrollY")
-        if width < 500:
-            guesses.first.tap()
+        if mobile:
+            first.tap()
         else:
-            guesses.first.press("Enter")
+            first.press("Enter")
         next_heading = page.get_by_role("heading", name="Best guess: Island", exact=True)
         next_heading.wait_for()
-        assert abs(page.evaluate("scrollY") - scroll) < 2
         assert next_heading.evaluate("heading => document.activeElement === heading")
-        guesses.first.click()
+        notice = page.locator("#scan-match")
+        assert notice.locator("p").inner_text() == "Confirmed Sol Ring. Moved to the next card."
+        assert notice.locator("img").get_attribute("src") == reference
+        page.wait_for_function("""() => {
+          const crop = document.querySelector('#scan-match canvas');
+          const pixel = crop?.getContext('2d').getImageData(crop.width / 2, crop.height / 2, 1, 1).data;
+          return pixel?.[2] === 168;
+        }""")
+        rect = guesses.bounding_box()
+        if width == 320:
+            assert rect["height"] > height and 0 <= rect["y"] < height / 2
+            assert abs(notice.bounding_box()["y"]) < 3
+        else:
+            assert abs(rect["y"] + rect["height"] / 2 - height / 2) < 3
+        guesses.get_by_role("button", name="Island", exact=True).click()
         reviewed = page.get_by_role("heading", name="Reviewed cards", exact=True)
         assert reviewed.evaluate("heading => document.activeElement === heading")
+        assert 0 <= reviewed.bounding_box()["y"] < height
+        assert notice.locator("p").inner_text() == "Confirmed Island. No cards left to review."
         assert page.locator("#pending-scans").is_hidden()
         page.close()
 

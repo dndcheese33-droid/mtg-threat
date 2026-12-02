@@ -1,1 +1,1 @@
-Correct bottom-half crop proportions and preserve review scroll
+Center scan guesses and show confirmed card comparisons

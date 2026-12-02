@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v4189e670</title>
+  <title>iTyrant · v1ab863a9</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -304,7 +304,14 @@
     .guess-image img { display: block; }
     .guess-region { position: absolute; pointer-events: none; border: 2px dashed var(--focus);
       border-radius: 3px; box-shadow: 0 0 0 1px rgb(0 0 0 / .8); }
-    #scan-match:empty { display: none; }
+    #scan-match { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; align-items: center; }
+    #scan-match:empty, .scan-match-images:empty { display: none; }
+    #scan-match p { margin: 0; overflow-wrap: anywhere; }
+    .scan-match-images { display: flex; gap: .4rem; }
+    .scan-match-images figure { width: 2.75rem; margin: 0; }
+    .scan-match-images :is(canvas, img) { display: block; width: 100%; height: 3.8rem; max-height: none; margin: 0;
+      object-fit: contain; border-radius: 4px; background: #080c0a; }
+    .scan-match-images figcaption { margin-top: .15rem; color: var(--text-2); font-size: .6875rem; text-align: center; }
     @media (max-width: 350px) {
       .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .comparison-guesses { grid-column: auto; }
@@ -480,7 +487,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v4189e670</span></h1>
+        <h1>iTyrant <span class="site-version">v1ab863a9</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -589,7 +596,7 @@
       </div>
     </dialog>
     <p id="camera-install" hidden>To open the camera without Safari’s toolbar, add iTyrant to your Home Screen as a web app.</p>
-    <div role="status"><p id="scan-match" class="notice"></p></div>
+    <div role="status"><div id="scan-match" class="notice"></div></div>
     <div id="suggestions" aria-live="polite"></div>
     <button id="add-manual-card" type="button" hidden>Add card manually</button>
     <button id="continue-chain" type="button" class="primary" hidden>Continue Chain Scan</button>
@@ -738,7 +745,7 @@
     <h3 id="results-title">Threats on this board</h3>
     <div id="results" aria-live="polite" class="results-empty">Scan or type the board, then analyze it to see combos and what to answer.</div>
     <div id="combo-details"></div>
-    <p class="hint"><a href="https://commanderspellbook.com/submit-a-combo/" target="_blank" rel="noopener noreferrer">See a spell we don't?</a></p>
+    <p class="hint"><a href="https://commanderspellbook.com/submit-a-combo/" target="_blank" rel="noopener noreferrer">See a combo we don't?</a></p>
     <details id="score-details" hidden>
       <summary>Scores and card values</summary>
       <div id="score-breakdown"></div>
@@ -1325,7 +1332,27 @@
         width: `${100 * width}%`, height: `${100 * height}%`});
       return marker;
     }
-    function artworkChoice({name, tokenId, printId, printFace, region, referenceBounds}, label = entryLabel({name, tokenId}), partial) {
+    function scanCardImage({name, tokenId, printId, printFace}, {onLoad, onError} = {}) {
+      const previews = window.MTG_CARD_PREVIEWS || {};
+      const fallback = !tokenId && Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
+      const id = tokenId?.replace(/:1$/, '') || printId || '';
+      const side = tokenId?.endsWith(':1') || printFace === 1 ? 'back' : 'front';
+      const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+      if (!fallback && !printing) return null;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.decoding = 'async';
+      image.referrerPolicy = 'no-referrer';
+      if (onLoad) image.onload = onLoad;
+      image.onerror = () => {
+        if (fallback && image.src !== fallback) image.src = fallback;
+        else onError?.();
+      };
+      image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
+      return image;
+    }
+    function artworkChoice(card, label = entryLabel(card), partial) {
+      const {region, referenceBounds} = card;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-choice';
@@ -1334,47 +1361,64 @@
       title.className = 'guess-name';
       title.textContent = label;
       button.append(title);
-      const previews = window.MTG_CARD_PREVIEWS || {};
-      const fallback = !tokenId && Object.hasOwn(previews, name) ? `https://cards.scryfall.io/normal/${previews[name]}` : '';
-      const id = tokenId?.replace(/:1$/, '') || printId || '';
-      const side = tokenId?.endsWith(':1') || printFace === 1 ? 'back' : 'front';
-      const printing = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
-      if (fallback || printing) {
-        const frame = document.createElement('span');
-        frame.className = 'guess-image';
-        frame.hidden = true;
-        const image = document.createElement('img');
-        image.alt = '';
-        image.decoding = 'async';
-        image.referrerPolicy = 'no-referrer';
-        image.onload = () => {
+      const frame = document.createElement('span');
+      frame.className = 'guess-image';
+      frame.hidden = true;
+      const image = scanCardImage(card, {
+        onLoad: () => {
           title.hidden = true;
           frame.hidden = false;
-        };
-        image.onerror = () => {
-          if (fallback && image.src !== fallback) { image.src = fallback; return; }
-          frame.remove();
-        };
-        image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
-        frame.append(image);
-        const bottomTop = Math.round(100 * (window.attachmentCropTop ?? .525));
-        const match = partial && {
-          artwork: ['artwork', 10, 14, 80, 38],
-          'visible-art': ['artwork', 10, 14, 80, 38],
-          'title-and-art': ['title and artwork', 8, 4, 84, 48],
-          'visible-title': ['title', 8, 4, 84, 9],
-          'visible-rules': ['rules text', 10, 57, 80, 30],
-          'attachment-rules': ['rules text', 0, bottomTop, 100, 100 - bottomTop],
-          'attachment-bottom': ['bottom half', 0, bottomTop, 100, 100 - bottomTop],
-        }[region || partial];
-        if (match) {
-          const [part, ...bounds] = match;
-          frame.append(matchOutline(referenceBounds || bounds.map(value => value / 100)));
-          button.setAttribute('aria-description', `Likely matched region: ${part}`);
-        }
-        button.append(frame);
+        },
+        onError: () => frame.remove(),
+      });
+      if (!image) return button;
+      frame.append(image);
+      const bottomTop = Math.round(100 * (window.attachmentCropTop ?? .525));
+      const match = partial && {
+        artwork: ['artwork', 10, 14, 80, 38],
+        'visible-art': ['artwork', 10, 14, 80, 38],
+        'title-and-art': ['title and artwork', 8, 4, 84, 48],
+        'visible-title': ['title', 8, 4, 84, 9],
+        'visible-rules': ['rules text', 10, 57, 80, 30],
+        'attachment-rules': ['rules text', 0, bottomTop, 100, 100 - bottomTop],
+        'attachment-bottom': ['bottom half', 0, bottomTop, 100, 100 - bottomTop],
+      }[region || partial];
+      if (match) {
+        const [part, ...bounds] = match;
+        frame.append(matchOutline(referenceBounds || bounds.map(value => value / 100)));
+        button.setAttribute('aria-description', `Likely matched region: ${part}`);
       }
+      button.append(frame);
       return button;
+    }
+    function showScanMatch(action, card, crop) {
+      const message = document.createElement('p');
+      const next = pendingScanCards().length ? 'Moved to the next card.' : 'No cards left to review.';
+      message.textContent = `${action} ${entryLabel(card)}. ${next}`;
+      const images = document.createElement('div');
+      images.className = 'scan-match-images';
+      images.setAttribute('aria-hidden', 'true');
+      const appendThumbnail = (picture, label) => {
+        const figure = document.createElement('figure');
+        const caption = document.createElement('figcaption');
+        caption.textContent = label;
+        figure.append(picture, caption);
+        images.append(figure);
+        return figure;
+      };
+      const capture = document.createElement('canvas');
+      const captured = appendThumbnail(capture, 'Captured');
+      crop.then(image => {
+        if (!capture.isConnected) return;
+        const scale = Math.min(1, 192 / Math.max(image.width, image.height));
+        capture.width = Math.max(1, Math.round(image.width * scale));
+        capture.height = Math.max(1, Math.round(image.height * scale));
+        capture.getContext('2d').drawImage(image, 0, 0, capture.width, capture.height);
+      }).catch(() => captured.remove());
+      const choice = card.candidates.find(item => item.name === card.name && item.tokenId === card.tokenId) || card;
+      const reference = scanCardImage(choice, {onError: () => reference.parentElement?.remove()});
+      if (reference) appendThumbnail(reference, 'Match');
+      $('scan-match').replaceChildren(message, images);
     }
     function compareCards(crop, choices, actions, linkedCloseup, previewPart, sampleBounds) {
       const comparison = document.createElement('div');
@@ -2950,7 +2994,7 @@
       return next ? showScanReview(next.review, next.index, {focus: true}) : showScanReview(review, selected, {focus: true});
     }
 
-    async function showScanReview(review, selected = -1, {focus = false, preserveScroll = false} = {}) {
+    async function showScanReview(review, selected = -1, {focus = false, centerGuesses = false} = {}) {
       const request = reviewOpening = {};
       const version = photoVersion;
       const opening = () => reviewOpening === request && photoVersion === version;
@@ -2998,10 +3042,21 @@
         updateScanName(card);
         updateStatus();
       };
-      function focusReviewStage({preserveScroll = false, target = suggestions.querySelector('h3') || canvas} = {}) {
+      function focusReviewStage({centerGuesses = false, target = suggestions.querySelector('h3') || canvas} = {}) {
         target.tabIndex = -1;
         target.focus({preventScroll: true});
-        if (!preserveScroll) target.scrollIntoView({block: 'center'});
+        const guesses = centerGuesses ? suggestions.querySelector('.comparison-guesses') : null;
+        if (guesses?.querySelector('.card-choice')) {
+          const notice = $('scan-match');
+          const start = notice.childElementCount ? notice : target;
+          const bounds = guesses.getBoundingClientRect();
+          const spaceAbove = bounds.top - start.getBoundingClientRect().top;
+          const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+          const fits = bounds.height + 2 * spaceAbove <= viewportHeight;
+          (fits ? guesses : start).scrollIntoView({block: fits ? 'center' : 'start', inline: 'nearest'});
+          return;
+        }
+        target.scrollIntoView({block: 'center', inline: 'nearest'});
       }
       let targets;
       function openCard(index) {
@@ -3016,16 +3071,16 @@
         if (item === review) openCard(index);
         else void showScanReview(item, index, {focus: true});
       }
-      function advanceReview({preserveScroll = false} = {}) {
+      function advanceReview({centerGuesses = false} = {}) {
         const [next] = pendingScanCards();
         if (next && next.review !== review) {
-          void showScanReview(next.review, next.index, {focus: true, preserveScroll});
+          void showScanReview(next.review, next.index, {focus: true, centerGuesses});
           return;
         }
         selected = next?.index ?? -1;
         renderReview();
-        const target = preserveScroll && !next && !$('reviewed').hidden ? $('reviewed').querySelector('h4') : undefined;
-        focusReviewStage({preserveScroll: preserveScroll && Boolean(next), target});
+        const target = centerGuesses && !next && !$('reviewed').hidden ? $('reviewed').querySelector('h4') : undefined;
+        focusReviewStage({centerGuesses, target});
       }
       function renderTargets() {
         targets = scanBoxButtons(regions.map(region => region.box), frame, index => openCard(regions[index].owner));
@@ -3153,7 +3208,8 @@
           card.skipped = !name;
           suppressContainedPartials(review, card);
           syncNames(card);
-          advanceReview({preserveScroll: true});
+          if (name) showScanMatch('Confirmed', card, crop);
+          advanceReview({centerGuesses: true});
         };
         const options = new Map();
         if (active) options.set(name, card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId) || active);
@@ -3223,10 +3279,9 @@
           syncNames(updated);
           renderTargets();
           if (advance && selected === index && updated.name) {
-            const next = pendingScanCards().length ? 'Moved to the next card.' : 'No cards left to review.';
-            const label = entryLabel(updated);
-            $('scan-match').textContent = `${matchedName === updated.name ? 'Matched' : 'Kept'} ${label}. ${next}`;
-            advanceReview();
+            const crop = window.cardReviewCrop(updated, source, adjustedBox);
+            showScanMatch(matchedName === updated.name ? 'Matched' : 'Kept', updated, crop);
+            advanceReview({centerGuesses: true});
           }
           else if (advance && selected === index) openCard(index);
           else renderReview();
@@ -3395,7 +3450,7 @@
           renderOutlines(suggestions.inert);
         }
       };
-      if (focus) focusReviewStage({preserveScroll});
+      if (focus) focusReviewStage({centerGuesses});
       manualCrop.setFrame(frame, card => {
         if (!current()) return;
         card.initial = null;
