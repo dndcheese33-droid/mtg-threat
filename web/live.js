@@ -436,7 +436,7 @@
 
   function selectedCardPart(crop, box) {
     if (!box.fullCardCrop) return crop;
-    const split = Math.round(crop.height * .525);
+    const split = Math.round(crop.height * (box.partial === 'attachment-rules' ? window.attachmentCropTop : .525));
     const top = box.partial === 'visible-art' ? 0 : split;
     const selected = createCanvas();
     selected.width = crop.width;

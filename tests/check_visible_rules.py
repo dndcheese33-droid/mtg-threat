@@ -27,12 +27,13 @@ PRINTS = {
     },
 }
 OCR_RUNTIME = ROOT / ".cache/title-ocr-runtime"
+TYPE_LINE = .56
 
 
 def image_fixture(name, printing, condition):
     path = ROOT / "data/card-images" / f"{printing}.jpg"
     with Image.open(path) as image:
-        bottom = image.convert("RGB").crop((0, round(image.height * .525), image.width, image.height))
+        bottom = image.convert("RGB").crop((0, round(image.height * TYPE_LINE), image.width, image.height))
     width, height = bottom.size
     if condition == "perspective":
         # Never include pixels above the top of the type line.
@@ -143,7 +144,7 @@ def check_bottom_photo_uploads(browser):
         return result;
       };
     }""")
-    for ocr, framing in ((False, "half"), (False, "tight"), (True, "strip")):
+    for ocr, framing in ((False, "half"), (False, "tight"), (False, "strip"), (True, "strip")):
         page.evaluate("enabled => { window.enableBottomOCR = enabled; }", ocr)
         for name, printing in indexed_prints.items():
             if framing == "strip":
@@ -166,11 +167,15 @@ def check_bottom_photo_uploads(browser):
             lead = page.evaluate("window.bottomReads.at(-1).candidates[0]")
             assert lead and lead["name"] == name, (framing, ocr, name, lead)
             if not ocr:
-                assert lead["referenceBounds"][0::2] == [.1, .8], lead
                 if framing == "tight":
+                    assert lead["referenceBounds"][0::2] == [.1, .8], lead
                     assert lead["sampleBounds"] == [0, 0, 1, 1], lead
                 else:
-                    assert lead["sampleBounds"][0::2] == [.1, .8], lead
+                    left, top, width, height = lead["referenceBounds"]
+                    assert (left, top, width) == (0, TYPE_LINE, 1) and abs(top + height - 1) < .001, lead
+                    left, top, width, height = lead["sampleBounds"]
+                    assert (left, width) == (0, 1) and abs(top + height - 1) < .001, lead
+                    assert (top < .01 if framing == "strip" else .08 < top < .17), lead
             assert page.evaluate("window.rulesPasses") == (["attachment-rules"] if ocr else [])
             if ocr and name == "Splinter Twin":
                 assert "enchant" in lead.get("rulesRead", "").lower(), lead

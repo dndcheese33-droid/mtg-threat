@@ -155,68 +155,44 @@
     return best;
   }
 
-  // Keep these windows aligned with build_partial_rules.py.
-  const rulesBoxes = [[16, 129, 128, 65], [16, 141, 128, 54]];
-  const normalizedBox = ([x, y, w, h], width, height) => [x / width, y / height, w / width, h / height];
-  let partialRulesIndex;
-  function rulesRegionEntries(model) {
-    partialRulesIndex ??= (window.MTG_PARTIAL_RULES || []).flatMap(([name, id, face, hashes]) => {
-      if (window.scanLayout?.manualOnly(name)) return [];
-      const mask = window.MTG_SCAN_TYPES?.mixedFaces?.[name]?.[face];
-      // These rows already carry the face index. The standard decoder finds
-      // face masks by hash, which is only available for the whole-card index.
-      return hashes.map((hash, i) => {
-        const entry = decode([name, hash, 0, id]);
-        entry[5] = mask;
-        entry[6] = {referenceBounds: normalizedBox(rulesBoxes[i], 160, 224), printFace: face};
-        return entry;
+  // Keep these bounds aligned with build_partial_rules.py.
+  const attachmentCropTop = window.attachmentCropTop = .56;
+  const bottomBounds = [0, attachmentCropTop, 1, 1 - attachmentCropTop];
+  const rulesBounds = [[.1, 129 / 224, .8, 65 / 224], [.1, 141 / 224, .8, 54 / 224]];
+  const rulesIndexes = new Map();
+  function rulesRegionEntries(model, fullBottom) {
+    if (!rulesIndexes.has(fullBottom)) {
+      const entries = (window.MTG_PARTIAL_RULES || []).flatMap(([name, id, face, hashes, bottomHash]) => {
+        if (window.scanLayout?.manualOnly(name) || fullBottom && !bottomHash) return [];
+        const mask = window.MTG_SCAN_TYPES?.mixedFaces?.[name]?.[face];
+        const regionHashes = fullBottom ? [bottomHash] : hashes;
+        return regionHashes.map((hash, i) => {
+          const entry = decode([name, hash, 0, id]);
+          entry[5] = mask;
+          entry[6] = {referenceBounds: fullBottom ? bottomBounds : rulesBounds[i], printFace: face};
+          return entry;
+        });
       });
-    });
-    return scopedEntries(partialRulesIndex, model);
+      rulesIndexes.set(fullBottom, entries);
+    }
+    return scopedEntries(rulesIndexes.get(fullBottom), model);
   }
 
-  function regionSample(image, inset, trimTop = 0) {
+  function regionSample(image, inset, trimTop = 0, smooth = false) {
     const sample = document.createElement('canvas');
     sample.width = 160;
     sample.height = 224;
-    sample.getContext('2d').drawImage(image, image.width * inset, image.height * (inset + trimTop),
+    const context = sample.getContext('2d');
+    if (smooth) context.imageSmoothingQuality = 'high';
+    context.drawImage(image, image.width * inset, image.height * (inset + trimTop),
       image.width * (1 - 2 * inset), image.height * (1 - 2 * inset - trimTop), ...artworkBounds);
-    return descriptor(sample);
-  }
-
-  function attachmentRulesSamples(image) {
-    // The index uses two rules boxes on a 160 × 224 card. Use the
-    // photo's aspect ratio to locate the top of a full-width bottom strip.
-    let source = image;
-    let bounds = [[0, 0, image.width, image.height]];
-    let start = 0;
-    let contentHeight = image.height;
-    if (image.height / image.width > .58) {
-      source = document.createElement('canvas');
-      source.width = 160;
-      source.height = 224;
-      contentHeight = Math.min(116, Math.max(96, Math.round(224 * (488 / 680) * image.height / image.width)));
-      start = 224 - contentHeight;
-      const context = source.getContext('2d');
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(image, 0, start, 160, contentHeight);
-      bounds = rulesBoxes;
-    }
-    return bounds.map(box => {
-      const sample = document.createElement('canvas');
-      sample.width = 160;
-      sample.height = 224;
-      const context = sample.getContext('2d');
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(source, ...box, ...artworkBounds);
-      const [x, y, w, h] = box;
-      return {query: descriptor(sample, false, true), sampleBounds: normalizedBox([x, y - start, w, h], source.width, contentHeight)};
-    });
+    return descriptor(sample, false, smooth);
   }
 
   window.matchWideCardRegions = async (image, model, {rulesOnly = false, artOnly = false} = {}) => {
     const artwork = rulesOnly ? [] : scopedEntries(await loadIndex(false), model);
-    const rules = artOnly ? [] : rulesRegionEntries(model);
+    const fullBottom = rulesOnly && image.height / image.width > .58;
+    const rules = artOnly ? [] : rulesRegionEntries(model, fullBottom);
     const top = new Map(), bottom = new Map();
     const add = (group, entries, query, region, penalty = 0, sampleBounds) => {
       for (const item of artworkRanks(query, entries, undefined, true)) {
@@ -229,8 +205,13 @@
       add(top, artwork, query, 'artwork');
       add(bottom, rules, query, 'attachment-rules');
     }
-    if (rulesOnly) for (const {query, sampleBounds} of attachmentRulesSamples(image))
-      add(bottom, rules, query, 'attachment-rules', 0, sampleBounds);
+    if (rulesOnly) {
+      // Bottom-aligned crops can include extra artwork above the type line.
+      const bottomHeight = Math.round(image.width * (680 / 488) * (1 - attachmentCropTop));
+      const excess = image.height - bottomHeight;
+      const trimTop = fullBottom && excess > image.width * .01 ? excess / image.height : 0;
+      add(bottom, rules, regionSample(image, 0, trimTop, !fullBottom), 'attachment-rules', 0, [0, trimTop, 1, 1 - trimTop]);
+    }
     // A crop including the title bar can be matched using just the art below it.
     if (artwork.length) {
       add(top, artwork, regionSample(image, 0, .22), 'title-and-art', .015);

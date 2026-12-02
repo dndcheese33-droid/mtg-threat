@@ -19,19 +19,23 @@ def _bits(values):
     return np.packbits(np.asarray(values).reshape(-1)).tobytes()
 
 
-def descriptor(image, full_bleed=False):
+def descriptor(image, full_bleed=False, *, bilinear=False):
     rgb = np.asarray(image.convert("RGB").resize((160, 224), Image.Resampling.BILINEAR))
     art = rgb[28:186, 12:148] if full_bleed else rgb[32:116, 16:144]
     whole = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    gray = cv2.cvtColor(art, cv2.COLOR_RGB2GRAY)
+    interpolation = cv2.INTER_LINEAR if bilinear else cv2.INTER_AREA
+    # Canvas scales color pixels before converting them to gray.
+    source = art if bilinear else cv2.cvtColor(art, cv2.COLOR_RGB2GRAY)
     parts = []
     for scale in (16, 32):
-        scaled = cv2.resize(gray, (scale, scale), interpolation=cv2.INTER_AREA)
-        dh = cv2.resize(scaled, (9, 8), interpolation=cv2.INTER_AREA)
+        scaled = cv2.resize(source, (scale, scale), interpolation=interpolation)
+        if bilinear:
+            scaled = cv2.cvtColor(scaled, cv2.COLOR_RGB2GRAY)
+        dh = cv2.resize(scaled, (9, 8), interpolation=interpolation)
         coef = cv2.dct(scaled.astype(np.float32))[:8, :8].flatten()
         coef[0] = 0
         parts.extend((_bits(dh[:, :-1] > dh[:, 1:]), _bits(coef > np.median(coef))))
-    coarse = cv2.resize(whole, (9, 8), interpolation=cv2.INTER_AREA)
+    coarse = cv2.resize(whole, (9, 8), interpolation=interpolation)
     parts.append(_bits(coarse[:, :-1] > coarse[:, 1:]))
     for channel in range(3):
         hist = np.bincount((art[..., channel] // 64).ravel(), minlength=4)
