@@ -581,9 +581,16 @@
     }
   });
 
+  const hasBoardProgress = () => fieldIds.some(id => $(id)?.value.trim()) || analyzedSnapshot !== null || scan.hasScan();
+  window.addEventListener('beforeunload', event => {
+    if (!hasBoardProgress()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+
   // ---- Clear board --------------------------------------------------------
   $('clear-board').onclick = () => {
-    if (Object.values(readFields()).every(value => !value.trim()) && analyzedSnapshot === null && !scan.hasScan()) return;
+    if (!hasBoardProgress()) return;
     if (!confirm(`Clear Player ${player}'s board? Cards, commander and notes will be removed.`)) return;
     scan.cancelAnalysis();
     scan.clearScan();

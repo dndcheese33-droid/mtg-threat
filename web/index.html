@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v1ab863a9</title>
+  <title>iTyrant · vefb650a6</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -127,11 +127,19 @@
       grid-template: "heading" auto "photo" minmax(0, 1fr) "tools" auto / minmax(0, 1fr); }
     .crop-heading, .crop-tools { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
       background: var(--surface); }
-    .crop-heading { grid-area: heading; display: flex; align-items: start; justify-content: space-between; gap: .5rem;
+    .crop-heading { grid-area: heading; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center; gap: .5rem;
       min-width: 0; padding-top: max(.55rem, env(safe-area-inset-top)); padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
-    .crop-heading > div { min-width: 0; }
     .crop-heading h2 { margin: 0; font-size: 1.25rem; }
-    #crop-best-guess { margin: .2rem 0 0; color: var(--focus); font-size: .9rem; overflow-wrap: anywhere; }
+    #crop-guesses { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+      width: min(100%, 12.5rem); min-height: 3.25rem; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+    #crop-guesses[aria-busy="true"] { opacity: .5; }
+    #crop-guesses li { display: grid; place-items: center; aspect-ratio: 488 / 680; overflow: hidden;
+      border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface-2);
+      color: var(--text-2); font-size: .625rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+    #crop-guesses li:first-child { border-color: var(--focus); }
+    #crop-guesses img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    @media (max-width: 480px) { .crop-heading h2 { max-width: 5rem; } }
     .crop-workspace { grid-area: photo; display: grid; place-items: center; min-width: 0; min-height: 0;
       padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); container-type: size; background: #080c0a;
       touch-action: none; }
@@ -171,6 +179,7 @@
     #crop-corner-loupe canvas { width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; }
     #manual-crop.corner-selected { cursor: crosshair; }
     .manual-crop-outline { position: absolute; inset: 0; background: rgb(245 198 95 / .35); cursor: move; }
+    #manual-crop.crop-selected .manual-crop-outline:not(.invalid) { background: rgb(143 227 170 / .3); }
     .manual-crop-outline.invalid { background: rgb(255 108 108 / .35); }
     #manual-crop.corner-selected .manual-crop-outline { opacity: .35; }
     #manual-crop button { position: absolute; transform: translate(-50%, -50%); width: 3.25rem; height: 3.25rem;
@@ -487,7 +496,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v1ab863a9</span></h1>
+        <h1>iTyrant <span class="site-version">vefb650a6</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -606,10 +615,8 @@
     </div>
     <dialog id="manual-crop-dialog" aria-labelledby="manual-crop-title">
       <div class="crop-heading">
-        <div>
-          <h2 id="manual-crop-title">Adjust card</h2>
-          <p id="crop-best-guess" role="status"></p>
-        </div>
+        <h2 id="manual-crop-title">Adjust card</h2>
+        <ol id="crop-guesses" aria-label="Card guesses" aria-live="polite" aria-atomic="true"></ol>
         <button id="cancel-selection" type="button" class="quiet" autofocus>Cancel</button>
       </div>
       <div class="crop-workspace">
@@ -639,7 +646,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8.4 8.4 0 1 0-2.8 6.3M21 6v6h-6"/></svg></button>
           </div>
         </div>
-        <p id="manual-crop-help" class="hint">Drag a corner or use the arrow keys to refine it. Drag or pinch the selection to move, resize, or rotate it.</p>
+        <p id="manual-crop-help" class="hint">Drag a corner or the box. Drag in the margins to keep moving it. Use arrow keys on a corner, or pinch to resize and rotate.</p>
         <p id="manual-crop-error" class="notice" role="alert" hidden></p>
         <button id="crop-kind" class="crop-kind" type="button"
           aria-description="Cycles through full card, top half, and bottom half">Full card</button>
@@ -830,6 +837,7 @@
     const manualCrop = window.createManualCropEditor({
       dialog: $('manual-crop-dialog'), layer: $('manual-crop'), start: $('add-manual-card'),
       submit: $('scan-selection'), cancel: $('cancel-selection'), status: $('status'), targets: $('frozen-boxes'),
+      guessItems: cropGuessItems,
     });
     const scanBoardRows = new Map();
     const selectedZone = () => $('scan-zone').value;
@@ -1350,6 +1358,31 @@
       };
       image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
       return image;
+    }
+    function reviewChoices(card) {
+      const choices = new Map();
+      const active = cardChoice(card);
+      if (active) {
+        const candidate = card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId);
+        choices.set(entryLabel(active), candidate || active);
+      }
+      for (const candidate of card.candidates) {
+        const label = entryLabel(candidate);
+        if (!choices.has(label)) choices.set(label, candidate);
+      }
+      return [...choices].slice(0, 5);
+    }
+    function cropGuessItems(card) {
+      return reviewChoices(card).map(([label, candidate]) => {
+        const item = document.createElement('li');
+        item.title = label;
+        const name = document.createElement('span');
+        name.textContent = label;
+        item.append(name);
+        const image = scanCardImage(candidate, {onLoad: () => name.replaceWith(image)});
+        if (image) image.alt = label;
+        return item;
+      });
     }
     function artworkChoice(card, label = entryLabel(card), partial) {
       const {region, referenceBounds} = card;
@@ -3028,8 +3061,6 @@
         window.orientManualCardPart(source, box, viewTurns);
         return Number.isInteger(viewTurns) ? (4 + viewTurns + canonicalTurns(box, source)) % 4 : undefined;
       };
-      const labelSelection = result =>
-        result.name ? entryLabel(result) : result.guess ? entryLabel(result.candidates[0]) : '';
       const readSelection = async (source, box, turns, zone, section) => {
         if (zone === 'graveyard') section = 'graveyard';
         const result = await recognizeSection(source, box, catalog, undefined, {turns, manual: true});
@@ -3211,16 +3242,10 @@
           if (name) showScanMatch('Confirmed', card, crop);
           advanceReview({centerGuesses: true});
         };
-        const options = new Map();
-        if (active) options.set(name, card.candidates.find(item => item.name === active.name && item.tokenId === active.tokenId) || active);
-        for (const candidate of card.candidates) {
-          const label = entryLabel(candidate);
-          if (!options.has(label)) options.set(label, candidate);
-        }
         const source = card.closeup?.frame || frame;
         const sourceBox = card.closeup?.box || card.box;
         const partial = sourceBox.partial || (!card.closeup && partialSelection(card));
-        for (const [label, candidate] of [...options].slice(0, 5)) {
+        for (const [label, candidate] of reviewChoices(card)) {
           const button = artworkChoice(candidate, label, partial);
           button.onclick = () => finish(candidate);
           choices.append(button);
@@ -3287,8 +3312,7 @@
           else renderReview();
         };
         adjust.onclick = () => manualCrop.edit(sourceBox, updated => applyCrop(updated, true), adjust,
-          {frame: source, partial, guess: card.candidates[0] ? entryLabel(card.candidates[0]) : name,
-            read: readCrop, quarterTurns: editorTurns});
+          {frame: source, partial, card, read: readCrop, quarterTurns: editorTurns});
         const mode = window.cardCropMode(partial);
         const cropKind = document.createElement('button');
         cropKind.type = 'button';
@@ -3462,7 +3486,7 @@
         syncNames(card);
         renderTargets();
         openCard(owner);
-      }, {label: labelSelection, read: (box, viewTurns) =>
+      }, {read: (box, viewTurns) =>
         readSelection(frame, box, turnsFor(box, viewTurns), review.zone, review.sectionFor?.(box)),
         onEditing: editing => {
         $('suggestions').inert = editing;
@@ -4072,7 +4096,9 @@
     };
     window.iTyrantBoard = {
       scanRowsSnapshot, clearScan: clearBoardScan, cancelAnalysis: cancelBoardAnalysis,
-      hasScan: () => Boolean(photo || photoFrame || reviewFrames.length || videoScan),
+      hasScan: () => Boolean(photo || photoFrame || reviewFrames.length || videoScan ||
+        $('outline-photo-view').open || canvas.style.display === 'block' || $('continue-chain').disabled ||
+        cameraSession?.captures.length || cameraSession?.guide || cameraSession?.recording),
     };
     if (await window.iTyrantAssets.loadShell()) $('add-board').disabled = false;
   })();

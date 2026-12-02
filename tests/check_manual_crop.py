@@ -6,7 +6,7 @@ from math import cos, radians, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from check_visible_rules import use_cached_ocr
 
@@ -234,8 +234,8 @@ def check_adjust(browser):
         kind.tap()
         assert kind.inner_text() == label
         page.wait_for_function("region => cropKinds.at(-1) === region", arg=region)
-    best_guess = page.locator("#crop-best-guess")
-    best_guess.filter(has_text="Current best guess: Sol Ring").wait_for()
+    best_guess = page.locator("#crop-guesses li").first
+    expect(best_guess).to_have_attribute("title", "Sol Ring")
     layer = page.get_by_role("group", name="Card corners")
     handles = layer.get_by_role("button")
     first = handles.first
@@ -267,7 +267,7 @@ def check_adjust(browser):
 
     for handle, point in zip(handles.all(), CORNERS, strict=True):
         move_handle(page, layer, handle, point)
-    best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
+    expect(best_guess).to_have_attribute("title", "Arcane Signet")
     reads_before_submit = page.evaluate("window.adjustmentReads")
     assert reads_before_submit[-1] == {"name": "Arcane Signet", "ocr": True}
     assert board.input_value() == "2 × Sol Ring"
@@ -290,7 +290,7 @@ def check_adjust(browser):
     assert page.evaluate("window.adjustmentReads") == reads_before_submit
 
     adjust.click()
-    best_guess.filter(has_text="Current best guess: Arcane Signet").wait_for()
+    expect(best_guess).to_have_attribute("title", "Arcane Signet")
     assert abs(first.evaluate(handle_left) - CORNERS[0][0] * 100) < 1
     page.keyboard.press("Escape")
     assert dialog.is_hidden()
@@ -429,6 +429,69 @@ def check_crop_gestures(browser):
     restored_size = original_photo.bounding_box()
     assert restored_size["width"] == original_size["width"]
     assert restored_size["height"] == original_size["height"]
+    page.close()
+
+
+def check_crop_margin_drag(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page.route("https://**", lambda route: route.abort())
+    preview = photo()["buffer"]
+    page.route("https://cards.scryfall.io/**", lambda route: route.fulfill(content_type="image/png", body=preview))
+    open_crop_fixture(page)
+    page.evaluate("""() => {
+      window.detectCardBoxes = async () => [[.25, .36, .5, .26]];
+      window.splitVisibleCards = async (_, box) => [box];
+      window.recognizeCardBox = async () => ({name: 'Sol Ring', candidates:
+        ['Sol Ring', 'Arcane Signet', 'Lightning Greaves', 'Swiftfoot Boots', 'Splinter Twin', 'Island']
+          .map((name, index) => ({name, score: .99 - .02 * index}))});
+    }""")
+    data = BytesIO()
+    Image.new("RGB", (600, 1600), "#363d37").save(data, "PNG")
+    page.locator("#upload").set_input_files({"name": "portrait.png", "mimeType": "image/png", "buffer": data.getvalue()})
+    page.get_by_role("button", name="Open Sol Ring from scan", exact=True).tap()
+    page.get_by_role("button", name="Adjust edges", exact=True).tap()
+    guesses = page.locator("#crop-guesses")
+    expect(guesses.locator("img")).to_have_count(5)
+    assert guesses.locator("img").evaluate_all("images => images.map(image => image.alt)") == [
+        "Sol Ring", "Arcane Signet", "Lightning Greaves", "Swiftfoot Boots", "Splinter Twin",
+    ]
+    layer = page.locator("#manual-crop")
+    handles = layer.get_by_role("button")
+    view = page.locator("#manual-crop-viewport").bounding_box()
+    frame = layer.bounding_box()
+    touch = page.context.new_cdp_session(page)
+
+    def points():
+        return handles.evaluate_all("handles => handles.map(({style}) => [parseFloat(style.left), parseFloat(style.top)])")
+
+    def drag(x, y, dx, dy):
+        for event, point in (("touchStart", (x, y)), ("touchMove", (x + dx, y + dy)), ("touchEnd", None)):
+            touch.send("Input.dispatchTouchEvent", {"type": event,
+                       "touchPoints": [{"x": point[0], "y": point[1]}] if point else []})
+
+    handles.first.tap()
+    expect(handles.first).to_have_attribute("aria-pressed", "true")
+    left = view["x"] / 2
+    right = (390 + view["x"] + view["width"]) / 2
+    y = view["y"] + view["height"] * .5
+    before = points()
+    drag(left, y, 0, 32)
+    after = points()
+    assert abs(after[0][1] - before[0][1] - 800 / frame["height"]) < .2
+    assert after[1:] == before[1:]
+
+    x = frame["x"] + .5 * frame["width"]
+    drag(x, y, 12, 0)
+    assert layer.evaluate("layer => layer.classList.contains('crop-selected')")
+    expect(handles.first).to_have_attribute("aria-pressed", "false")
+    moved = points()
+    for (x1, y1), (x0, y0) in zip(moved, after, strict=True):
+        assert abs(x1 - x0 - 1200 / frame["width"]) < .2 and abs(y1 - y0) < .2
+    for margin in (right, left):
+        drag(margin, y, 0, 24)
+    moved_again = points()
+    for (x1, y1), (x0, y0) in zip(moved_again, moved, strict=True):
+        assert abs(x1 - x0) < .2 and abs(y1 - y0 - 4800 / frame["height"]) < .2
     page.close()
 
 
@@ -654,11 +717,11 @@ def check_manual_rotation(browser):
     layer = page.get_by_role("group", name="Card corners")
     viewport = page.locator("#manual-crop-viewport")
     handles = layer.get_by_role("button")
-    guess = page.locator("#crop-best-guess")
+    guesses = page.locator("#crop-guesses")
     angle = "layer => layer.style.getPropertyValue('--source-angle')"
 
     def expect_guess(name):
-        guess.filter(has_text=f"Current best guess: {name}").wait_for()
+        expect(guesses.locator("li").first).to_have_attribute("title", name)
 
     def positions():
         return handles.evaluate_all(
@@ -669,10 +732,9 @@ def check_manual_rotation(browser):
             assert abs(x - wanted_x) < .0002 and abs(y - wanted_y) < .0002
 
     expect_guess("Forest")
-    caption = guess.bounding_box()
+    caption = guesses.bounding_box()
     frame = viewport.bounding_box()
     assert caption["y"] + caption["height"] <= frame["y"]
-    assert guess.evaluate("label => getComputedStyle(label).color") == "rgb(245, 198, 95)"
     handles.first.press("Shift+ArrowRight")
     original = positions()
     counterclockwise.tap()
@@ -996,7 +1058,7 @@ def check_scan_summary(browser):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge", default=r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
-    checks = (check_crop, check_adjust, check_crop_gestures, check_rotated_adjust, check_rules_submit,
+    checks = (check_crop, check_adjust, check_crop_gestures, check_crop_margin_drag, check_rotated_adjust, check_rules_submit,
               check_bottom_crop_dimensions, check_manual_rotation, check_sideways_print, check_corner_loupe,
               check_pending_upload, check_guess_review_scroll, check_scan_summary)
     parser.add_argument("--check", choices=[check.__name__ for check in checks])

@@ -153,7 +153,20 @@ def check_refresh_and_stale_table(browser, url):
         page.locator("#scan-zone").select_option("graveyard")
         page.locator("#scan-tools summary").click()
         page.locator("#outlines-only").check()
-        page.reload()
+
+        with page.expect_event("dialog") as canceled_reload:
+            page.evaluate("() => setTimeout(() => location.reload(), 0)")
+        dialog = canceled_reload.value
+        assert dialog.type == "beforeunload"
+        dialog.dismiss()
+        expect(page.locator("#cards")).to_have_value("Plains")
+        expect(child.locator("#cards")).to_have_value("Island")
+        expect(page.locator("#outlines-only")).to_be_checked()
+
+        with page.expect_event("dialog") as accepted_reload:
+            page.once("dialog", lambda confirmation: confirmation.accept())
+            page.reload()
+        assert accepted_reload.value.type == "beforeunload"
         for field in ("cards", *inputs):
             expect(page.locator(f"#{field}")).to_have_value("")
         expect(page.locator("#scan-zone")).to_have_value("battlefield")

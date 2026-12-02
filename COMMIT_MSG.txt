@@ -1,1 +1,1 @@
-Center scan guesses and show confirmed card comparisons
+Protect scan progress and improve crop adjustments
