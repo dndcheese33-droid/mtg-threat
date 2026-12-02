@@ -454,13 +454,25 @@ def check_rotated_adjust(browser):
     original = preview.evaluate(corner_colors)
     assert original[0] != original[1]
     rotate = page.get_by_role("button", name="Rotate left and rematch", exact=True)
+    clockwise = page.get_by_role("button", name="Rotate right and rematch", exact=True)
     assert (rotate.locator("path").get_attribute("d") ==
             page.locator("#crop-rotate-counterclockwise path").get_attribute("d"))
-    rotate.click()
+    assert (clockwise.locator("path").get_attribute("d") ==
+            page.locator("#crop-rotate-clockwise path").get_attribute("d"))
+    left, right = rotate.bounding_box(), clockwise.bounding_box()
+    assert right["x"] >= left["x"] + left["width"] and abs(right["y"] - left["y"]) < 1
     landscape_preview = """() => {
       const canvas = document.querySelector('.captured-card canvas');
       return canvas && canvas.width > canvas.height;
     }"""
+    clockwise.click()
+    page.wait_for_function(landscape_preview)
+    assert preview.evaluate(corner_colors) == original[-1:] + original[:-1]
+    assert page.evaluate("window.matchedCorners") == original[-1:] + original[:-1]
+    rotate.click()
+    page.wait_for_function(f"!({landscape_preview})() && !!document.querySelector('.captured-card canvas')")
+    assert preview.evaluate(corner_colors) == original
+    rotate.click()
     page.wait_for_function(landscape_preview)
     expected = original[1:] + original[:1]
     assert preview.evaluate(corner_colors) == expected
@@ -544,8 +556,11 @@ def check_rules_submit(browser):
     guess = page.locator(".comparison-guesses .card-choice").first
     marker = guess.locator(".guess-region")
     marker.wait_for()
-    assert guess.get_attribute("aria-description") == "Likely matched region: rules text"
+    assert guess.get_attribute("aria-description") == "Likely matched region: type line and rules text"
     assert marker.evaluate("box => getComputedStyle(box).borderTopStyle") == "dashed"
+    assert marker.evaluate("box => [box.style.left, box.style.top, box.style.width, box.style.height]") == [
+        "0%", "55%", "100%", "45%",
+    ]
     assert guess.locator("img").evaluate("image => image.naturalWidth === 488 && image.naturalHeight === 680")
     actions = page.locator(".captured-card .comparison-actions")
     for label in ("Adjust edges", "Rotate left and rematch", "Half card (bottom)", "Untapped", "Not my card"):
@@ -554,7 +569,10 @@ def check_rules_submit(browser):
     assert preview.get_attribute("data-part") == "bottom"
     capture = preview.locator("canvas")
     capture.wait_for()
-    assert abs(capture.bounding_box()["height"] * 2 - preview.bounding_box()["height"]) < 1
+    crop_bounds, preview_bounds = capture.bounding_box(), preview.bounding_box()
+    assert abs(crop_bounds["width"] - preview_bounds["width"]) < 1
+    assert abs(crop_bounds["height"] - .45 * preview_bounds["height"]) < 1
+    assert abs(crop_bounds["y"] + crop_bounds["height"] - preview_bounds["y"] - preview_bounds["height"]) < 1
     page.close()
 
 

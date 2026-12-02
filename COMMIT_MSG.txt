@@ -1,1 +1,1 @@
-Start board outline confidence at the minimum
+Add clockwise rotation to card review

@@ -12,7 +12,7 @@
     history.scrollRestoration = 'manual';
     addEventListener('pageshow', () => scrollTo(0, 0), {once: true});
   </script>
-  <title>iTyrant · v30c460b7</title>
+  <title>iTyrant · vc483c4d1</title>
   <style>
     :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #101815; color: #f1f6f3;
       --bg: #101815; --surface: #17221d; --surface-2: #1d2b25; --line: #30443a; --line-strong: #496455;
@@ -284,10 +284,11 @@
     .captured-card-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%;
       margin: 0; max-height: none; object-fit: fill; }
     .captured-card-preview[data-part] canvas { height: 50%; object-fit: contain; object-position: top; }
-    .captured-card-preview[data-part="bottom"] canvas { top: 50%; object-position: bottom; }
+    .captured-card-preview[data-part="bottom"] canvas { top: auto; height: auto; max-height: 100%; object-position: bottom; }
     .comparison-actions { display: grid; gap: .4rem; margin-top: .4rem; }
     #suggestions .comparison-actions button { margin: 0; padding: .35rem .45rem; overflow-wrap: anywhere; }
     .comparison-actions .rotate-card { display: grid; place-items: center; width: 2.75rem; }
+    .comparison-rotations { display: flex; gap: .4rem; }
     .comparison-actions .tap-card[aria-pressed="true"] { border-color: var(--focus); }
     .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--comparison-gap); }
     .choices button { display: grid; align-content: start; text-align: left; overflow-wrap: anywhere; }
@@ -477,7 +478,7 @@
     <img class="site-mark" src="ityrant-beholder.png" alt="" width="72" height="72">
     <div class="site-heading">
       <div>
-        <h1>iTyrant <span class="site-version">v30c460b7</span></h1>
+        <h1>iTyrant <span class="site-version">vc483c4d1</span></h1>
         <p>Scan a board to spot combos and decide what to answer.</p>
       </div>
       <p class="site-quote">"Evil is in the Eye of the Beholder." <span>- David Mitchell</span></p>
@@ -1342,13 +1343,14 @@
         };
         image.src = printing ? `https://cards.scryfall.io/normal/${side}/${id[0]}/${id[1]}/${id}.jpg` : fallback;
         frame.append(image);
+        const bottomTop = Math.round(100 * window.attachmentCropTop);
         const match = partial && {
           artwork: ['artwork', 10, 14, 80, 38],
           'visible-art': ['artwork', 10, 14, 80, 38],
           'title-and-art': ['title and artwork', 8, 4, 84, 48],
           'visible-title': ['title', 8, 4, 84, 9],
           'visible-rules': ['rules text', 10, 57, 80, 30],
-          'attachment-rules': ['rules text', 10, 57, 80, 30],
+          'attachment-rules': ['type line and rules text', 0, bottomTop, 100, 100 - bottomTop],
         }[region || partial];
         if (match) {
           const [part, left, top, width, height] = match;
@@ -1387,7 +1389,7 @@
         preview.append(image);
       }).catch(() => {
         preview.remove();
-        actions.querySelector('.rotate-card')?.remove();
+        actions.querySelector('.comparison-rotations')?.remove();
         actions.querySelector('.tap-card')?.remove();
         caption.textContent = 'Captured card preview unavailable';
       });
@@ -3211,19 +3213,30 @@
         cropKind.classList.toggle('is-partial', Boolean(mode.part));
         cropKind.textContent = mode.label;
         cropKind.setAttribute('aria-description', 'Cycles through full card, top half, and bottom half');
-        const rotate = document.createElement('button');
-        rotate.type = 'button';
-        rotate.className = 'rotate-card';
-        rotate.title = 'Rotate left and rematch';
-        rotate.setAttribute('aria-label', rotate.title);
-        rotate.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a8.4 8.4 0 1 1 2.8 6.3M3 6v6h6"/></svg>';
+        const rotations = document.createElement('div');
+        rotations.className = 'comparison-rotations';
+        const rotateButtons = ['left', 'right'].map((direction, position) => {
+          const rotate = document.createElement('button');
+          rotate.type = 'button';
+          rotate.className = 'rotate-card';
+          rotate.title = `Rotate ${direction} and rematch`;
+          rotate.setAttribute('aria-label', rotate.title);
+          const control = position ? 'crop-rotate-clockwise' : 'crop-rotate-counterclockwise';
+          rotate.append($(control).querySelector('svg').cloneNode(true));
+          rotate.onclick = () => rematchRotation(position ? 1 : -1);
+          return rotate;
+        });
+        rotations.append(...rotateButtons);
         const tap = document.createElement('button');
         tap.type = 'button';
         tap.className = 'tap-card';
         tap.textContent = card.tapped ? 'Tapped' : 'Untapped';
         tap.setAttribute('aria-pressed', String(Boolean(card.tapped)));
+        const disableCropActions = disabled => {
+          for (const button of [adjust, ...rotateButtons, cropKind, tap]) button.disabled = disabled;
+        };
         cropKind.onclick = async () => {
-          adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = true;
+          disableCropActions(true);
           $('status').textContent = 'Reading the selected card…';
           try {
             const updated = await readCrop(Object.assign([...sourceBox], sourceBox, {partial: mode.next}));
@@ -3235,12 +3248,11 @@
               $('status').textContent = 'Could not read this selection. Try again or adjust the edges.';
             }
           } finally {
-            adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = false;
+            disableCropActions(false);
           }
         };
-        rotate.onclick = async () => {
-          const turn = -1;
-          adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = true;
+        async function rematchRotation(turn) {
+          disableCropActions(true);
           $('status').textContent = 'Rematching this card…';
           try {
             const section = cardZone(card) === 'graveyard' ? 'graveyard' : card.scanSection;
@@ -3248,7 +3260,7 @@
             if (section && !model) throw new Error('Scan section unavailable');
             const matched = await window.rotateCardMatch(await crop, catalog, cropPartial, model, turn);
             const result = applyScanSection(matched, model);
-            if (!current() || !panel.contains(rotate)) return;
+            if (!current() || !panel.contains(rotations)) return;
             if (card.humanReviewed && window.scanLayout.manualOnly(card.name)) {
               Object.assign(result, {name: card.name, tokenId: card.tokenId, tokenTypes: card.tokenTypes});
             }
@@ -3264,12 +3276,12 @@
             renderReview();
             focusReviewStage();
           } catch (_) {
-            if (current() && panel.contains(rotate)) {
+            if (current() && panel.contains(rotations)) {
               $('status').textContent = 'Could not rematch this card. Try again or enter its name.';
-              adjust.disabled = rotate.disabled = cropKind.disabled = tap.disabled = false;
+              disableCropActions(false);
             }
           }
-        };
+        }
         tap.onclick = async () => {
           const image = await crop.catch(() => null);
           if (!image || !current() || !panel.contains(tap)) return;
@@ -3288,7 +3300,7 @@
         skip.onclick = () => dismissCard(review, index, true);
         const actions = document.createElement('div');
         actions.className = 'comparison-actions';
-        actions.append(adjust, rotate, cropKind, tap, skip);
+        actions.append(adjust, rotations, cropKind, tap, skip);
         const previewPart = ['visible-wide', 'visible-region'].includes(partial) ?
           window.cardCropMode(card.candidates[0]?.region || partial).part : mode.part;
         panel.append(compareCards(crop, choices, actions, card.linkedCloseup, previewPart));
